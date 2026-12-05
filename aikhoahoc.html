@@ -1,0 +1,135 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Lập trình cùng Claude AI – Khoá học cho dân văn phòng</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f5f7ff;--card:#fff;--tx:#14204a;--mu:#5b6690;--br:#dfe5ff;--pr:#2b4fd8;--ac:#ff8a00}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1230;--card:#151d44;--tx:#eef1ff;--mu:#a5afd6;--br:#26306a;--pr:#6c8cff}}
+:root[data-theme="dark"]{--bg:#0c1230;--card:#151d44;--tx:#eef1ff;--mu:#a5afd6;--br:#26306a;--pr:#6c8cff}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:"Segoe UI",system-ui,Arial,sans-serif;line-height:1.55}
+.w{max-width:1000px;margin:auto;padding:0 18px}
+.hero{background:linear-gradient(135deg,#0b1f4d,#2b4fd8);color:#fff;padding:40px 0 56px}
+.hero .w{display:grid;gap:28px;grid-template-columns:1fr 1fr;align-items:center}
+.hero h1{font-size:clamp(28px,5vw,46px);line-height:1.15;margin:12px 0}.hero h1 span{color:#ffc233}
+.tag{display:inline-block;background:linear-gradient(90deg,#ff8a00,#ffc233);color:#0b1f4d;font-weight:700;border-radius:99px;padding:6px 14px;font-size:14px}
+.hero p{color:#dbe4ff;margin:8px 0}.poster svg{width:100%;height:auto;border-radius:18px;box-shadow:0 20px 50px #0006}
+.btn{display:inline-block;border:0;cursor:pointer;background:linear-gradient(90deg,#ff8a00,#ffc233);color:#0b1f4d;font-weight:800;font-size:17px;padding:14px 26px;border-radius:12px;text-decoration:none;margin-top:12px}
+.btn.s{background:var(--pr);color:#fff}
+section{padding:44px 0}h2{font-size:clamp(24px,4vw,32px);margin:0 0 6px;text-align:center}.sub{text-align:center;color:var(--mu);margin:0 0 26px}
+.g{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.c{background:var(--card);border:1px solid var(--br);border-radius:16px;padding:18px}.c h3{margin:6px 0;font-size:18px}.c p,.c li{color:var(--mu);font-size:15px;margin:4px 0}.c ul{padding-left:18px;margin:6px 0}
+.n{width:38px;height:38px;border-radius:10px;background:var(--pr);color:#fff;display:grid;place-items:center;font-weight:800}
+.info{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-top:-30px}.info .c{text-align:center}.info b{display:block;font-size:20px;color:var(--pr)}
+.price{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.price .c{text-align:center}.price .on{border:2px solid var(--ac);box-shadow:0 8px 28px #ff8a0033}
+.price s{color:var(--mu)}.price strong{display:block;font-size:28px;color:var(--pr)}.price em{font-style:normal;font-size:13px;color:var(--ac);font-weight:700}
+form{background:var(--card);border:1px solid var(--br);border-radius:18px;padding:22px;max-width:620px;margin:auto}
+label{display:block;font-weight:600;font-size:14px;margin:10px 0 4px}
+input,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid var(--br);background:var(--bg);color:var(--tx);font:inherit}
+.pay{display:none;max-width:620px;margin:20px auto 0;background:var(--card);border:2px solid var(--pr);border-radius:18px;padding:22px;text-align:center}
+.qr{background:#fff;padding:12px;border-radius:12px;display:inline-block}.qr svg{width:240px;height:240px;display:block}
+.kv{text-align:left;max-width:360px;margin:12px auto;font-size:15px}.kv div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px dashed var(--br)}
+.warn{background:#fff4e0;color:#7a4300;border-radius:10px;padding:10px;font-size:14px;margin:10px 0}
+footer{background:#0b1f4d;color:#dbe4ff;text-align:center;padding:28px 18px;font-size:15px}footer a{color:#ffc233}
+@media(max-width:760px){.hero .w{grid-template-columns:1fr}.info{margin-top:-24px}}
+</style></head><body>
+<header class="hero"><div class="w"><div>
+<span class="tag">Khai giảng 06/01/2027</span>
+<h1>Lập trình cùng <span>Claude AI</span> cho dân văn phòng</h1>
+<p>Không cần biết lập trình. Chỉ 2 tháng, bạn tự tạo 4 ứng dụng thực tế giúp công việc nhanh gấp nhiều lần.</p>
+<p><b id="hp"></b></p>
+<a class="btn" href="#dangky">Đăng ký ngay</a></div>
+<div class="poster"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" font-family="Segoe UI,Arial,sans-serif">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1f4d"/><stop offset="1" stop-color="#2b4fd8"/></linearGradient>
+<linearGradient id="o" x1="0" x2="1"><stop offset="0" stop-color="#ff8a00"/><stop offset="1" stop-color="#ffc233"/></linearGradient></defs>
+<rect width="800" height="1000" fill="url(#g)"/>
+<circle cx="720" cy="120" r="220" fill="#fff" opacity=".06"/><circle cx="60" cy="900" r="260" fill="#fff" opacity=".05"/>
+<rect x="50" y="50" width="330" height="44" rx="22" fill="url(#o)"/>
+<text x="215" y="80" text-anchor="middle" font-size="22" font-weight="700" fill="#0b1f4d">KHOÁ HỌC MỚI · KHAI GIẢNG 06/01/2027</text>
+<text x="50" y="210" font-size="62" font-weight="800" fill="#fff">LẬP TRÌNH</text>
+<text x="50" y="285" font-size="62" font-weight="800" fill="#ffc233">CÙNG CLAUDE AI</text>
+<text x="50" y="340" font-size="28" fill="#dbe4ff">Dành cho dân văn phòng · Chưa biết gì về lập trình</text>
+<text x="50" y="385" font-size="24" fill="#fff">Tự tay tạo 4 ứng dụng thực tế trong 2 tháng</text>
+<g font-size="24" font-weight="700">
+<rect x="50" y="430" width="340" height="130" rx="18" fill="#fff" opacity=".12"/><text x="75" y="475" fill="#ffc233">1 · VBA EXCEL</text><text x="75" y="515" font-size="20" font-weight="400" fill="#fff">Ứng dụng tách địa chỉ</text>
+<rect x="410" y="430" width="340" height="130" rx="18" fill="#fff" opacity=".12"/><text x="435" y="475" fill="#ffc233">2 · PYTHON</text><text x="435" y="515" font-size="20" font-weight="400" fill="#fff">Quản lý dữ liệu</text>
+<rect x="50" y="580" width="340" height="130" rx="18" fill="#fff" opacity=".12"/><text x="75" y="625" fill="#ffc233">3 · WEB + APPS SCRIPT</text><text x="75" y="665" font-size="20" font-weight="400" fill="#fff">Tách/gộp Excel · GitHub</text>
+<rect x="410" y="580" width="340" height="130" rx="18" fill="#fff" opacity=".12"/><text x="435" y="625" fill="#ffc233">4 · ANDROID</text><text x="435" y="665" font-size="20" font-weight="400" fill="#fff">Ứng dụng quét QR</text></g>
+<text x="50" y="770" font-size="22" fill="#dbe4ff">16 buổi · Thứ 2 &amp; Thứ 4 · 19h30 – 21h00</text>
+<rect x="50" y="795" width="700" height="100" rx="20" fill="url(#o)"/>
+<text x="80" y="835" font-size="22" font-weight="700" fill="#0b1f4d">GIẢM 50% ĐẾN 25/12 · GIẢM 30% ĐẾN 31/12</text>
+<text x="80" y="875" font-size="38" font-weight="800" fill="#0b1f4d">Chỉ từ 995.000đ <tspan font-size="22" font-weight="600">(giá gốc 1.990.000đ)</tspan></text>
+<text x="50" y="940" font-size="22" font-weight="700" fill="#fff">ThS.CNTT Đinh Minh Trọng · 0947 999 665</text>
+<text x="50" y="972" font-size="20" fill="#dbe4ff">minhtrongit@gmail.com</text>
+</svg>
+</div></div></header>
+<div class="w"><div class="info">
+<div class="c"><b>2 tháng</b>16 buổi học</div><div class="c"><b>Thứ 2 &amp; 4</b>19h30 – 21h00</div><div class="c"><b>4 ứng dụng</b>làm từ A–Z</div><div class="c"><b>Claude AI</b>viết code cho bạn</div></div></div>
+
+<section><div class="w"><h2>Bạn sẽ làm được gì?</h2><p class="sub">Mỗi công cụ một ứng dụng thật, dùng được ngay sau khoá học</p>
+<div class="g">
+<div class="c"><div class="n">1</div><h3>VBA Excel</h3><p>Ứng dụng tách địa chỉ thành Tỉnh/Huyện/Xã tự động ngay trong Excel.</p></div>
+<div class="c"><div class="n">2</div><h3>Python</h3><p>Ứng dụng quản lý dữ liệu: nhập, tìm kiếm, lọc, xuất báo cáo.</p></div>
+<div class="c"><div class="n">3</div><h3>Web HTML/CSS</h3><p>Ứng dụng tách/gộp Excel chạy trên web, máy chủ Google Apps Script, đưa lên GitHub.</p></div>
+<div class="c"><div class="n">4</div><h3>Android</h3><p>Ứng dụng quét mã QR cài trực tiếp trên điện thoại.</p></div></div></div></section>
+
+<section style="background:var(--card)"><div class="w"><h2>Lộ trình 8 tuần</h2><p class="sub">Mỗi module 4 buổi · học – làm – hoàn thiện ứng dụng</p>
+<div class="g">
+<div class="c"><h3>Tuần 1–2 · VBA Excel</h3><ul><li>Cách ra lệnh cho Claude viết code</li><li>Macro, nút bấm, hộp thoại</li><li>Hoàn thiện app tách địa chỉ</li></ul></div>
+<div class="c"><h3>Tuần 3–4 · Python</h3><ul><li>Cài đặt, chạy script</li><li>Đọc/ghi Excel, CSV</li><li>App quản lý dữ liệu</li></ul></div>
+<div class="c"><h3>Tuần 5–6 · Web &amp; Apps Script</h3><ul><li>HTML, CSS giao diện đẹp</li><li>Apps Script làm máy chủ</li><li>Đăng web lên GitHub</li></ul></div>
+<div class="c"><h3>Tuần 7–8 · Android</h3><ul><li>Dựng app trên điện thoại</li><li>Quét QR bằng camera</li><li>Đóng gói &amp; cài đặt APK</li></ul></div></div></div></section>
+
+<section><div class="w"><h2>Học phí ưu đãi</h2><p class="sub">Giá gốc 1.990.000đ · ưu đãi tự động theo ngày đăng ký</p>
+<div class="price" id="pt"></div></div></section>
+
+<section style="background:var(--card)"><div class="w"><h2>Giảng viên</h2><div class="c" style="max-width:560px;margin:14px auto;text-align:center"><h3>ThS.CNTT Đinh Minh Trọng</h3><p>Thạc sĩ Công nghệ thông tin, lập trình viên độc lập nhiều năm xây dựng phần mềm văn phòng và công cụ web thực tế. Hướng dẫn từng bước, dễ hiểu cho người mới bắt đầu.</p></div></div></section>
+
+<section id="dangky"><div class="w"><h2>Đăng ký khoá học</h2><p class="sub">Điền thông tin, hệ thống tạo mã QR để bạn thanh toán ngay</p>
+<form id="f"><label>Họ và tên *</label><input id="n" required autocomplete="name">
+<label>Số điện thoại (Zalo) *</label><input id="p" type="tel" required autocomplete="tel">
+<label>Email</label><input id="e" type="email" autocomplete="email">
+<label>Bạn đang làm công việc gì? (không bắt buộc)</label><textarea id="x" rows="2"></textarea>
+<button class="btn" style="width:100%" type="submit">Đăng ký &amp; thanh toán</button></form>
+<div class="pay" id="pay"><h3 style="margin:0 0 6px">Quét QR để thanh toán</h3>
+<div id="nobank" class="warn" hidden>Thông tin tài khoản đang được cập nhật. Vui lòng liên hệ 0947 999 665 để nhận hướng dẫn chuyển khoản.</div>
+<div class="qr" id="qr"></div>
+<div class="kv"><div><span>Ngân hàng</span><b id="kb"></b></div><div><span>Số TK</span><b id="ka"></b></div><div><span>Chủ TK</span><b id="kn"></b></div><div><span>Số tiền</span><b id="km"></b></div><div><span>Nội dung</span><b id="kc"></b></div></div>
+<p style="color:var(--mu);font-size:14px">Mở app ngân hàng → Quét QR. Sau khi chuyển khoản, bấm gửi xác nhận bên dưới.</p>
+<a class="btn s" id="zl" target="_blank" rel="noopener">Gửi xác nhận qua Zalo</a> <a class="btn s" id="ml">Gửi qua Email</a></div></div></section>
+
+<footer><b>ThS.CNTT Đinh Minh Trọng</b><br>ĐT/Zalo: <a href="tel:0947999665">0947 999 665</a> · Email: <a href="mailto:minhtrongit@gmail.com">minhtrongit@gmail.com</a></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+// ===== CẤU HÌNH NGÂN HÀNG (điền để bật QR) =====
+// bin: VCB 970436, MB 970422, TCB 970407, ACB 970416, BIDV 970418, CTG 970415, VPB 970432, TPB 970423
+var PAY={bin:'',bankName:'',acc:'',name:''};
+var BASE=1990000;
+function tier(){var t=Date.now();
+ if(t<=Date.parse('2026-12-25T23:59:59+07:00'))return{p:50,end:'25/12/2026'};
+ if(t<=Date.parse('2026-12-31T23:59:59+07:00'))return{p:30,end:'31/12/2026'};
+ return{p:0,end:''}}
+var T=tier(),price=Math.round(BASE*(100-T.p)/100);
+function vnd(n){return n.toLocaleString('vi-VN')+'đ'}
+document.getElementById('hp').textContent=T.p?('Giảm '+T.p+'% đến hết '+T.end+': chỉ '+vnd(price)):('Học phí: '+vnd(BASE));
+document.getElementById('pt').innerHTML=[[50,'25/12/2026',995000],[30,'31/12/2026',1393000],[0,'',BASE]].map(function(r){
+ return '<div class="c'+(r[0]==T.p?' on':'')+'"><em>'+(r[0]==T.p?'ĐANG ÁP DỤNG':' ')+'</em><h3>'+(r[0]?'Giảm '+r[0]+'%':'Giá gốc')+'</h3>'+(r[0]?'<p>Đăng ký đến hết '+r[1]+'</p><s>'+vnd(BASE)+'</s>':'<p>Sau 31/12/2026</p>')+'<strong>'+vnd(r[2])+'</strong></div>'}).join('');
+function tlv(i,v){return i+('0'+v.length).slice(-2)+v}
+function crc(s){var c=0xFFFF;for(var i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(var j=0;j<8;j++)c=(c&0x8000)?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return('000'+c.toString(16).toUpperCase()).slice(-4)}
+function vietqr(amount,memo){
+ var acct=tlv('00',PAY.bin)+tlv('01',PAY.acc);
+ var s=tlv('00','01')+tlv('01','12')+tlv('38',tlv('00','A000000727')+tlv('01',acct)+tlv('02','QRIBFTTA'))+tlv('53','704')+tlv('54',String(amount))+tlv('58','VN')+tlv('62',tlv('08',memo))+'6304';
+ return s+crc(s)}
+document.getElementById('f').addEventListener('submit',function(ev){ev.preventDefault();
+ var n=document.getElementById('n').value.trim(),p=document.getElementById('p').value.trim(),e=document.getElementById('e').value.trim(),x=document.getElementById('x').value.trim();
+ var digits=p.replace(/\D/g,''),memo='KH LAPTRINH '+digits;
+ var ok=PAY.bin&&PAY.acc;var qr=document.getElementById('qr');
+ document.getElementById('nobank').hidden=!!ok;qr.style.display=ok?'inline-block':'none';
+ if(ok){try{var q=qrcode(0,'M');q.addData(vietqr(price,memo));q.make();qr.innerHTML=q.createSvgTag(4,0)}catch(err){qr.innerHTML=''}}
+ document.getElementById('kb').textContent=PAY.bankName||'—';document.getElementById('ka').textContent=PAY.acc||'—';document.getElementById('kn').textContent=PAY.name||'—';
+ document.getElementById('km').textContent=vnd(price);document.getElementById('kc').textContent=memo;
+ var msg='Đăng ký khoá Lập trình cùng Claude AI\nHọ tên: '+n+'\nSĐT: '+p+'\nEmail: '+e+'\nGhi chú: '+x+'\nSố tiền: '+vnd(price)+'\nNội dung CK: '+memo;
+ document.getElementById('zl').href='https://zalo.me/0947999665';
+ document.getElementById('ml').href='mailto:minhtrongit@gmail.com?subject='+encodeURIComponent('Đăng ký khoá học - '+n)+'&body='+encodeURIComponent(msg);
+ document.getElementById('zl').onclick=function(){try{navigator.clipboard.writeText(msg)}catch(err){}};
+ var b=document.getElementById('pay');b.style.display='block';b.scrollIntoView({behavior:'smooth'})});
+</script></body></html>
