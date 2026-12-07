@@ -8,7 +8,6 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -18,7 +17,6 @@
         :root {
             --bg-dark: #0B1120;
             --bg-card: #151E32;
-            --bg-card-hover: #1A2438;
             --text-primary: #F8FAFC;
             --text-muted: #94A3B8;
             --primary-blue: #3B82F6;
@@ -30,40 +28,28 @@
             --sidebar-width: 260px;
             --bottom-nav-height: 65px;
         }
-
         * { -webkit-tap-highlight-color: transparent; }
-
         html { scroll-behavior: smooth; }
-
         body {
             background-color: var(--bg-dark);
             color: var(--text-primary);
             font-family: 'Inter', sans-serif;
-            min-height: 100vh;
-            overflow-x: hidden;
-            padding-bottom: 0;
+            min-height: 100vh; overflow-x: hidden;
         }
-
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: var(--bg-dark); }
         ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
 
-        /* ========== SIDEBAR (Desktop) ========== */
         .sidebar {
-            width: var(--sidebar-width);
-            background-color: var(--bg-card);
+            width: var(--sidebar-width); background-color: var(--bg-card);
             border-right: 1px solid var(--border-color);
-            padding: 1.5rem 1rem;
-            position: fixed;
-            height: 100vh;
-            overflow-y: auto;
-            z-index: 100;
-            display: none;
+            padding: 1.5rem 1rem; position: fixed; height: 100vh;
+            overflow-y: auto; z-index: 100; display: none;
         }
         .brand-logo {
             display: flex; align-items: center; gap: 10px;
-            font-size: 1.4rem; font-weight: 800;
-            color: white; margin-bottom: 2rem; padding-left: 0.5rem;
+            font-size: 1.4rem; font-weight: 800; color: white;
+            margin-bottom: 2rem; padding-left: 0.5rem;
         }
         .brand-logo i { color: var(--primary-orange); }
         .sidebar-menu { list-style: none; padding: 0; margin: 0; flex: 1; }
@@ -83,65 +69,36 @@
         }
         .sidebar-menu li a i { width: 20px; text-align: center; }
 
-        /* ========== BOTTOM NAV (Mobile) ========== */
         .bottom-nav {
-            position: fixed;
-            bottom: 0; left: 0; right: 0;
+            position: fixed; bottom: 0; left: 0; right: 0;
             height: var(--bottom-nav-height);
             background: rgba(21, 30, 50, 0.95);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
+            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
             border-top: 1px solid var(--border-color);
-            display: flex;
-            justify-content: space-around;
-            align-items: center;
-            z-index: 1000;
-            padding: 0 0.5rem;
+            display: flex; justify-content: space-around; align-items: center;
+            z-index: 1000; padding: 0 0.5rem;
             padding-bottom: env(safe-area-inset-bottom);
         }
         .bottom-nav-item {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 4px;
-            color: var(--text-muted);
-            text-decoration: none;
-            font-size: 0.68rem;
-            font-weight: 500;
-            flex: 1;
-            padding: 6px 0;
-            transition: color 0.2s;
-            border: none;
-            background: transparent;
+            display: flex; flex-direction: column; align-items: center;
+            justify-content: center; gap: 4px;
+            color: var(--text-muted); text-decoration: none;
+            font-size: 0.68rem; font-weight: 500;
+            flex: 1; padding: 6px 0; transition: color 0.2s;
+            border: none; background: transparent;
         }
-        .bottom-nav-item i {
-            font-size: 1.25rem;
-            transition: transform 0.2s;
-        }
+        .bottom-nav-item i { font-size: 1.25rem; transition: transform 0.2s; }
         .bottom-nav-item.active { color: var(--primary-blue); }
         .bottom-nav-item.active i { transform: translateY(-2px); }
-        .bottom-nav-item:active i { transform: scale(0.9); }
 
-        /* ========== MAIN CONTENT ========== */
         .main-content {
-            flex: 1;
-            padding: 1rem;
+            flex: 1; padding: 1rem;
             background: radial-gradient(circle at top right, rgba(59, 130, 246, 0.06), transparent 500px);
             padding-bottom: calc(var(--bottom-nav-height) + 1rem);
         }
-
-        /* ========== HEADER ========== */
-        .top-header {
-            display: flex;
-            flex-direction: column;
-            gap: 0.75rem;
-            margin-bottom: 1.25rem;
-        }
+        .top-header { display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.25rem; }
         .mobile-brand {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
+            display: flex; align-items: center; justify-content: space-between;
             padding-bottom: 0.5rem;
         }
         .mobile-brand-name {
@@ -150,108 +107,62 @@
         }
         .mobile-brand-name i { color: var(--primary-orange); }
         .page-title h1 {
-            font-size: 1.35rem;
-            font-weight: 800;
-            margin: 0;
+            font-size: 1.35rem; font-weight: 800; margin: 0;
             background: linear-gradient(90deg, #3B82F6, #8B5CF6);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
             line-height: 1.3;
         }
         .page-title p {
-            color: var(--primary-orange);
-            font-size: 0.75rem;
-            font-weight: 700;
-            margin: 0 0 0.25rem 0;
-            text-transform: uppercase;
-            letter-spacing: 0.8px;
+            color: var(--primary-orange); font-size: 0.75rem; font-weight: 700;
+            margin: 0 0 0.25rem 0; text-transform: uppercase; letter-spacing: 0.8px;
         }
         .page-title .subtitle {
-            color: var(--text-muted);
-            font-size: 0.75rem;
-            display: block;
-            margin-top: 0.25rem;
+            color: var(--text-muted); font-size: 0.75rem;
+            display: block; margin-top: 0.25rem;
         }
-        .header-actions {
-            display: flex;
-            gap: 0.5rem;
-            align-items: center;
-        }
+        .header-actions { display: flex; gap: 0.5rem; align-items: center; }
         .date-picker {
-            background: var(--bg-card);
-            border: 1px solid var(--border-color);
-            padding: 0.5rem 0.75rem;
-            border-radius: 8px;
-            color: var(--text-muted);
-            font-size: 0.78rem;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            flex: 1;
-            justify-content: center;
+            background: var(--bg-card); border: 1px solid var(--border-color);
+            padding: 0.5rem 0.75rem; border-radius: 8px;
+            color: var(--text-muted); font-size: 0.78rem;
+            display: flex; align-items: center; gap: 6px;
+            flex: 1; justify-content: center;
         }
         .btn-upload-mobile {
-            background: var(--primary-blue);
-            color: white;
-            border: none;
-            padding: 0.5rem 0.85rem;
-            border-radius: 8px;
-            font-size: 0.82rem;
-            font-weight: 600;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            white-space: nowrap;
+            background: var(--primary-blue); color: white; border: none;
+            padding: 0.5rem 0.85rem; border-radius: 8px;
+            font-size: 0.82rem; font-weight: 600;
+            display: flex; align-items: center; gap: 6px; white-space: nowrap;
         }
 
-        /* ========== CARDS ========== */
         .dark-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-radius: 14px;
-            padding: 1rem;
-            margin-bottom: 1rem;
+            background: var(--bg-card); border: 1px solid var(--border-color);
+            border-radius: 14px; padding: 1rem; margin-bottom: 1rem;
             box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
         }
         .card-title {
-            font-size: 0.92rem;
-            font-weight: 600;
-            color: var(--text-primary);
-            margin-bottom: 0.85rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
+            font-size: 0.92rem; font-weight: 600; color: var(--text-primary);
+            margin-bottom: 0.85rem; display: flex;
+            justify-content: space-between; align-items: center;
         }
 
-        /* ========== KPI CARDS ========== */
         .kpi-card {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            background: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-radius: 12px;
-            padding: 0.85rem 0.75rem;
-            position: relative;
-            overflow: hidden;
-            height: 100%;
+            display: flex; align-items: center; gap: 0.75rem;
+            background: var(--bg-card); border: 1px solid var(--border-color);
+            border-radius: 12px; padding: 0.85rem 0.75rem;
+            position: relative; overflow: hidden; height: 100%;
         }
         .kpi-card::before {
-            content: '';
-            position: absolute;
-            top: 0; left: 0;
-            width: 3px; height: 100%;
+            content: ''; position: absolute;
+            top: 0; left: 0; width: 3px; height: 100%;
             background: var(--primary-blue);
         }
         .kpi-card.orange::before { background: var(--primary-orange); }
         .kpi-card.green::before { background: var(--success-green); }
         .kpi-card.red::before { background: var(--danger-red); }
         .kpi-icon {
-            width: 38px; height: 38px;
-            min-width: 38px;
-            border-radius: 10px;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 1.1rem;
+            width: 38px; height: 38px; min-width: 38px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center; font-size: 1.1rem;
         }
         .kpi-icon.blue { background: rgba(59, 130, 246, 0.15); color: #3B82F6; }
         .kpi-icon.orange { background: rgba(245, 158, 11, 0.15); color: #F59E0B; }
@@ -259,230 +170,212 @@
         .kpi-icon.red { background: rgba(239, 68, 68, 0.15); color: #EF4444; }
         .kpi-details { min-width: 0; flex: 1; }
         .kpi-details h6 {
-            margin: 0;
-            font-size: 0.65rem;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            font-weight: 600;
-            letter-spacing: 0.3px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            margin: 0; font-size: 0.65rem; color: var(--text-muted);
+            text-transform: uppercase; font-weight: 600; letter-spacing: 0.3px;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
         .kpi-details h3 {
-            margin: 0.15rem 0 0 0;
-            font-size: 1.05rem;
-            font-weight: 700;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            margin: 0.15rem 0 0 0; font-size: 1.05rem; font-weight: 700;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
-        .kpi-details small {
-            font-size: 0.65rem;
-            color: var(--text-muted);
-        }
+        .kpi-details small { font-size: 0.65rem; color: var(--text-muted); }
 
-        /* ========== BUTTONS ========== */
         .btn-custom {
-            background: rgba(59, 130, 246, 0.1);
-            color: var(--primary-blue);
+            background: rgba(59, 130, 246, 0.1); color: var(--primary-blue);
             border: 1px solid rgba(59, 130, 246, 0.2);
-            padding: 0.55rem 1rem;
-            border-radius: 8px;
-            font-weight: 500;
-            font-size: 0.85rem;
-            transition: all 0.2s;
+            padding: 0.55rem 1rem; border-radius: 8px;
+            font-weight: 500; font-size: 0.85rem; transition: all 0.2s;
         }
         .btn-custom:hover { background: var(--primary-blue); color: white; }
         .btn-custom-orange {
-            background: rgba(245, 158, 11, 0.1);
-            color: var(--primary-orange);
+            background: rgba(245, 158, 11, 0.1); color: var(--primary-orange);
             border: 1px solid rgba(245, 158, 11, 0.2);
         }
         .btn-custom-orange:hover { background: var(--primary-orange); color: white; }
 
-        /* ========== FORMS ========== */
         .form-select, .form-control {
-            background-color: #0F172A;
-            border: 1px solid var(--border-color);
-            color: var(--text-primary);
-            border-radius: 8px;
-            font-size: 0.85rem;
-            padding: 0.55rem 0.75rem;
+            background-color: #0F172A; border: 1px solid var(--border-color);
+            color: var(--text-primary); border-radius: 8px;
+            font-size: 0.85rem; padding: 0.55rem 0.75rem;
         }
         .form-select:focus, .form-control:focus {
-            background-color: #0F172A;
-            color: var(--text-primary);
+            background-color: #0F172A; color: var(--text-primary);
             border-color: var(--primary-blue);
             box-shadow: 0 0 0 0.2rem rgba(59, 130, 246, 0.25);
         }
         .form-select option { background-color: #0F172A; color: var(--text-primary); }
         .form-label { font-size: 0.82rem; font-weight: 600; margin-bottom: 0.35rem; }
-        
+
         .file-upload-area {
-            border: 2px dashed #334155;
-            border-radius: 12px;
-            padding: 1.25rem;
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.2s;
-            background: rgba(15, 23, 42, 0.5);
+            border: 2px dashed #334155; border-radius: 12px;
+            padding: 1.25rem; text-align: center; cursor: pointer;
+            transition: all 0.2s; background: rgba(15, 23, 42, 0.5);
         }
         .file-upload-area:active { border-color: var(--primary-blue); background: rgba(59, 130, 246, 0.05); }
         .file-item {
-            background: #0F172A;
-            padding: 0.6rem 0.85rem;
-            border-radius: 8px;
-            margin-bottom: 0.4rem;
-            border-left: 3px solid var(--success-green);
-            font-size: 0.8rem;
+            background: #0F172A; padding: 0.6rem 0.85rem; border-radius: 8px;
+            margin-bottom: 0.4rem; border-left: 3px solid var(--success-green);
+            font-size: 0.8rem; display: flex; align-items: center;
+            justify-content: space-between; gap: 0.5rem;
         }
+        .file-item .btn-del {
+            background: transparent; border: none; color: var(--danger-red);
+            cursor: pointer; padding: 0.2rem 0.4rem; border-radius: 4px;
+            font-size: 0.75rem;
+        }
+        .file-item .btn-del:hover { background: rgba(239, 68, 68, 0.1); }
 
-        /* ========== TABS ========== */
+        .add-file-btn {
+            background: rgba(59, 130, 246, 0.08); border: 2px dashed rgba(59, 130, 246, 0.3);
+            color: var(--primary-blue); padding: 0.6rem 1rem; border-radius: 10px;
+            font-size: 0.82rem; font-weight: 600; width: 100%;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .add-file-btn:hover { background: rgba(59, 130, 246, 0.15); }
+
         .nav-tabs {
-            border-bottom: 1px solid var(--border-color);
-            margin-bottom: 1rem;
-            flex-wrap: nowrap;
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
-            scrollbar-width: none;
+            border-bottom: 1px solid var(--border-color); margin-bottom: 1rem;
+            flex-wrap: nowrap; overflow-x: auto;
+            -webkit-overflow-scrolling: touch; scrollbar-width: none;
         }
         .nav-tabs::-webkit-scrollbar { display: none; }
         .nav-tabs .nav-link {
-            color: var(--text-muted);
-            border: none;
-            padding: 0.6rem 1rem;
-            font-weight: 500;
-            font-size: 0.82rem;
-            white-space: nowrap;
+            color: var(--text-muted); border: none;
+            padding: 0.6rem 1rem; font-weight: 500;
+            font-size: 0.82rem; white-space: nowrap;
         }
         .nav-tabs .nav-link.active {
-            background: transparent;
-            color: var(--primary-blue);
+            background: transparent; color: var(--primary-blue);
             border-bottom: 2px solid var(--primary-blue);
         }
 
-        /* ========== CHARTS ========== */
-        .chart-container {
-            position: relative;
-            height: 240px;
-            width: 100%;
-        }
+        .chart-container { position: relative; height: 240px; width: 100%; }
         .donut-inner-text {
-            position: absolute;
-            top: 50%; left: 50%;
+            position: absolute; top: 50%; left: 50%;
             transform: translate(-50%, -50%);
-            text-align: center;
-            pointer-events: none;
+            text-align: center; pointer-events: none;
         }
         .donut-inner-text h4 { margin: 0; font-weight: 700; color: white; font-size: 1.1rem; }
         .donut-inner-text p { margin: 0; font-size: 0.65rem; color: var(--text-muted); }
 
-        /* ========== TABLE ========== */
         .table-responsive {
-            border-radius: 10px;
-            border: 1px solid var(--border-color);
-            -webkit-overflow-scrolling: touch;
+            border-radius: 10px; border: 1px solid var(--border-color);
+            -webkit-overflow-scrolling: touch; max-height: 500px; overflow-y: auto;
         }
         .table-dark-custom {
-            color: var(--text-primary);
-            margin-bottom: 0;
-            font-size: 0.8rem;
-            min-width: 100%;
-            white-space: nowrap;
+            color: var(--text-primary); margin-bottom: 0;
+            font-size: 0.8rem; min-width: 100%; white-space: nowrap;
         }
         .table-dark-custom th {
             border-bottom: 1px solid var(--border-color);
-            color: var(--text-muted);
-            font-weight: 600;
-            font-size: 0.72rem;
-            text-transform: uppercase;
-            padding: 0.7rem 0.85rem;
-            background: #0F172A !important;
-            position: sticky;
-            top: 0;
+            color: var(--text-muted); font-weight: 600; font-size: 0.72rem;
+            text-transform: uppercase; padding: 0.7rem 0.85rem;
+            background: #0F172A !important; position: sticky; top: 0; z-index: 2;
         }
         .table-dark-custom td {
             border-bottom: 1px solid var(--border-color);
-            padding: 0.7rem 0.85rem;
-            vertical-align: middle;
+            padding: 0.7rem 0.85rem; vertical-align: middle;
         }
+        .btn-export-row {
+            background: transparent; border: 1px solid var(--border-color);
+            color: var(--primary-orange); padding: 0.2rem 0.5rem;
+            border-radius: 4px; font-size: 0.7rem; cursor: pointer;
+            transition: all 0.15s;
+        }
+        .btn-export-row:hover { background: var(--primary-orange); color: white; border-color: var(--primary-orange); }
 
-        /* ========== UTILS ========== */
         .config-section {
-            background: rgba(15, 23, 42, 0.6);
-            border-radius: 10px;
-            padding: 0.85rem;
-            border: 1px solid var(--border-color);
+            background: rgba(15, 23, 42, 0.6); border-radius: 10px;
+            padding: 0.85rem; border: 1px solid var(--border-color);
             margin-bottom: 0.75rem;
         }
         .hidden { display: none !important; }
         .loading-overlay {
-            position: fixed;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(11, 17, 32, 0.85);
-            backdrop-filter: blur(6px);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            z-index: 9999;
-            flex-direction: column;
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(11, 17, 32, 0.85); backdrop-filter: blur(6px);
+            display: flex; justify-content: center; align-items: center;
+            z-index: 9999; flex-direction: column;
+        }
+        .loading-progress {
+            width: 260px; height: 6px; background: #1E293B;
+            border-radius: 3px; overflow: hidden; margin-top: 1rem;
+        }
+        .loading-progress-bar {
+            height: 100%; background: linear-gradient(90deg, #3B82F6, #8B5CF6);
+            width: 0%; transition: width 0.3s;
+        }
+        .toast-container {
+            position: fixed; top: 1rem; right: 1rem; z-index: 10000;
+            display: flex; flex-direction: column; gap: 0.5rem;
+        }
+        .toast-custom {
+            background: var(--bg-card); border: 1px solid var(--border-color);
+            border-left: 4px solid var(--primary-blue);
+            padding: 0.75rem 1rem; border-radius: 8px;
+            font-size: 0.85rem; color: var(--text-primary);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            animation: slideIn 0.3s ease;
+            max-width: 320px;
+        }
+        .toast-custom.success { border-left-color: var(--success-green); }
+        .toast-custom.error { border-left-color: var(--danger-red); }
+        .toast-custom.warning { border-left-color: var(--primary-orange); }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
         }
         .text-success { color: var(--success-green) !important; }
         .text-danger { color: var(--danger-red) !important; }
-
-        /* ========== RESPONSIVE ========== */
+        .info-banner {
+            background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.2);
+            border-radius: 10px; padding: 0.75rem 1rem; margin-bottom: 1rem;
+            display: flex; align-items: center; gap: 0.75rem;
+            font-size: 0.82rem;
+        }
+        .info-banner i { color: var(--primary-blue); font-size: 1.2rem; }
         
-        /* Tablet: hiện sidebar dạng thu gọn */
+        .show-more-btn {
+            width: 100%; padding: 0.6rem; background: rgba(59, 130, 246, 0.08);
+            border: 1px dashed rgba(59, 130, 246, 0.3);
+            color: var(--primary-blue); border-radius: 8px;
+            font-size: 0.8rem; font-weight: 500; margin-top: 0.5rem;
+            cursor: pointer;
+        }
+        .show-more-btn:hover { background: rgba(59, 130, 246, 0.15); }
+
+        .option-hint {
+            background: rgba(245, 158, 11, 0.08);
+            border-left: 3px solid var(--primary-orange);
+            padding: 0.6rem 0.85rem; border-radius: 6px;
+            font-size: 0.75rem; margin-bottom: 0.75rem;
+        }
+
         @media (min-width: 768px) {
-            .main-content {
-                padding: 1.5rem;
-                padding-bottom: 1.5rem;
-            }
-            .top-header {
-                flex-direction: row;
-                justify-content: space-between;
-                align-items: center;
-            }
+            .main-content { padding: 1.5rem; padding-bottom: 1.5rem; }
+            .top-header { flex-direction: row; justify-content: space-between; align-items: center; }
             .mobile-brand { display: none; }
             .page-title h1 { font-size: 1.6rem; }
-            .page-title p { font-size: 0.9rem; }
             .kpi-details h3 { font-size: 1.2rem; }
             .chart-container { height: 280px; }
             .bottom-nav { display: none; }
             .dark-card { padding: 1.25rem; }
         }
-
-        /* Desktop: hiện sidebar đầy đủ */
         @media (min-width: 992px) {
-            .app-container {
-                display: flex;
-                min-height: 100vh;
-            }
-            .sidebar {
-                display: flex;
-                flex-direction: column;
-            }
+            .app-container { display: flex; min-height: 100vh; }
+            .sidebar { display: flex; flex-direction: column; }
             .main-content {
-                margin-left: var(--sidebar-width);
-                padding: 2rem;
-                padding-bottom: 2rem;
-                width: calc(100% - var(--sidebar-width));
+                margin-left: var(--sidebar-width); padding: 2rem;
+                padding-bottom: 2rem; width: calc(100% - var(--sidebar-width));
             }
             .page-title h1 { font-size: 2rem; }
-            .page-title p { font-size: 1rem; }
             .kpi-details h6 { font-size: 0.75rem; }
             .kpi-details h3 { font-size: 1.5rem; }
             .kpi-icon { width: 48px; height: 48px; min-width: 48px; font-size: 1.4rem; }
             .kpi-card { padding: 1.25rem; gap: 1rem; }
             .chart-container { height: 320px; }
             .dark-card { padding: 1.5rem; margin-bottom: 1.5rem; border-radius: 16px; }
-            .card-title { font-size: 1rem; }
-            .donut-inner-text h4 { font-size: 1.4rem; }
-            .donut-inner-text p { font-size: 0.8rem; }
         }
-
-        /* Mobile nhỏ */
         @media (max-width: 480px) {
             .page-title h1 { font-size: 1.15rem; }
             .kpi-details h3 { font-size: 0.95rem; }
@@ -496,14 +389,16 @@
 
     <div id="loadingOverlay" class="loading-overlay hidden">
         <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status"></div>
-        <p class="mt-3 fw-bold text-white" style="font-size: 0.9rem;">Đang xử lý dữ liệu...</p>
+        <p class="mt-3 fw-bold text-white" style="font-size: 0.9rem;" id="loadingText">Đang xử lý dữ liệu...</p>
+        <div class="loading-progress"><div class="loading-progress-bar" id="loadingBar"></div></div>
+        <p class="mt-2 text-muted" style="font-size: 0.75rem;" id="loadingDetail"></p>
     </div>
 
+    <div class="toast-container" id="toastContainer"></div>
+
     <div class="app-container">
-        <!-- Sidebar (chỉ hiện trên desktop) -->
         <div class="sidebar">
             <div class="brand-logo"><i class="fas fa-bolt"></i> ZOTECH</div>
-            
             <div class="sidebar-menu-title">TỔNG QUAN</div>
             <ul class="sidebar-menu">
                 <li><a href="#" class="active"><i class="fas fa-chart-pie"></i> CEO Dashboard</a></li>
@@ -512,14 +407,13 @@
                 <li><a href="#"><i class="fas fa-box"></i> Sản phẩm</a></li>
                 <li><a href="#"><i class="fas fa-shopping-cart"></i> Bán hàng</a></li>
             </ul>
-
-            <div class="sidebar-menu-title">DỮ LIỆU & LIÊN KẾT</div>
+            <div class="sidebar-menu-title">DỮ LIỆU</div>
             <ul class="sidebar-menu">
                 <li><a href="#" onclick="document.getElementById('fileInput').click()"><i class="fas fa-upload"></i> Tải file Excel</a></li>
-                <li><a href="#configCard"><i class="fas fa-link"></i> Cấu hình liên kết</a></li>
+                <li><a href="#configCard"><i class="fas fa-link"></i> Cấu hình dữ liệu</a></li>
                 <li><a href="#resultCard"><i class="fas fa-chart-bar"></i> Kết quả thống kê</a></li>
+                <li><a href="#" onclick="clearAllData()"><i class="fas fa-trash-alt text-danger"></i> Xóa tất cả</a></li>
             </ul>
-
             <div class="sidebar-menu-title">TIỆN ÍCH</div>
             <ul class="sidebar-menu">
                 <li><a href="#" id="exportExcelBtn"><i class="fas fa-file-excel"></i> Xuất Excel</a></li>
@@ -527,9 +421,7 @@
             </ul>
         </div>
 
-        <!-- Main Content -->
         <div class="main-content">
-            <!-- Header -->
             <div class="top-header">
                 <div class="mobile-brand">
                     <div class="mobile-brand-name"><i class="fas fa-bolt"></i> ZOTECH</div>
@@ -551,10 +443,19 @@
                 <input type="file" id="fileInput" class="hidden" accept=".xlsx, .xls" multiple>
             </div>
 
-            <!-- File list -->
-            <div id="fileList" class="mb-3 d-flex flex-wrap gap-2"></div>
+            <div id="restoreBanner" class="info-banner hidden">
+                <i class="fas fa-database"></i>
+                <div class="flex-grow-1">
+                    <strong id="restoreText">Đã khôi phục dữ liệu từ lần trước</strong>
+                    <div class="text-muted" style="font-size: 0.75rem;" id="restoreSubtext"></div>
+                </div>
+                <button class="btn btn-sm btn-outline-danger" onclick="clearAllData()">
+                    <i class="fas fa-trash-alt"></i> Xóa
+                </button>
+            </div>
 
-            <!-- KPI Cards -->
+            <div id="fileList" class="mb-3"></div>
+
             <div class="row g-2 g-md-3 mb-3" id="kpiContainer">
                 <div class="col-6 col-md-3">
                     <div class="kpi-card">
@@ -598,21 +499,24 @@
                 </div>
             </div>
 
-            <!-- Upload area (chỉ hiện khi chưa có file) -->
             <div class="dark-card" id="uploadCard">
                 <div class="file-upload-area" onclick="document.getElementById('fileInput').click()">
                     <i class="fas fa-file-excel fs-2 text-success mb-2"></i>
                     <p class="mb-1 fw-bold" style="font-size: 0.9rem;">Nhấn để chọn file Excel</p>
-                    <p class="text-muted mb-0" style="font-size: 0.75rem;">Hỗ trợ .xlsx, .xls - Chọn nhiều file</p>
+                    <p class="text-muted mb-0" style="font-size: 0.75rem;">Hỗ trợ .xlsx, .xls - Xử lý được hàng trăm nghìn dòng</p>
                 </div>
             </div>
 
-            <!-- Cấu hình & Thống kê -->
             <div class="dark-card" id="configCard">
                 <ul class="nav nav-tabs" id="configTabs" role="tablist">
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link active" id="join-tab" data-bs-toggle="tab" data-bs-target="#join" type="button" role="tab">
-                            <i class="fas fa-link me-1"></i> Liên kết
+                        <button class="nav-link active" id="source-tab" data-bs-toggle="tab" data-bs-target="#source" type="button" role="tab">
+                            <i class="fas fa-table me-1"></i> Nguồn dữ liệu
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="join-tab" data-bs-toggle="tab" data-bs-target="#join" type="button" role="tab">
+                            <i class="fas fa-link me-1"></i> Liên kết (tùy chọn)
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
@@ -623,7 +527,37 @@
                 </ul>
                 
                 <div class="tab-content">
-                    <div class="tab-pane fade show active" id="join" role="tabpanel">
+                    <!-- TAB NGUỒN DỮ LIỆU -->
+                    <div class="tab-pane fade show active" id="source" role="tabpanel">
+                        <div class="option-hint">
+                            <i class="fas fa-lightbulb me-1"></i>
+                            <strong>Mẹo:</strong> Nếu chỉ dùng 1 file / 1 sheet → chọn bảng bên dưới rồi chuyển thẳng sang tab <strong>"Thống kê"</strong> (bỏ qua Liên kết).
+                        </div>
+                        
+                        <div class="config-section">
+                            <label class="form-label text-primary">
+                                <i class="fas fa-table me-1"></i> Chọn bảng dữ liệu để thống kê:
+                            </label>
+                            <select id="sourceTableSelect" class="form-select"></select>
+                            <small class="text-muted" style="font-size: 0.72rem;">
+                                Mỗi file Excel có thể có nhiều sheet. Chọn sheet bạn muốn thống kê.
+                            </small>
+                        </div>
+                        
+                        <div class="d-flex gap-2 mt-2">
+                            <button class="btn btn-custom flex-fill" id="useSourceBtn">
+                                <i class="fas fa-arrow-right me-1"></i> Dùng bảng này để thống kê
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- TAB LIÊN KẾT -->
+                    <div class="tab-pane fade" id="join" role="tabpanel">
+                        <div class="option-hint">
+                            <i class="fas fa-info-circle me-1"></i>
+                            Chỉ dùng khi bạn muốn <strong>kết hợp 2 bảng</strong> (giống VLOOKUP/Join SQL). Nếu chỉ 1 bảng, hãy bỏ qua tab này.
+                        </div>
+                        
                         <div class="row g-2">
                             <div class="col-12 col-md-6">
                                 <div class="config-section mb-2 mb-md-0">
@@ -643,12 +577,24 @@
                             </div>
                         </div>
                         <button class="btn btn-custom w-100 mt-2" id="previewJoinBtn">
-                            <i class="fas fa-eye me-1"></i> Xem trước dữ liệu liên kết
+                            <i class="fas fa-link me-1"></i> Liên kết 2 bảng & Xem trước
                         </button>
                         <div id="joinPreview" class="mt-3"></div>
                     </div>
                     
+                    <!-- TAB THỐNG KÊ -->
                     <div class="tab-pane fade" id="stats" role="tabpanel">
+                        <div id="activeSourceInfo" class="info-banner mb-2 hidden">
+                            <i class="fas fa-check-circle text-success"></i>
+                            <div class="flex-grow-1">
+                                <strong>Đang thống kê trên:</strong> <span id="activeSourceName"></span>
+                                <div class="text-muted" style="font-size: 0.75rem;" id="activeSourceRows"></div>
+                            </div>
+                            <button class="btn btn-sm btn-outline-warning" onclick="resetSourceSelection()">
+                                <i class="fas fa-sync-alt"></i> Đổi
+                            </button>
+                        </div>
+                        
                         <div class="config-section">
                             <label class="form-label">Nhóm theo (Group by):</label>
                             <select id="groupBySelect" class="form-select" multiple size="4"></select>
@@ -681,18 +627,21 @@
                 </div>
             </div>
 
-            <!-- Kết quả -->
             <div class="dark-card" id="resultCard">
                 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
                     <h5 class="m-0 fw-bold" style="font-size: 1rem;">
                         <i class="fas fa-chart-pie text-primary me-2"></i> Kết quả thống kê
                     </h5>
-                    <button class="btn btn-sm btn-custom-orange" id="exportDetailExcelBtn" style="font-size: 0.75rem;">
-                        <i class="fas fa-download me-1"></i> Xuất chi tiết
-                    </button>
+                    <div class="d-flex gap-1 flex-wrap">
+                        <button class="btn btn-sm btn-custom" id="exportAllGroupsBtn" style="font-size: 0.75rem;">
+                            <i class="fas fa-layer-group me-1"></i> Tất cả nhóm
+                        </button>
+                        <button class="btn btn-sm btn-custom-orange" id="exportDetailExcelBtn" style="font-size: 0.75rem;">
+                            <i class="fas fa-download me-1"></i> Toàn bộ dữ liệu
+                        </button>
+                    </div>
                 </div>
                 
-                <!-- Chart chính -->
                 <div class="config-section mb-3">
                     <div class="card-title">Biểu đồ thống kê</div>
                     <div class="chart-container">
@@ -700,7 +649,6 @@
                     </div>
                 </div>
                 
-                <!-- Donut chart -->
                 <div class="config-section mb-3">
                     <div class="card-title">Cơ cấu tỷ trọng</div>
                     <div class="chart-container">
@@ -712,18 +660,17 @@
                     </div>
                 </div>
 
-                <!-- Bảng dữ liệu -->
                 <div class="table-responsive">
                     <table class="table table-dark-custom" id="resultTable">
                         <thead id="resultTableHead"></thead>
                         <tbody id="resultTableBody"></tbody>
                     </table>
                 </div>
+                <div id="showMoreContainer"></div>
             </div>
         </div>
     </div>
 
-    <!-- Bottom Navigation (Mobile) -->
     <nav class="bottom-nav">
         <a href="#" class="bottom-nav-item active">
             <i class="fas fa-home"></i>
@@ -731,11 +678,11 @@
         </a>
         <button class="bottom-nav-item" onclick="document.getElementById('fileInput').click()">
             <i class="fas fa-cloud-upload-alt"></i>
-            <span>Tải file</span>
+            <span>Thêm file</span>
         </button>
         <a href="#configCard" class="bottom-nav-item">
-            <i class="fas fa-link"></i>
-            <span>Liên kết</span>
+            <i class="fas fa-cog"></i>
+            <span>Cấu hình</span>
         </a>
         <a href="#resultCard" class="bottom-nav-item">
             <i class="fas fa-chart-bar"></i>
@@ -749,38 +696,135 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        let filesData = {}; 
-        let joinedData = []; 
-        let currentResult = []; 
+        // ==========================================
+        // BIẾN TOÀN CỤC
+        // ==========================================
+        // filesData: { fileName: { sheets: { sheetName: { headers: [], rows: [] } } } }
+        let filesData = {};
+        let activeSource = null; // { type: 'single'|'joined', name, headers, rows, groupMap }
+        let currentResult = [];
+        let currentGroupDetails = {}; // { groupKey: [rows] }
         let currentChart = null;
         let donutChart = null;
-        let currentAggConfig = {}; 
+        let currentAggConfig = {};
+        let ChartJS = null;
+        let db = null;
+        const RENDER_BATCH = 100;
+        let displayedRows = 0;
 
-        Chart.defaults.color = '#94A3B8';
-        Chart.defaults.borderColor = '#1E293B';
-        Chart.defaults.font.family = "'Inter', sans-serif";
+        // ==========================================
+        // INDEXEDDB
+        // ==========================================
+        const DB_NAME = 'ExcelStatsDB_v2';
+        const DB_VERSION = 1;
+        const STORE_NAME = 'files';
 
-        document.addEventListener('DOMContentLoaded', function() {
+        function openDB() {
+            return new Promise((resolve, reject) => {
+                if (db) return resolve(db);
+                const req = indexedDB.open(DB_NAME, DB_VERSION);
+                req.onupgradeneeded = (e) => {
+                    const database = e.target.result;
+                    if (!database.objectStoreNames.contains(STORE_NAME)) {
+                        database.createObjectStore(STORE_NAME, { keyPath: 'name' });
+                    }
+                };
+                req.onsuccess = (e) => { db = e.target.result; resolve(db); };
+                req.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function saveFileToDB(name, sheets) {
+            const database = await openDB();
+            return new Promise((resolve, reject) => {
+                const tx = database.transaction(STORE_NAME, 'readwrite');
+                tx.objectStore(STORE_NAME).put({ name, sheets, savedAt: Date.now() });
+                tx.oncomplete = () => resolve();
+                tx.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function getAllFilesFromDB() {
+            const database = await openDB();
+            return new Promise((resolve, reject) => {
+                const tx = database.transaction(STORE_NAME, 'readonly');
+                const req = tx.objectStore(STORE_NAME).getAll();
+                req.onsuccess = () => resolve(req.result || []);
+                req.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function deleteFileFromDB(name) {
+            const database = await openDB();
+            return new Promise((resolve, reject) => {
+                const tx = database.transaction(STORE_NAME, 'readwrite');
+                tx.objectStore(STORE_NAME).delete(name);
+                tx.oncomplete = () => resolve();
+                tx.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function clearDB() {
+            const database = await openDB();
+            return new Promise((resolve, reject) => {
+                const tx = database.transaction(STORE_NAME, 'readwrite');
+                tx.objectStore(STORE_NAME).clear();
+                tx.oncomplete = () => resolve();
+                tx.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        // ==========================================
+        // KHỞI TẠO
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', async function() {
             document.getElementById('fileInput').addEventListener('change', handleFileUpload);
             document.getElementById('primaryTableSelect').addEventListener('change', updateKeyOptions);
             document.getElementById('secondaryTableSelect').addEventListener('change', updateKeyOptions);
+            document.getElementById('sourceTableSelect').addEventListener('change', onSourceChange);
             document.getElementById('previewJoinBtn').addEventListener('click', previewJoin);
             document.getElementById('runStatsBtn').addEventListener('click', runStatistics);
+            document.getElementById('useSourceBtn').addEventListener('click', useSourceAsActive);
             document.getElementById('exportExcelBtn').addEventListener('click', exportToExcel);
             document.getElementById('exportPdfBtn').addEventListener('click', exportToPDF);
+            document.getElementById('exportAllGroupsBtn').addEventListener('click', exportAllGroupsDetail);
             document.getElementById('exportDetailExcelBtn').addEventListener('click', exportDetailData);
             
-            // Mobile export button (hiện menu chọn)
             document.getElementById('mobileExportBtn').addEventListener('click', function() {
-                if (currentResult.length === 0) return alert('Chưa có dữ liệu thống kê để xuất.');
-                if (confirm('Xuất báo cáo Excel? (Nhấn Cancel để xuất PDF)')) {
-                    exportToExcel();
-                } else {
-                    exportToPDF();
-                }
+                if (currentResult.length === 0) return showToast('Chưa có dữ liệu thống kê để xuất.', 'warning');
+                const choice = prompt('Chọn kiểu xuất:\n1. Excel tổng hợp\n2. PDF\n3. Chi tiết theo nhóm (mỗi nhóm 1 sheet)\n4. Toàn bộ dữ liệu gốc');
+                if (choice === '1') exportToExcel();
+                else if (choice === '2') exportToPDF();
+                else if (choice === '3') exportAllGroupsDetail();
+                else if (choice === '4') exportDetailData();
             });
 
-            // Active bottom nav khi scroll
+            // Khôi phục dữ liệu
+            try {
+                const stored = await getAllFilesFromDB();
+                if (stored.length > 0) {
+                    let totalRows = 0;
+                    let totalSheets = 0;
+                    stored.forEach(item => {
+                        filesData[item.name] = { sheets: item.sheets };
+                        Object.values(item.sheets).forEach(s => {
+                            totalRows += s.rows.length;
+                            totalSheets++;
+                        });
+                    });
+                    updateFileListUI();
+                    updateTableSelects();
+                    document.getElementById('uploadCard').classList.add('hidden');
+                    
+                    document.getElementById('restoreBanner').classList.remove('hidden');
+                    document.getElementById('restoreText').textContent = `Đã khôi phục ${stored.length} file từ lần trước`;
+                    document.getElementById('restoreSubtext').textContent = 
+                        `${totalSheets} sheet • Tổng ${totalRows.toLocaleString('vi-VN')} dòng`;
+                    showToast(`Đã khôi phục ${stored.length} file`, 'success');
+                }
+            } catch (err) { console.error('Lỗi khôi phục:', err); }
+
+            // Scroll spy
             const sections = ['configCard', 'resultCard'];
             window.addEventListener('scroll', function() {
                 const scrollPos = window.scrollY + 100;
@@ -789,7 +833,6 @@
                     const el = document.getElementById(id);
                     if (el && el.offsetTop <= scrollPos) activeId = id;
                 });
-                
                 document.querySelectorAll('.bottom-nav-item').forEach(item => {
                     item.classList.remove('active');
                     if (item.getAttribute('href') === '#' + activeId) item.classList.add('active');
@@ -797,150 +840,298 @@
             });
         });
 
-        function handleFileUpload(event) {
+        // ==========================================
+        // UPLOAD FILE
+        // ==========================================
+        async function handleFileUpload(event) {
             const files = event.target.files;
             if (!files.length) return;
-            showLoading(true);
-            let processed = 0;
-            
-            Array.from(files).forEach(file => {
+
+            showLoading(true, 'Đang đọc file...', 0);
+            const fileArr = Array.from(files);
+            let totalRows = 0;
+
+            try {
+                for (let i = 0; i < fileArr.length; i++) {
+                    const file = fileArr[i];
+                    const pct = Math.round(((i) / fileArr.length) * 100);
+                    updateLoading(`Đang xử lý ${file.name}`, pct, `${(file.size / 1024 / 1024).toFixed(1)} MB`);
+                    
+                    const sheetsResult = await processExcelFile(file);
+                    
+                    if (sheetsResult && Object.keys(sheetsResult).length > 0) {
+                        filesData[file.name] = { sheets: sheetsResult };
+                        let fileRows = 0;
+                        Object.values(sheetsResult).forEach(s => fileRows += s.rows.length);
+                        totalRows += fileRows;
+                        await saveFileToDB(file.name, sheetsResult);
+                    }
+                }
+
+                updateLoading('Hoàn tất!', 100, `Tổng ${totalRows.toLocaleString('vi-VN')} dòng`);
+                await new Promise(r => setTimeout(r, 400));
+                
+                updateFileListUI();
+                updateTableSelects();
+                document.getElementById('uploadCard').classList.add('hidden');
+                document.getElementById('restoreBanner').classList.add('hidden');
+                
+                showToast(`Đã thêm ${fileArr.length} file (${totalRows.toLocaleString('vi-VN')} dòng)`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Lỗi xử lý file: ' + err.message, 'error');
+            } finally {
+                showLoading(false);
+                event.target.value = '';
+            }
+        }
+
+        // Đọc TẤT CẢ sheet trong file Excel
+        function processExcelFile(file) {
+            return new Promise((resolve, reject) => {
                 const reader = new FileReader();
                 reader.onload = function(e) {
                     try {
                         const data = new Uint8Array(e.target.result);
-                        const workbook = XLSX.read(data, { type: 'array' });
-                        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-                        const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
-                        if (jsonData.length < 2) return;
+                        const workbook = XLSX.read(data, { 
+                            type: 'array', dense: true, cellDates: true
+                        });
                         
-                        const headers = jsonData[0].map(h => String(h).trim());
-                        const rows = [];
-                        for (let i = 1; i < jsonData.length; i++) {
-                            const row = jsonData[i];
-                            const obj = {};
-                            headers.forEach((h, idx) => { obj[h] = row[idx] !== undefined ? row[idx] : ''; });
-                            rows.push(obj);
+                        const sheetsResult = {};
+                        const sheetNames = workbook.SheetNames;
+                        
+                        for (const sheetName of sheetNames) {
+                            const sheet = workbook.Sheets[sheetName];
+                            const jsonData = XLSX.utils.sheet_to_json(sheet, { 
+                                header: 1, defval: '', blankrows: false
+                            });
+                            
+                            if (jsonData.length < 2) continue;
+                            
+                            const headers = jsonData[0].map(h => String(h || '').trim());
+                            const rows = [];
+                            for (let i = 1; i < jsonData.length; i++) {
+                                const row = jsonData[i];
+                                const obj = {};
+                                headers.forEach((h, idx) => { 
+                                    if (h) obj[h] = row[idx] !== undefined ? row[idx] : ''; 
+                                });
+                                rows.push(obj);
+                            }
+                            
+                            sheetsResult[sheetName] = { headers, rows };
                         }
-                        filesData[file.name] = { headers, rows };
-                    } catch (error) { console.error(error); }
-                    finally {
-                        processed++;
-                        if (processed === files.length) {
-                            showLoading(false);
-                            updateFileListUI();
-                            updateTableSelects();
-                            document.getElementById('uploadCard').classList.add('hidden');
-                        }
-                    }
+                        
+                        resolve(sheetsResult);
+                    } catch (err) { reject(err); }
                 };
+                reader.onerror = () => reject(new Error('Không thể đọc file'));
                 reader.readAsArrayBuffer(file);
             });
         }
 
+        // ==========================================
+        // UI HELPERS
+        // ==========================================
         function updateFileListUI() {
             const container = document.getElementById('fileList');
             container.innerHTML = '';
-            Object.keys(filesData).forEach(name => {
+            
+            const fileNames = Object.keys(filesData);
+            
+            fileNames.forEach(name => {
                 const data = filesData[name];
+                const sheetCount = Object.keys(data.sheets).length;
+                const totalRows = Object.values(data.sheets).reduce((s, sh) => s + sh.rows.length, 0);
+                
                 const div = document.createElement('div');
                 div.className = 'file-item';
-                div.innerHTML = `<i class="fas fa-file-excel text-success me-1"></i> <span class="text-truncate">${name}</span> <span class="badge bg-secondary ms-1">${data.rows.length}</span>`;
+                div.innerHTML = `
+                    <div class="d-flex align-items-center gap-2 flex-grow-1" style="min-width: 0;">
+                        <i class="fas fa-file-excel text-success"></i>
+                        <div style="min-width: 0;">
+                            <div class="text-truncate fw-semibold" style="font-size: 0.82rem;">${name}</div>
+                            <div class="text-muted" style="font-size: 0.7rem;">
+                                ${sheetCount} sheet • ${totalRows.toLocaleString('vi-VN')} dòng
+                            </div>
+                        </div>
+                    </div>
+                    <button class="btn-del" onclick="removeFile('${name.replace(/'/g, "\\'")}')" title="Xóa file này">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                `;
                 container.appendChild(div);
             });
+            
+            // Nút thêm file (luôn hiện nếu đã có file)
+            if (fileNames.length > 0) {
+                const addBtn = document.createElement('button');
+                addBtn.className = 'add-file-btn';
+                addBtn.innerHTML = `<i class="fas fa-plus-circle"></i> Thêm file bổ sung`;
+                addBtn.onclick = () => document.getElementById('fileInput').click();
+                container.appendChild(addBtn);
+            }
         }
 
+        async function removeFile(name) {
+            if (!confirm(`Xóa file "${name}"?`)) return;
+            delete filesData[name];
+            await deleteFileFromDB(name);
+            updateFileListUI();
+            updateTableSelects();
+            if (Object.keys(filesData).length === 0) {
+                document.getElementById('uploadCard').classList.remove('hidden');
+                document.getElementById('restoreBanner').classList.add('hidden');
+            }
+            showToast(`Đã xóa file ${name}`, 'success');
+        }
+
+        async function clearAllData() {
+            if (!confirm('Xóa TẤT CẢ dữ liệu đã lưu? Hành động này không thể hoàn tác!')) return;
+            await clearAllDataSilent();
+            showToast('Đã xóa toàn bộ dữ liệu', 'success');
+        }
+
+        async function clearAllDataSilent() {
+            filesData = {};
+            activeSource = null;
+            currentResult = [];
+            currentGroupDetails = {};
+            currentChart?.destroy();
+            donutChart?.destroy();
+            currentChart = null;
+            donutChart = null;
+            await clearDB();
+            updateFileListUI();
+            updateTableSelects();
+            document.getElementById('uploadCard').classList.remove('hidden');
+            document.getElementById('restoreBanner').classList.add('hidden');
+            document.getElementById('resultTableHead').innerHTML = '';
+            document.getElementById('resultTableBody').innerHTML = '';
+            document.getElementById('showMoreContainer').innerHTML = '';
+            document.getElementById('joinPreview').innerHTML = '';
+            document.getElementById('activeSourceInfo').classList.add('hidden');
+        }
+
+        // Cập nhật tất cả các select table
         function updateTableSelects() {
-            const tableNames = Object.keys(filesData);
-            const primarySelect = document.getElementById('primaryTableSelect');
-            const secondarySelect = document.getElementById('secondaryTableSelect');
-            [primarySelect, secondarySelect].forEach(select => {
-                select.innerHTML = '<option value="">-- Chọn bảng --</option>';
-                tableNames.forEach(name => {
-                    select.innerHTML += `<option value="${name}">${name}</option>`;
+            const tableOptions = [];
+            Object.keys(filesData).forEach(fileName => {
+                Object.keys(filesData[fileName].sheets).forEach(sheetName => {
+                    const sheet = filesData[fileName].sheets[sheetName];
+                    const displayName = Object.keys(filesData).length === 1 && Object.keys(filesData[fileName].sheets).length === 1
+                        ? fileName
+                        : `${fileName} → ${sheetName}`;
+                    tableOptions.push({
+                        value: `${fileName}|||${sheetName}`,
+                        label: `${displayName} (${sheet.rows.length.toLocaleString('vi-VN')} dòng)`,
+                        fileName, sheetName
+                    });
                 });
             });
-            if (tableNames.length > 0) {
-                primarySelect.value = tableNames[0];
-                if (tableNames.length > 1) secondarySelect.value = tableNames[1];
-                updateKeyOptions();
+            
+            const fill = (select) => {
+                select.innerHTML = '<option value="">-- Chọn --</option>';
+                tableOptions.forEach(t => {
+                    const opt = document.createElement('option');
+                    opt.value = t.value;
+                    opt.textContent = t.label;
+                    select.appendChild(opt);
+                });
+            };
+            
+            fill(document.getElementById('primaryTableSelect'));
+            fill(document.getElementById('secondaryTableSelect'));
+            fill(document.getElementById('sourceTableSelect'));
+            
+            // Auto select cho source
+            if (tableOptions.length > 0) {
+                document.getElementById('sourceTableSelect').value = tableOptions[0].value;
+                onSourceChange();
             }
+        }
+
+        function getTableByValue(val) {
+            if (!val) return null;
+            const [fileName, sheetName] = val.split('|||');
+            if (!filesData[fileName] || !filesData[fileName].sheets[sheetName]) return null;
+            return {
+                fileName, sheetName,
+                ...filesData[fileName].sheets[sheetName]
+            };
+        }
+
+        function onSourceChange() {
+            const val = document.getElementById('sourceTableSelect').value;
+            const table = getTableByValue(val);
+            // Preview info nếu có
+        }
+
+        function useSourceAsActive() {
+            const val = document.getElementById('sourceTableSelect').value;
+            if (!val) return showToast('Vui lòng chọn bảng dữ liệu.', 'warning');
+            const table = getTableByValue(val);
+            if (!table) return showToast('Không tìm thấy bảng.', 'error');
+            
+            activeSource = {
+                type: 'single',
+                name: `${table.fileName} → ${table.sheetName}`,
+                headers: table.headers,
+                rows: table.rows
+            };
+            
+            updateActiveSourceInfo();
+            updateStatsColumnSelects(table.headers);
+            
+            // Chuyển sang tab thống kê
+            const statsTab = new bootstrap.Tab(document.getElementById('stats-tab'));
+            statsTab.show();
+            
+            showToast(`Đã chọn: ${table.fileName} → ${table.sheetName}`, 'success');
+        }
+
+        function updateActiveSourceInfo() {
+            const info = document.getElementById('activeSourceInfo');
+            if (!activeSource) {
+                info.classList.add('hidden');
+                return;
+            }
+            info.classList.remove('hidden');
+            document.getElementById('activeSourceName').textContent = activeSource.name;
+            document.getElementById('activeSourceRows').textContent = 
+                `${activeSource.rows.length.toLocaleString('vi-VN')} dòng • ${activeSource.headers.length} cột`;
+        }
+
+        function resetSourceSelection() {
+            activeSource = null;
+            updateActiveSourceInfo();
+            document.getElementById('activeSourceInfo').classList.add('hidden');
+            showToast('Đã bỏ chọn nguồn. Hãy chọn lại ở tab Nguồn dữ liệu.', 'info');
         }
 
         function updateKeyOptions() {
-            const primaryTable = document.getElementById('primaryTableSelect').value;
-            const secondaryTable = document.getElementById('secondaryTableSelect').value;
+            const primaryTable = getTableByValue(document.getElementById('primaryTableSelect').value);
+            const secondaryTable = getTableByValue(document.getElementById('secondaryTableSelect').value);
             const primaryKeySelect = document.getElementById('primaryKeySelect');
             const secondaryKeySelect = document.getElementById('secondaryKeySelect');
+            
             primaryKeySelect.innerHTML = '';
             secondaryKeySelect.innerHTML = '';
-            if (primaryTable && filesData[primaryTable]) {
-                filesData[primaryTable].headers.forEach(h => {
-                    primaryKeySelect.innerHTML += `<option value="${h}">${h}</option>`;
+            
+            if (primaryTable) {
+                primaryTable.headers.forEach(h => {
+                    const opt = document.createElement('option');
+                    opt.value = h; opt.textContent = h;
+                    primaryKeySelect.appendChild(opt);
                 });
             }
-            if (secondaryTable && filesData[secondaryTable]) {
-                filesData[secondaryTable].headers.forEach(h => {
-                    secondaryKeySelect.innerHTML += `<option value="${h}">${h}</option>`;
+            if (secondaryTable) {
+                secondaryTable.headers.forEach(h => {
+                    const opt = document.createElement('option');
+                    opt.value = h; opt.textContent = h;
+                    secondaryKeySelect.appendChild(opt);
                 });
             }
-        }
-
-        function performJoin() {
-            const primaryTable = document.getElementById('primaryTableSelect').value;
-            const secondaryTable = document.getElementById('secondaryTableSelect').value;
-            const primaryKey = document.getElementById('primaryKeySelect').value;
-            const secondaryKey = document.getElementById('secondaryKeySelect').value;
-            if (!primaryTable || !secondaryTable || !primaryKey || !secondaryKey) {
-                alert('Vui lòng chọn đầy đủ bảng và cột liên kết.');
-                return null;
-            }
-            const primaryData = filesData[primaryTable].rows;
-            const secondaryData = filesData[secondaryTable].rows;
-            const secondaryHeaders = filesData[secondaryTable].headers;
-            const secondaryMap = new Map();
-            secondaryData.forEach(row => {
-                const key = row[secondaryKey];
-                if (!secondaryMap.has(key)) secondaryMap.set(key, []);
-                secondaryMap.get(key).push(row);
-            });
-            const joined = [];
-            primaryData.forEach(pRow => {
-                const pKeyVal = pRow[primaryKey];
-                const matches = secondaryMap.get(pKeyVal) || [];
-                if (matches.length === 0) {
-                    const newRow = { ...pRow };
-                    secondaryHeaders.forEach(h => { if (h !== secondaryKey) newRow[`${secondaryTable}_${h}`] = ''; });
-                    joined.push(newRow);
-                } else {
-                    matches.forEach(sRow => {
-                        const newRow = { ...pRow };
-                        secondaryHeaders.forEach(h => {
-                            if (h !== secondaryKey) newRow[`${secondaryTable}_${h}`] = sRow[h];
-                        });
-                        joined.push(newRow);
-                    });
-                }
-            });
-            return joined;
-        }
-
-        function previewJoin() {
-            const joined = performJoin();
-            if (!joined) return;
-            joinedData = joined;
-            const headers = Object.keys(joined[0] || {});
-            let html = `<p class="fw-bold mt-2 text-success" style="font-size: 0.8rem;">Tổng: ${joined.length} dòng</p>`;
-            html += '<div class="table-responsive"><table class="table table-dark-custom" style="font-size: 0.72rem;"><thead><tr>';
-            headers.forEach(h => html += `<th>${h}</th>`);
-            html += '</tr></thead><tbody>';
-            joined.slice(0, 3).forEach(row => {
-                html += '<tr>';
-                headers.forEach(h => html += `<td>${row[h] !== undefined ? row[h] : ''}</td>`);
-                html += '</tr>';
-            });
-            html += '</tbody></table></div>';
-            document.getElementById('joinPreview').innerHTML = html;
-            updateStatsColumnSelects(headers);
         }
 
         function updateStatsColumnSelects(headers) {
@@ -949,65 +1140,219 @@
             groupBySelect.innerHTML = '';
             valueSelect.innerHTML = '';
             headers.forEach(h => {
-                groupBySelect.innerHTML += `<option value="${h}">${h}</option>`;
-                valueSelect.innerHTML += `<option value="${h}">${h}</option>`;
+                const opt1 = document.createElement('option');
+                opt1.value = h; opt1.textContent = h;
+                groupBySelect.appendChild(opt1);
+                const opt2 = document.createElement('option');
+                opt2.value = h; opt2.textContent = h;
+                valueSelect.appendChild(opt2);
             });
             if (headers.length > 0) groupBySelect.options[0].selected = true;
         }
 
-        function runStatistics() {
-            if (!joinedData || joinedData.length === 0) {
-                const joined = performJoin();
-                if (!joined) return alert('Vui lòng tải file và cấu hình liên kết trước.');
-                joinedData = joined;
+        // ==========================================
+        // JOIN
+        // ==========================================
+        function performJoin(onProgress) {
+            const primaryTable = getTableByValue(document.getElementById('primaryTableSelect').value);
+            const secondaryTable = getTableByValue(document.getElementById('secondaryTableSelect').value);
+            const primaryKey = document.getElementById('primaryKeySelect').value;
+            const secondaryKey = document.getElementById('secondaryKeySelect').value;
+            
+            if (!primaryTable || !secondaryTable || !primaryKey || !secondaryKey) {
+                showToast('Vui lòng chọn đầy đủ bảng và cột liên kết.', 'warning');
+                return null;
             }
+            
+            const secondaryPrefix = `${secondaryTable.fileName.split('.')[0]}_${secondaryTable.sheetName}`;
+            
+            // Build Map
+            const secondaryMap = new Map();
+            for (let i = 0; i < secondaryTable.rows.length; i++) {
+                const sRow = secondaryTable.rows[i];
+                const key = sRow[secondaryKey];
+                if (!secondaryMap.has(key)) secondaryMap.set(key, []);
+                secondaryMap.get(key).push(sRow);
+                if (i % 20000 === 0 && onProgress) onProgress(i, secondaryTable.rows.length, 'Đang index bảng phụ...');
+            }
+            
+            // Join
+            const joined = [];
+            for (let i = 0; i < primaryTable.rows.length; i++) {
+                const pRow = primaryTable.rows[i];
+                const pKeyVal = pRow[primaryKey];
+                const matches = secondaryMap.get(pKeyVal);
+                
+                if (!matches || matches.length === 0) {
+                    const newRow = { ...pRow };
+                    secondaryTable.headers.forEach(h => {
+                        if (h !== secondaryKey) newRow[`${secondaryPrefix}_${h}`] = '';
+                    });
+                    joined.push(newRow);
+                } else {
+                    for (let j = 0; j < matches.length; j++) {
+                        const sRow = matches[j];
+                        const newRow = { ...pRow };
+                        secondaryTable.headers.forEach(h => {
+                            if (h !== secondaryKey) newRow[`${secondaryPrefix}_${h}`] = sRow[h];
+                        });
+                        joined.push(newRow);
+                    }
+                }
+                if (i % 20000 === 0 && onProgress) onProgress(i, primaryTable.rows.length, 'Đang join dữ liệu...');
+            }
+            
+            return joined;
+        }
+
+        async function previewJoin() {
+            showLoading(true, 'Đang liên kết dữ liệu...', 0);
+            await new Promise(r => setTimeout(r, 50));
+            
+            try {
+                const joined = performJoin((cur, total, msg) => {
+                    updateLoading(msg, Math.round(cur / total * 100), `${cur.toLocaleString('vi-VN')} / ${total.toLocaleString('vi-VN')}`);
+                });
+                
+                if (!joined) { showLoading(false); return; }
+                
+                activeSource = {
+                    type: 'joined',
+                    name: `Liên kết: ${document.getElementById('primaryTableSelect').selectedOptions[0]?.textContent || ''}`,
+                    headers: Object.keys(joined[0] || {}),
+                    rows: joined
+                };
+                
+                updateActiveSourceInfo();
+                
+                const headers = activeSource.headers;
+                let html = `<p class="fw-bold mt-2 text-success" style="font-size: 0.8rem;">
+                    <i class="fas fa-check-circle"></i> Liên kết thành công: ${joined.length.toLocaleString('vi-VN')} dòng
+                </p>`;
+                html += '<div class="table-responsive"><table class="table table-dark-custom" style="font-size: 0.72rem;"><thead><tr>';
+                headers.forEach(h => html += `<th>${h}</th>`);
+                html += '</tr></thead><tbody>';
+                joined.slice(0, 5).forEach(row => {
+                    html += '<tr>';
+                    headers.forEach(h => html += `<td>${row[h] !== undefined ? row[h] : ''}</td>`);
+                    html += '</tr>';
+                });
+                html += '</tbody></table></div>';
+                html += '<p class="text-muted mt-2" style="font-size: 0.72rem;">(Hiển thị 5 dòng đầu)</p>';
+                document.getElementById('joinPreview').innerHTML = html;
+                
+                updateStatsColumnSelects(headers);
+                
+                const statsTab = new bootstrap.Tab(document.getElementById('stats-tab'));
+                statsTab.show();
+                
+                showToast(`Liên kết thành công ${joined.length.toLocaleString('vi-VN')} dòng`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Lỗi liên kết: ' + err.message, 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // ==========================================
+        // THỐNG KÊ
+        // ==========================================
+        async function runStatistics() {
+            if (!activeSource) {
+                showToast('Vui lòng chọn nguồn dữ liệu (tab Nguồn) hoặc Liên kết trước.', 'warning');
+                return;
+            }
+            
             const groupByCols = Array.from(document.getElementById('groupBySelect').selectedOptions).map(opt => opt.value);
             const valueCol = document.getElementById('valueSelect').value;
             const agg = document.getElementById('aggSelect').value;
-            if (groupByCols.length === 0) return alert('Vui lòng chọn ít nhất một cột nhóm.');
-            if (!valueCol) return alert('Vui lòng chọn cột giá trị.');
-            currentAggConfig = { groupByCols, valueCol, agg };
             
-            const groups = new Map();
-            joinedData.forEach(row => {
-                const key = groupByCols.map(col => row[col] !== undefined ? row[col] : '').join('|');
-                if (!groups.has(key)) groups.set(key, []);
-                groups.get(key).push(row);
-            });
+            if (groupByCols.length === 0) return showToast('Vui lòng chọn ít nhất một cột nhóm.', 'warning');
+            if (!valueCol) return showToast('Vui lòng chọn cột giá trị.', 'warning');
             
-            const results = [];
-            groups.forEach((rows, key) => {
-                const keyParts = key.split('|');
-                const resultRow = {};
-                groupByCols.forEach((col, idx) => { resultRow[col] = keyParts[idx]; });
-                const values = rows.map(r => {
-                    const val = r[valueCol];
-                    return typeof val === 'number' ? val : parseFloat(val);
-                }).filter(v => !isNaN(v));
-                let aggValue = 0;
-                if (agg === 'count') aggValue = rows.length;
-                else if (agg === 'sum') aggValue = values.reduce((a, b) => a + b, 0);
-                else if (agg === 'avg') aggValue = values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0;
-                else if (agg === 'min') aggValue = values.length ? Math.min(...values) : 0;
-                else if (agg === 'max') aggValue = values.length ? Math.max(...values) : 0;
-                if (typeof aggValue === 'number' && !Number.isInteger(aggValue)) aggValue = parseFloat(aggValue.toFixed(2));
-                resultRow[`${agg}(${valueCol})`] = aggValue;
-                results.push(resultRow);
-            });
+            showLoading(true, 'Đang thống kê...', 0);
+            await new Promise(r => setTimeout(r, 50));
             
-            currentResult = results;
-            updateKPICards(results, `${agg}(${valueCol})`);
-            renderResultTable(results, groupByCols, `${agg}(${valueCol})`);
-            renderCharts(results, groupByCols, `${agg}(${valueCol})`);
-            
-            // Auto scroll đến kết quả trên mobile
-            if (window.innerWidth < 768) {
-                document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            try {
+                currentAggConfig = { groupByCols, valueCol, agg };
+                
+                const groups = new Map();
+                const total = activeSource.rows.length;
+                
+                for (let i = 0; i < total; i++) {
+                    const row = activeSource.rows[i];
+                    const key = groupByCols.map(col => row[col] !== undefined ? row[col] : '').join('|||');
+                    if (!groups.has(key)) groups.set(key, []);
+                    groups.get(key).push(row);
+                    
+                    if (i % 20000 === 0) {
+                        updateLoading('Đang nhóm dữ liệu...', Math.round(i / total * 100), 
+                            `${i.toLocaleString('vi-VN')} / ${total.toLocaleString('vi-VN')}`);
+                    }
+                }
+                
+                // Lưu chi tiết từng nhóm (để xuất)
+                currentGroupDetails = {};
+                const results = [];
+                let count = 0;
+                
+                for (const [key, rows] of groups) {
+                    const keyParts = key.split('|||');
+                    const resultRow = {};
+                    groupByCols.forEach((col, idx) => { resultRow[col] = keyParts[idx]; });
+                    
+                    const values = [];
+                    for (const r of rows) {
+                        const val = r[valueCol];
+                        const num = typeof val === 'number' ? val : parseFloat(val);
+                        if (!isNaN(num)) values.push(num);
+                    }
+                    
+                    let aggValue = 0;
+                    if (agg === 'count') aggValue = rows.length;
+                    else if (agg === 'sum') aggValue = values.reduce((a, b) => a + b, 0);
+                    else if (agg === 'avg') aggValue = values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0;
+                    else if (agg === 'min') aggValue = values.length ? Math.min(...values) : 0;
+                    else if (agg === 'max') aggValue = values.length ? Math.max(...values) : 0;
+                    
+                    if (typeof aggValue === 'number' && !Number.isInteger(aggValue)) {
+                        aggValue = parseFloat(aggValue.toFixed(2));
+                    }
+                    
+                    resultRow[`${agg}(${valueCol})`] = aggValue;
+                    results.push(resultRow);
+                    
+                    // Lưu chi tiết
+                    currentGroupDetails[key] = {
+                        displayKey: keyParts.join(' - '),
+                        rows: rows
+                    };
+                }
+                
+                currentResult = results;
+                displayedRows = 0;
+                
+                updateKPICards(results, `${agg}(${valueCol})`);
+                renderResultTable(results, groupByCols, `${agg}(${valueCol})`);
+                await loadChartJS();
+                renderCharts(results, groupByCols, `${agg}(${valueCol})`);
+                
+                showToast(`Thống kê xong: ${results.length.toLocaleString('vi-VN')} nhóm`, 'success');
+                
+                if (window.innerWidth < 768) {
+                    document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Lỗi thống kê: ' + err.message, 'error');
+            } finally {
+                showLoading(false);
             }
         }
 
         function updateKPICards(results, valColName) {
-            if(results.length === 0) return;
+            if (results.length === 0) return;
             const vals = results.map(r => r[valColName]);
             const sum = vals.reduce((a, b) => a + b, 0);
             const avg = sum / vals.length;
@@ -1027,42 +1372,114 @@
         function renderResultTable(results, groupByCols, valueColName) {
             const thead = document.getElementById('resultTableHead');
             const tbody = document.getElementById('resultTableBody');
+            const showMoreContainer = document.getElementById('showMoreContainer');
+            
             thead.innerHTML = '';
             tbody.innerHTML = '';
+            showMoreContainer.innerHTML = '';
+            
             if (results.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="100" class="text-center text-muted py-4">Không có dữ liệu</td></tr>';
                 return;
             }
+            
             const headers = [...groupByCols, valueColName];
             let trHead = '<tr>';
             headers.forEach(h => trHead += `<th>${h}</th>`);
+            trHead += `<th style="text-align:center; width:60px;">Chi tiết</th>`;
             trHead += '</tr>';
             thead.innerHTML = trHead;
-            results.forEach(row => {
-                let tr = '<tr>';
+            
+            renderMoreRows(results, headers, valueColName, 0, RENDER_BATCH, groupByCols);
+            displayedRows = Math.min(RENDER_BATCH, results.length);
+            
+            if (results.length > RENDER_BATCH) {
+                const btn = document.createElement('button');
+                btn.className = 'show-more-btn';
+                btn.innerHTML = `<i class="fas fa-chevron-down me-1"></i> Xem thêm (còn ${(results.length - displayedRows).toLocaleString('vi-VN')} nhóm)`;
+                btn.onclick = () => {
+                    const nextBatch = Math.min(RENDER_BATCH, results.length - displayedRows);
+                    renderMoreRows(results, headers, valueColName, displayedRows, nextBatch, groupByCols);
+                    displayedRows += nextBatch;
+                    if (displayedRows >= results.length) btn.remove();
+                    else btn.innerHTML = `<i class="fas fa-chevron-down me-1"></i> Xem thêm (còn ${(results.length - displayedRows).toLocaleString('vi-VN')} nhóm)`;
+                };
+                showMoreContainer.appendChild(btn);
+            }
+        }
+
+        function renderMoreRows(results, headers, valueColName, start, count, groupByCols) {
+            const tbody = document.getElementById('resultTableBody');
+            const fragment = document.createDocumentFragment();
+            
+            for (let i = start; i < start + count && i < results.length; i++) {
+                const row = results[i];
+                const tr = document.createElement('tr');
                 headers.forEach(h => {
-                    let val = row[h] !== undefined ? row[h] : '';
-                    if(h === valueColName) tr += `<td class="fw-bold text-primary">${val}</td>`;
-                    else tr += `<td>${val}</td>`;
+                    const td = document.createElement('td');
+                    td.textContent = row[h] !== undefined ? row[h] : '';
+                    if (h === valueColName) td.className = 'fw-bold text-primary';
+                    tr.appendChild(td);
                 });
-                tr += '</tr>';
-                tbody.innerHTML += tr;
+                
+                // Nút xuất chi tiết nhóm
+                const tdAction = document.createElement('td');
+                tdAction.style.textAlign = 'center';
+                const btn = document.createElement('button');
+                btn.className = 'btn-export-row';
+                btn.title = 'Xuất chi tiết nhóm này';
+                btn.innerHTML = '<i class="fas fa-download"></i>';
+                const groupKey = groupByCols.map(col => row[col] !== undefined ? row[col] : '').join('|||');
+                btn.onclick = () => exportGroupDetail(groupKey);
+                tdAction.appendChild(btn);
+                tr.appendChild(tdAction);
+                
+                fragment.appendChild(tr);
+            }
+            tbody.appendChild(fragment);
+        }
+
+        // ==========================================
+        // CHART.JS
+        // ==========================================
+        function loadChartJS() {
+            return new Promise((resolve) => {
+                if (ChartJS) return resolve(ChartJS);
+                const script = document.createElement('script');
+                script.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js';
+                script.onload = () => {
+                    ChartJS = window.Chart;
+                    ChartJS.defaults.color = '#94A3B8';
+                    ChartJS.defaults.borderColor = '#1E293B';
+                    ChartJS.defaults.font.family = "'Inter', sans-serif";
+                    resolve(ChartJS);
+                };
+                document.head.appendChild(script);
             });
         }
 
-        function renderCharts(results, groupByCols, valueColName) {
+        async function renderCharts(results, groupByCols, valueColName) {
+            await loadChartJS();
+            
             const ctx = document.getElementById('resultChart').getContext('2d');
             if (currentChart) currentChart.destroy();
-            const labels = results.map(row => groupByCols.map(col => row[col]).join(' - '));
-            const dataValues = results.map(row => row[valueColName]);
+            
+            const MAX_CHART_POINTS = 50;
+            const chartResults = results.length > MAX_CHART_POINTS 
+                ? results.slice(0, MAX_CHART_POINTS) 
+                : results;
+            
+            const labels = chartResults.map(row => groupByCols.map(col => row[col]).join(' - '));
+            const dataValues = chartResults.map(row => row[valueColName]);
+            
             let gradient = ctx.createLinearGradient(0, 0, 0, 300);
             gradient.addColorStop(0, 'rgba(59, 130, 246, 0.8)');
             gradient.addColorStop(1, 'rgba(59, 130, 246, 0.05)');
 
-            currentChart = new Chart(ctx, {
+            currentChart = new ChartJS(ctx, {
                 type: 'line',
                 data: {
-                    labels: labels,
+                    labels,
                     datasets: [{
                         label: valueColName,
                         data: dataValues,
@@ -1080,12 +1497,10 @@
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
+                    animation: { duration: 500 },
                     plugins: { 
                         legend: { display: false },
-                        tooltip: { 
-                            titleFont: { size: 11 },
-                            bodyFont: { size: 11 }
-                        }
+                        tooltip: { titleFont: { size: 11 }, bodyFont: { size: 11 } }
                     },
                     scales: {
                         y: { 
@@ -1097,8 +1512,7 @@
                             grid: { display: false },
                             ticks: { 
                                 font: { size: 9 },
-                                maxRotation: 45,
-                                minRotation: 0,
+                                maxRotation: 45, minRotation: 0,
                                 autoSkip: true,
                                 maxTicksLimit: window.innerWidth < 768 ? 5 : 10
                             }
@@ -1109,13 +1523,19 @@
 
             const donutCtx = document.getElementById('donutChart').getContext('2d');
             if (donutChart) donutChart.destroy();
+            
             const total = dataValues.reduce((a, b) => a + b, 0);
-            document.getElementById('donutTotal').innerText = total > 1000000 ? (total/1000000).toFixed(1) + 'Tr' : total.toLocaleString('vi-VN');
-            const sortedIndices = dataValues.map((v, i) => [v, i]).sort((a,b) => b[0] - a[0]).slice(0, 5).map(item => item[1]);
+            document.getElementById('donutTotal').innerText = 
+                total > 1000000 ? (total/1000000).toFixed(1) + 'Tr' : total.toLocaleString('vi-VN');
+            
+            const sortedIndices = dataValues.map((v, i) => [v, i])
+                .sort((a,b) => b[0] - a[0])
+                .slice(0, 5)
+                .map(item => item[1]);
             const topLabels = sortedIndices.map(i => labels[i]);
             const topData = sortedIndices.map(i => dataValues[i]);
 
-            donutChart = new Chart(donutCtx, {
+            donutChart = new ChartJS(donutCtx, {
                 type: 'doughnut',
                 data: {
                     labels: topLabels,
@@ -1130,50 +1550,179 @@
                     responsive: true,
                     maintainAspectRatio: false,
                     cutout: '72%',
+                    animation: { duration: 500 },
                     plugins: { legend: { display: false } }
                 }
             });
         }
 
+        // ==========================================
+        // XUẤT BÁO CÁO
+        // ==========================================
         function exportToExcel() {
-            if (currentResult.length === 0) return alert('Chưa có dữ liệu thống kê để xuất.');
-            const wb = XLSX.utils.book_new();
-            const ws = XLSX.utils.json_to_sheet(currentResult);
-            XLSX.utils.book_append_sheet(wb, ws, 'Thống kê');
-            XLSX.writeFile(wb, `bao_cao_thong_ke_${new Date().getTime()}.xlsx`);
+            if (currentResult.length === 0) return showToast('Chưa có dữ liệu thống kê để xuất.', 'warning');
+            try {
+                const wb = XLSX.utils.book_new();
+                const ws = XLSX.utils.json_to_sheet(currentResult);
+                XLSX.utils.book_append_sheet(wb, ws, 'Thống kê');
+                XLSX.writeFile(wb, `bao_cao_thong_ke_${new Date().getTime()}.xlsx`);
+                showToast('Đã xuất Excel tổng hợp', 'success');
+            } catch (err) {
+                showToast('Lỗi xuất Excel: ' + err.message, 'error');
+            }
         }
 
         function exportToPDF() {
-            if (currentResult.length === 0) return alert('Chưa có dữ liệu thống kê để xuất.');
-            const { jsPDF } = window.jspdf;
-            const doc = new jsPDF('p', 'mm', 'a4');
-            doc.setFontSize(16);
-            doc.setTextColor(59, 130, 246);
-            doc.text('BAO CAO THONG KE DU LIEU', 105, 20, { align: 'center' });
-            const groupByCols = currentAggConfig.groupByCols || [];
-            const valueColName = `${currentAggConfig.agg}(${currentAggConfig.valueCol})`;
-            const headers = [...groupByCols, valueColName];
-            const body = currentResult.map(row => headers.map(h => row[h] !== undefined ? String(row[h]) : ''));
-            doc.autoTable({
-                head: [headers],
-                body: body,
-                startY: 30,
-                theme: 'grid',
-                headStyles: { fillColor: [59, 130, 246] },
-            });
-            doc.save(`bao_cao_thong_ke.pdf`);
+            if (currentResult.length === 0) return showToast('Chưa có dữ liệu thống kê để xuất.', 'warning');
+            try {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF('p', 'mm', 'a4');
+                doc.setFontSize(16);
+                doc.setTextColor(59, 130, 246);
+                doc.text('BAO CAO THONG KE DU LIEU', 105, 20, { align: 'center' });
+                const groupByCols = currentAggConfig.groupByCols || [];
+                const valueColName = `${currentAggConfig.agg}(${currentAggConfig.valueCol})`;
+                const headers = [...groupByCols, valueColName];
+                const body = currentResult.map(row => headers.map(h => row[h] !== undefined ? String(row[h]) : ''));
+                doc.autoTable({
+                    head: [headers],
+                    body: body,
+                    startY: 30,
+                    theme: 'grid',
+                    headStyles: { fillColor: [59, 130, 246] },
+                });
+                doc.save(`bao_cao_thong_ke_${new Date().getTime()}.pdf`);
+                showToast('Đã xuất PDF', 'success');
+            } catch (err) {
+                showToast('Lỗi xuất PDF: ' + err.message, 'error');
+            }
         }
 
+        // Xuất chi tiết TOÀN BỘ dữ liệu gốc (đã join)
         function exportDetailData() {
-            if (joinedData.length === 0) return alert('Chưa có dữ liệu liên kết để xuất chi tiết.');
-            const wb = XLSX.utils.book_new();
-            const ws = XLSX.utils.json_to_sheet(joinedData);
-            XLSX.utils.book_append_sheet(wb, ws, 'Chi tiết dữ liệu');
-            XLSX.writeFile(wb, `chi_tiet_du_lieu.xlsx`);
+            if (!activeSource || activeSource.rows.length === 0) {
+                return showToast('Chưa có dữ liệu gốc để xuất chi tiết.', 'warning');
+            }
+            try {
+                const wb = XLSX.utils.book_new();
+                const ws = XLSX.utils.json_to_sheet(activeSource.rows);
+                const sheetName = activeSource.type === 'single' ? 'Dữ liệu gốc' : 'Dữ liệu đã liên kết';
+                XLSX.utils.book_append_sheet(wb, ws, sheetName);
+                XLSX.writeFile(wb, `chi_tiet_du_lieu_${new Date().getTime()}.xlsx`);
+                showToast(`Đã xuất ${activeSource.rows.length.toLocaleString('vi-VN')} dòng gốc`, 'success');
+            } catch (err) {
+                showToast('Lỗi xuất chi tiết: ' + err.message, 'error');
+            }
         }
 
-        function showLoading(show) {
-            document.getElementById('loadingOverlay').classList.toggle('hidden', !show);
+        // Xuất chi tiết MỘT NHÓM
+        function exportGroupDetail(groupKey) {
+            const detail = currentGroupDetails[groupKey];
+            if (!detail || detail.rows.length === 0) {
+                return showToast('Không có dữ liệu cho nhóm này.', 'warning');
+            }
+            try {
+                const wb = XLSX.utils.book_new();
+                const ws = XLSX.utils.json_to_sheet(detail.rows);
+                // Sheet name: giới hạn 31 ký tự, bỏ ký tự đặc biệt
+                let sheetName = detail.displayKey.replace(/[\\\/\?\*\[\]:]/g, '_').substring(0, 31) || 'ChiTiet';
+                XLSX.utils.book_append_sheet(wb, ws, sheetName);
+                const safeName = detail.displayKey.replace(/[\\\/\?\*\[\]:|]/g, '_').substring(0, 50);
+                XLSX.writeFile(wb, `chi_tiet_nhom_${safeName}_${new Date().getTime()}.xlsx`);
+                showToast(`Đã xuất chi tiết nhóm (${detail.rows.length.toLocaleString('vi-VN')} dòng)`, 'success');
+            } catch (err) {
+                showToast('Lỗi xuất chi tiết nhóm: ' + err.message, 'error');
+            }
+        }
+
+        // Xuất TẤT CẢ NHÓM - mỗi nhóm 1 sheet (nếu ít) hoặc gộp
+        function exportAllGroupsDetail() {
+            if (Object.keys(currentGroupDetails).length === 0) {
+                return showToast('Chưa có dữ liệu nhóm. Hãy chạy thống kê trước.', 'warning');
+            }
+            
+            try {
+                const wb = XLSX.utils.book_new();
+                const groupKeys = Object.keys(currentGroupDetails);
+                
+                // Sheet tổng kết
+                const wsSummary = XLSX.utils.json_to_sheet(currentResult);
+                XLSX.utils.book_append_sheet(wb, wsSummary, 'Tổng hợp');
+                
+                if (groupKeys.length <= 30) {
+                    // Mỗi nhóm 1 sheet
+                    groupKeys.forEach((key, idx) => {
+                        const detail = currentGroupDetails[key];
+                        const ws = XLSX.utils.json_to_sheet(detail.rows);
+                        let sheetName = detail.displayKey.replace(/[\\\/\?\*\[\]:]/g, '_').substring(0, 28) || `Nhom_${idx+1}`;
+                        // Đảm bảo không trùng tên
+                        let finalName = sheetName;
+                        let suffix = 1;
+                        while (wb.SheetNames.includes(finalName)) {
+                            finalName = sheetName.substring(0, 25) + '_' + suffix;
+                            suffix++;
+                        }
+                        XLSX.utils.book_append_sheet(wb, ws, finalName);
+                    });
+                } else {
+                    // Gộp thành 1 sheet chi tiết có cột "Nhóm"
+                    const allRows = [];
+                    groupKeys.forEach(key => {
+                        const detail = currentGroupDetails[key];
+                        detail.rows.forEach(r => {
+                            allRows.push({ 'Nhóm': detail.displayKey, ...r });
+                        });
+                    });
+                    const wsAll = XLSX.utils.json_to_sheet(allRows);
+                    XLSX.utils.book_append_sheet(wb, wsAll, 'Chi tiết tất cả nhóm');
+                }
+                
+                XLSX.writeFile(wb, `chi_tiet_theo_nhom_${new Date().getTime()}.xlsx`);
+                showToast(`Đã xuất ${groupKeys.length} nhóm chi tiết`, 'success');
+            } catch (err) {
+                showToast('Lỗi xuất chi tiết nhóm: ' + err.message, 'error');
+            }
+        }
+
+        // ==========================================
+        // UI HELPERS
+        // ==========================================
+        function showLoading(show, text = 'Đang xử lý...', pct = 0, detail = '') {
+            const overlay = document.getElementById('loadingOverlay');
+            if (show) {
+                overlay.classList.remove('hidden');
+                document.getElementById('loadingText').textContent = text;
+                document.getElementById('loadingBar').style.width = pct + '%';
+                document.getElementById('loadingDetail').textContent = detail;
+            } else {
+                overlay.classList.add('hidden');
+            }
+        }
+
+        function updateLoading(text, pct, detail = '') {
+            document.getElementById('loadingText').textContent = text;
+            document.getElementById('loadingBar').style.width = Math.min(100, pct) + '%';
+            document.getElementById('loadingDetail').textContent = detail;
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast-custom ${type}`;
+            const icons = {
+                success: '<i class="fas fa-check-circle text-success me-2"></i>',
+                error: '<i class="fas fa-times-circle text-danger me-2"></i>',
+                warning: '<i class="fas fa-exclamation-triangle text-warning me-2"></i>',
+                info: '<i class="fas fa-info-circle text-primary me-2"></i>'
+            };
+            toast.innerHTML = icons[type] + message;
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
         }
     </script>
 </body>
