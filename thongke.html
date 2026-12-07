@@ -192,6 +192,16 @@
             border: 1px solid rgba(245, 158, 11, 0.2);
         }
         .btn-custom-orange:hover { background: var(--primary-orange); color: white; }
+        .btn-custom-green {
+            background: rgba(16, 185, 129, 0.1); color: var(--success-green);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+        .btn-custom-green:hover { background: var(--success-green); color: white; }
+        .btn-custom-purple {
+            background: rgba(139, 92, 246, 0.1); color: var(--purple);
+            border: 1px solid rgba(139, 92, 246, 0.2);
+        }
+        .btn-custom-purple:hover { background: var(--purple); color: white; }
 
         .form-select, .form-control {
             background-color: #0F172A; border: 1px solid var(--border-color);
@@ -350,6 +360,25 @@
             padding: 0.6rem 0.85rem; border-radius: 6px;
             font-size: 0.75rem; margin-bottom: 0.75rem;
         }
+        .option-hint.purple {
+            background: rgba(139, 92, 246, 0.08);
+            border-left-color: var(--purple);
+        }
+
+        .sheet-checkbox-list {
+            max-height: 200px; overflow-y: auto;
+            background: #0F172A; border-radius: 8px;
+            padding: 0.5rem; border: 1px solid var(--border-color);
+        }
+        .sheet-checkbox-item {
+            display: flex; align-items: center; gap: 0.5rem;
+            padding: 0.4rem 0.5rem; border-radius: 6px;
+            font-size: 0.8rem; cursor: pointer;
+            transition: background 0.15s;
+        }
+        .sheet-checkbox-item:hover { background: rgba(59, 130, 246, 0.08); }
+        .sheet-checkbox-item input[type="checkbox"] { accent-color: var(--primary-blue); }
+        .sheet-checkbox-item.disabled { opacity: 0.5; cursor: not-allowed; }
 
         @media (min-width: 768px) {
             .main-content { padding: 1.5rem; padding-bottom: 1.5rem; }
@@ -511,12 +540,17 @@
                 <ul class="nav nav-tabs" id="configTabs" role="tablist">
                     <li class="nav-item" role="presentation">
                         <button class="nav-link active" id="source-tab" data-bs-toggle="tab" data-bs-target="#source" type="button" role="tab">
-                            <i class="fas fa-table me-1"></i> Nguồn dữ liệu
+                            <i class="fas fa-table me-1"></i> 1 bảng
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="merge-tab" data-bs-toggle="tab" data-bs-target="#merge" type="button" role="tab">
+                            <i class="fas fa-layer-group me-1"></i> Gộp dữ liệu
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
                         <button class="nav-link" id="join-tab" data-bs-toggle="tab" data-bs-target="#join" type="button" role="tab">
-                            <i class="fas fa-link me-1"></i> Liên kết (tùy chọn)
+                            <i class="fas fa-link me-1"></i> Liên kết
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
@@ -527,35 +561,66 @@
                 </ul>
                 
                 <div class="tab-content">
-                    <!-- TAB NGUỒN DỮ LIỆU -->
+                    <!-- TAB 1 BẢNG -->
                     <div class="tab-pane fade show active" id="source" role="tabpanel">
                         <div class="option-hint">
                             <i class="fas fa-lightbulb me-1"></i>
-                            <strong>Mẹo:</strong> Nếu chỉ dùng 1 file / 1 sheet → chọn bảng bên dưới rồi chuyển thẳng sang tab <strong>"Thống kê"</strong> (bỏ qua Liên kết).
+                            Chọn <strong>1 bảng duy nhất</strong> để thống kê.
                         </div>
                         
                         <div class="config-section">
                             <label class="form-label text-primary">
-                                <i class="fas fa-table me-1"></i> Chọn bảng dữ liệu để thống kê:
+                                <i class="fas fa-table me-1"></i> Chọn bảng:
                             </label>
                             <select id="sourceTableSelect" class="form-select"></select>
-                            <small class="text-muted" style="font-size: 0.72rem;">
-                                Mỗi file Excel có thể có nhiều sheet. Chọn sheet bạn muốn thống kê.
-                            </small>
                         </div>
                         
-                        <div class="d-flex gap-2 mt-2">
-                            <button class="btn btn-custom flex-fill" id="useSourceBtn">
-                                <i class="fas fa-arrow-right me-1"></i> Dùng bảng này để thống kê
-                            </button>
+                        <button class="btn btn-custom w-100 mt-2" id="useSourceBtn">
+                            <i class="fas fa-arrow-right me-1"></i> Dùng bảng này để thống kê
+                        </button>
+                    </div>
+
+                    <!-- TAB GỘP DỮ LIỆU -->
+                    <div class="tab-pane fade" id="merge" role="tabpanel">
+                        <div class="option-hint purple">
+                            <i class="fas fa-layer-group me-1"></i>
+                            <strong>Gộp dữ liệu (Append/Union):</strong> Gộp tất cả các sheet có <strong>cùng tiêu đề cột</strong> với sheet mẫu thành 1 bảng lớn. Thích hợp khi bạn có nhiều file báo cáo cùng cấu trúc (mỗi tháng 1 file, mỗi kênh 1 file...).
                         </div>
+                        
+                        <div class="config-section">
+                            <label class="form-label text-purple" style="color: var(--purple);">
+                                <i class="fas fa-star me-1"></i> Chọn bảng mẫu (quyết định cấu trúc cột):
+                            </label>
+                            <select id="mergeTemplateSelect" class="form-select mb-2" onchange="onMergeTemplateChange()"></select>
+                            <div id="mergeTemplateInfo" class="text-muted" style="font-size: 0.72rem;"></div>
+                        </div>
+                        
+                        <div class="config-section">
+                            <label class="form-label">
+                                <i class="fas fa-list-check me-1"></i> Các sheet sẽ được gộp:
+                            </label>
+                            <div id="mergeSheetList" class="sheet-checkbox-list"></div>
+                            <div class="mt-2 d-flex gap-2">
+                                <button class="btn btn-sm btn-outline-primary flex-fill" onclick="toggleAllMergeSheets(true)" style="font-size: 0.75rem;">
+                                    <i class="fas fa-check-double"></i> Chọn tất cả
+                                </button>
+                                <button class="btn btn-sm btn-outline-secondary flex-fill" onclick="toggleAllMergeSheets(false)" style="font-size: 0.75rem;">
+                                    <i class="fas fa-xmark"></i> Bỏ chọn
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <button class="btn btn-custom-purple w-100 mt-2" id="mergeDataBtn">
+                            <i class="fas fa-layer-group me-1"></i> Gộp dữ liệu & Xem trước
+                        </button>
+                        <div id="mergePreview" class="mt-3"></div>
                     </div>
                     
                     <!-- TAB LIÊN KẾT -->
                     <div class="tab-pane fade" id="join" role="tabpanel">
                         <div class="option-hint">
                             <i class="fas fa-info-circle me-1"></i>
-                            Chỉ dùng khi bạn muốn <strong>kết hợp 2 bảng</strong> (giống VLOOKUP/Join SQL). Nếu chỉ 1 bảng, hãy bỏ qua tab này.
+                            Chỉ dùng khi bạn muốn <strong>kết hợp 2 bảng</strong> theo cột khóa (giống VLOOKUP/Join SQL).
                         </div>
                         
                         <div class="row g-2">
@@ -591,7 +656,7 @@
                                 <div class="text-muted" style="font-size: 0.75rem;" id="activeSourceRows"></div>
                             </div>
                             <button class="btn btn-sm btn-outline-warning" onclick="resetSourceSelection()">
-                                <i class="fas fa-sync-alt"></i> Đổi
+                                <i class="fas fa-sync-alt"></i>
                             </button>
                         </div>
                         
@@ -699,11 +764,10 @@
         // ==========================================
         // BIẾN TOÀN CỤC
         // ==========================================
-        // filesData: { fileName: { sheets: { sheetName: { headers: [], rows: [] } } } }
         let filesData = {};
-        let activeSource = null; // { type: 'single'|'joined', name, headers, rows, groupMap }
+        let activeSource = null;
         let currentResult = [];
-        let currentGroupDetails = {}; // { groupKey: [rows] }
+        let currentGroupDetails = {};
         let currentChart = null;
         let donutChart = null;
         let currentAggConfig = {};
@@ -715,7 +779,7 @@
         // ==========================================
         // INDEXEDDB
         // ==========================================
-        const DB_NAME = 'ExcelStatsDB_v2';
+        const DB_NAME = 'ExcelStatsDB_v3';
         const DB_VERSION = 1;
         const STORE_NAME = 'files';
 
@@ -785,6 +849,7 @@
             document.getElementById('previewJoinBtn').addEventListener('click', previewJoin);
             document.getElementById('runStatsBtn').addEventListener('click', runStatistics);
             document.getElementById('useSourceBtn').addEventListener('click', useSourceAsActive);
+            document.getElementById('mergeDataBtn').addEventListener('click', mergeAndPreview);
             document.getElementById('exportExcelBtn').addEventListener('click', exportToExcel);
             document.getElementById('exportPdfBtn').addEventListener('click', exportToPDF);
             document.getElementById('exportAllGroupsBtn').addEventListener('click', exportAllGroupsDetail);
@@ -792,19 +857,18 @@
             
             document.getElementById('mobileExportBtn').addEventListener('click', function() {
                 if (currentResult.length === 0) return showToast('Chưa có dữ liệu thống kê để xuất.', 'warning');
-                const choice = prompt('Chọn kiểu xuất:\n1. Excel tổng hợp\n2. PDF\n3. Chi tiết theo nhóm (mỗi nhóm 1 sheet)\n4. Toàn bộ dữ liệu gốc');
+                const choice = prompt('Chọn kiểu xuất:\n1. Excel tổng hợp\n2. PDF\n3. Chi tiết theo nhóm\n4. Toàn bộ dữ liệu gốc');
                 if (choice === '1') exportToExcel();
                 else if (choice === '2') exportToPDF();
                 else if (choice === '3') exportAllGroupsDetail();
                 else if (choice === '4') exportDetailData();
             });
 
-            // Khôi phục dữ liệu
+            // Khôi phục
             try {
                 const stored = await getAllFilesFromDB();
                 if (stored.length > 0) {
-                    let totalRows = 0;
-                    let totalSheets = 0;
+                    let totalRows = 0, totalSheets = 0;
                     stored.forEach(item => {
                         filesData[item.name] = { sheets: item.sheets };
                         Object.values(item.sheets).forEach(s => {
@@ -815,7 +879,6 @@
                     updateFileListUI();
                     updateTableSelects();
                     document.getElementById('uploadCard').classList.add('hidden');
-                    
                     document.getElementById('restoreBanner').classList.remove('hidden');
                     document.getElementById('restoreText').textContent = `Đã khôi phục ${stored.length} file từ lần trước`;
                     document.getElementById('restoreSubtext').textContent = 
@@ -824,7 +887,6 @@
                 }
             } catch (err) { console.error('Lỗi khôi phục:', err); }
 
-            // Scroll spy
             const sections = ['configCard', 'resultCard'];
             window.addEventListener('scroll', function() {
                 const scrollPos = window.scrollY + 100;
@@ -841,7 +903,7 @@
         });
 
         // ==========================================
-        // UPLOAD FILE
+        // UPLOAD
         // ==========================================
         async function handleFileUpload(event) {
             const files = event.target.files;
@@ -886,7 +948,6 @@
             }
         }
 
-        // Đọc TẤT CẢ sheet trong file Excel
         function processExcelFile(file) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
@@ -896,18 +957,13 @@
                         const workbook = XLSX.read(data, { 
                             type: 'array', dense: true, cellDates: true
                         });
-                        
                         const sheetsResult = {};
-                        const sheetNames = workbook.SheetNames;
-                        
-                        for (const sheetName of sheetNames) {
+                        for (const sheetName of workbook.SheetNames) {
                             const sheet = workbook.Sheets[sheetName];
                             const jsonData = XLSX.utils.sheet_to_json(sheet, { 
                                 header: 1, defval: '', blankrows: false
                             });
-                            
                             if (jsonData.length < 2) continue;
-                            
                             const headers = jsonData[0].map(h => String(h || '').trim());
                             const rows = [];
                             for (let i = 1; i < jsonData.length; i++) {
@@ -918,10 +974,8 @@
                                 });
                                 rows.push(obj);
                             }
-                            
                             sheetsResult[sheetName] = { headers, rows };
                         }
-                        
                         resolve(sheetsResult);
                     } catch (err) { reject(err); }
                 };
@@ -936,7 +990,6 @@
         function updateFileListUI() {
             const container = document.getElementById('fileList');
             container.innerHTML = '';
-            
             const fileNames = Object.keys(filesData);
             
             fileNames.forEach(name => {
@@ -963,7 +1016,6 @@
                 container.appendChild(div);
             });
             
-            // Nút thêm file (luôn hiện nếu đã có file)
             if (fileNames.length > 0) {
                 const addBtn = document.createElement('button');
                 addBtn.className = 'add-file-btn';
@@ -1010,10 +1062,12 @@
             document.getElementById('resultTableBody').innerHTML = '';
             document.getElementById('showMoreContainer').innerHTML = '';
             document.getElementById('joinPreview').innerHTML = '';
+            document.getElementById('mergePreview').innerHTML = '';
+            document.getElementById('mergeSheetList').innerHTML = '';
+            document.getElementById('mergeTemplateInfo').innerHTML = '';
             document.getElementById('activeSourceInfo').classList.add('hidden');
         }
 
-        // Cập nhật tất cả các select table
         function updateTableSelects() {
             const tableOptions = [];
             Object.keys(filesData).forEach(fileName => {
@@ -1043,11 +1097,13 @@
             fill(document.getElementById('primaryTableSelect'));
             fill(document.getElementById('secondaryTableSelect'));
             fill(document.getElementById('sourceTableSelect'));
+            fill(document.getElementById('mergeTemplateSelect'));
             
-            // Auto select cho source
             if (tableOptions.length > 0) {
                 document.getElementById('sourceTableSelect').value = tableOptions[0].value;
+                document.getElementById('mergeTemplateSelect').value = tableOptions[0].value;
                 onSourceChange();
+                onMergeTemplateChange();
             }
         }
 
@@ -1061,10 +1117,171 @@
             };
         }
 
-        function onSourceChange() {
-            const val = document.getElementById('sourceTableSelect').value;
-            const table = getTableByValue(val);
-            // Preview info nếu có
+        function onSourceChange() {}
+
+        // ==========================================
+        // MERGE TAB - HIỂN THỊ DANH SÁCH SHEET
+        // ==========================================
+        function onMergeTemplateChange() {
+            const templateVal = document.getElementById('mergeTemplateSelect').value;
+            const template = getTableByValue(templateVal);
+            const info = document.getElementById('mergeTemplateInfo');
+            const listContainer = document.getElementById('mergeSheetList');
+            
+            if (!template) {
+                info.innerHTML = '<i class="fas fa-exclamation-triangle me-1"></i>Vui lòng chọn bảng mẫu.';
+                listContainer.innerHTML = '<div class="text-muted text-center py-3" style="font-size:0.75rem;">Chưa có dữ liệu</div>';
+                return;
+            }
+            
+            const templateHeaders = template.headers;
+            info.innerHTML = `<i class="fas fa-table me-1"></i>${templateHeaders.length} cột: <span class="text-primary">${templateHeaders.slice(0, 5).join(', ')}${templateHeaders.length > 5 ? '...' : ''}</span>`;
+            
+            // Duyệt tất cả sheet trong tất cả file, kiểm tra tương thích
+            listContainer.innerHTML = '';
+            const templateSig = templateHeaders.join('|||');
+            
+            Object.keys(filesData).forEach(fileName => {
+                Object.keys(filesData[fileName].sheets).forEach(sheetName => {
+                    const sheet = filesData[fileName].sheets[sheetName];
+                    const isTemplate = fileName === template.fileName && sheetName === template.sheetName;
+                    const sheetSig = sheet.headers.join('|||');
+                    const compatible = sheetSig === templateSig;
+                    
+                    const item = document.createElement('label');
+                    item.className = 'sheet-checkbox-item' + (compatible ? '' : ' disabled');
+                    
+                    const cb = document.createElement('input');
+                    cb.type = 'checkbox';
+                    cb.value = `${fileName}|||${sheetName}`;
+                    cb.checked = isTemplate || (compatible && !isTemplate);
+                    cb.disabled = !compatible;
+                    if (isTemplate) cb.dataset.isTemplate = '1';
+                    
+                    const label = document.createElement('span');
+                    label.style.flex = '1';
+                    label.style.minWidth = '0';
+                    label.innerHTML = `
+                        <div class="text-truncate" style="font-size:0.78rem;">
+                            <strong>${fileName}</strong> → ${sheetName}
+                        </div>
+                        <div class="text-muted" style="font-size:0.68rem;">
+                            ${sheet.rows.length.toLocaleString('vi-VN')} dòng
+                            ${isTemplate ? ' • <span class="text-primary">Mẫu</span>' : ''}
+                            ${!compatible ? ' • <span class="text-danger">Không khớp cột</span>' : ''}
+                        </div>
+                    `;
+                    
+                    item.appendChild(cb);
+                    item.appendChild(label);
+                    listContainer.appendChild(item);
+                });
+            });
+        }
+
+        function toggleAllMergeSheets(checked) {
+            document.querySelectorAll('#mergeSheetList input[type="checkbox"]:not(:disabled)').forEach(cb => {
+                if (cb.dataset.isTemplate === '1') {
+                    cb.checked = true; // luôn giữ template
+                } else {
+                    cb.checked = checked;
+                }
+            });
+        }
+
+        // ==========================================
+        // MERGE DATA
+        // ==========================================
+        function mergeAndPreview() {
+            const templateVal = document.getElementById('mergeTemplateSelect').value;
+            const template = getTableByValue(templateVal);
+            if (!template) return showToast('Vui lòng chọn bảng mẫu.', 'warning');
+            
+            const selected = [];
+            document.querySelectorAll('#mergeSheetList input[type="checkbox"]:checked').forEach(cb => {
+                selected.push(cb.value);
+            });
+            
+            if (selected.length === 0) return showToast('Vui lòng chọn ít nhất 1 sheet.', 'warning');
+            
+            showLoading(true, 'Đang gộp dữ liệu...', 0);
+            setTimeout(() => {
+                try {
+                    const templateHeaders = template.headers;
+                    const templateSig = templateHeaders.join('|||');
+                    const allRows = [];
+                    const sources = [];
+                    
+                    selected.forEach((val, idx) => {
+                        const table = getTableByValue(val);
+                        if (!table) return;
+                        const sheetSig = table.headers.join('|||');
+                        if (sheetSig !== templateSig) return; // bỏ qua nếu không khớp
+                        
+                        sources.push({
+                            name: `${table.fileName} → ${table.sheetName}`,
+                            rows: table.rows.length
+                        });
+                        
+                        // Gộp rows (không thêm cột nguồn để giữ đúng cấu trúc)
+                        for (const row of table.rows) {
+                            allRows.push(row);
+                        }
+                        
+                        updateLoading('Đang gộp dữ liệu...', Math.round((idx + 1) / selected.length * 100),
+                            `${allRows.length.toLocaleString('vi-VN')} dòng`);
+                    });
+                    
+                    activeSource = {
+                        type: 'merged',
+                        name: `Gộp ${sources.length} sheet`,
+                        headers: templateHeaders,
+                        rows: allRows,
+                        sources: sources
+                    };
+                    
+                    updateActiveSourceInfo();
+                    
+                    // Preview
+                    let html = `<div class="info-banner" style="background: rgba(16, 185, 129, 0.08); border-color: rgba(16, 185, 129, 0.2);">
+                        <i class="fas fa-check-circle text-success"></i>
+                        <div>
+                            <strong>Đã gộp ${sources.length} sheet thành công!</strong>
+                            <div class="text-muted" style="font-size:0.75rem;">Tổng ${allRows.length.toLocaleString('vi-VN')} dòng • ${templateHeaders.length} cột</div>
+                        </div>
+                    </div>
+                    <div class="mt-2" style="font-size:0.75rem;color:var(--text-muted);">
+                        <strong>Nguồn dữ liệu đã gộp:</strong>
+                        <ul class="mb-0" style="padding-left:1.2rem;">
+                            ${sources.map(s => `<li>${s.name} <span class="text-primary">(${s.rows.toLocaleString('vi-VN')} dòng)</span></li>`).join('')}
+                        </ul>
+                    </div>`;
+                    
+                    html += '<div class="table-responsive mt-2"><table class="table table-dark-custom" style="font-size:0.72rem;"><thead><tr>';
+                    templateHeaders.forEach(h => html += `<th>${h}</th>`);
+                    html += '</tr></thead><tbody>';
+                    allRows.slice(0, 5).forEach(row => {
+                        html += '<tr>';
+                        templateHeaders.forEach(h => html += `<td>${row[h] !== undefined ? row[h] : ''}</td>`);
+                        html += '</tr>';
+                    });
+                    html += '</tbody></table></div>';
+                    
+                    document.getElementById('mergePreview').innerHTML = html;
+                    
+                    // Chuyển sang tab thống kê
+                    updateStatsColumnSelects(templateHeaders);
+                    const statsTab = new bootstrap.Tab(document.getElementById('stats-tab'));
+                    statsTab.show();
+                    
+                    showLoading(false);
+                    showToast(`Đã gộp ${sources.length} sheet thành ${allRows.length.toLocaleString('vi-VN')} dòng`, 'success');
+                } catch (err) {
+                    showLoading(false);
+                    console.error(err);
+                    showToast('Lỗi gộp: ' + err.message, 'error');
+                }
+            }, 50);
         }
 
         function useSourceAsActive() {
@@ -1083,10 +1300,8 @@
             updateActiveSourceInfo();
             updateStatsColumnSelects(table.headers);
             
-            // Chuyển sang tab thống kê
             const statsTab = new bootstrap.Tab(document.getElementById('stats-tab'));
             statsTab.show();
-            
             showToast(`Đã chọn: ${table.fileName} → ${table.sheetName}`, 'success');
         }
 
@@ -1098,15 +1313,18 @@
             }
             info.classList.remove('hidden');
             document.getElementById('activeSourceName').textContent = activeSource.name;
+            const typeLabel = activeSource.type === 'single' ? '1 bảng' 
+                : activeSource.type === 'joined' ? 'Đã liên kết' 
+                : `Gộp ${activeSource.sources?.length || 0} sheet`;
             document.getElementById('activeSourceRows').textContent = 
-                `${activeSource.rows.length.toLocaleString('vi-VN')} dòng • ${activeSource.headers.length} cột`;
+                `${typeLabel} • ${activeSource.rows.length.toLocaleString('vi-VN')} dòng • ${activeSource.headers.length} cột`;
         }
 
         function resetSourceSelection() {
             activeSource = null;
             updateActiveSourceInfo();
             document.getElementById('activeSourceInfo').classList.add('hidden');
-            showToast('Đã bỏ chọn nguồn. Hãy chọn lại ở tab Nguồn dữ liệu.', 'info');
+            showToast('Đã bỏ chọn nguồn.', 'info');
         }
 
         function updateKeyOptions() {
@@ -1165,8 +1383,6 @@
             }
             
             const secondaryPrefix = `${secondaryTable.fileName.split('.')[0]}_${secondaryTable.sheetName}`;
-            
-            // Build Map
             const secondaryMap = new Map();
             for (let i = 0; i < secondaryTable.rows.length; i++) {
                 const sRow = secondaryTable.rows[i];
@@ -1176,7 +1392,6 @@
                 if (i % 20000 === 0 && onProgress) onProgress(i, secondaryTable.rows.length, 'Đang index bảng phụ...');
             }
             
-            // Join
             const joined = [];
             for (let i = 0; i < primaryTable.rows.length; i++) {
                 const pRow = primaryTable.rows[i];
@@ -1201,28 +1416,24 @@
                 }
                 if (i % 20000 === 0 && onProgress) onProgress(i, primaryTable.rows.length, 'Đang join dữ liệu...');
             }
-            
             return joined;
         }
 
         async function previewJoin() {
             showLoading(true, 'Đang liên kết dữ liệu...', 0);
             await new Promise(r => setTimeout(r, 50));
-            
             try {
                 const joined = performJoin((cur, total, msg) => {
                     updateLoading(msg, Math.round(cur / total * 100), `${cur.toLocaleString('vi-VN')} / ${total.toLocaleString('vi-VN')}`);
                 });
-                
                 if (!joined) { showLoading(false); return; }
                 
                 activeSource = {
                     type: 'joined',
-                    name: `Liên kết: ${document.getElementById('primaryTableSelect').selectedOptions[0]?.textContent || ''}`,
+                    name: `Đã liên kết 2 bảng`,
                     headers: Object.keys(joined[0] || {}),
                     rows: joined
                 };
-                
                 updateActiveSourceInfo();
                 
                 const headers = activeSource.headers;
@@ -1238,15 +1449,12 @@
                     html += '</tr>';
                 });
                 html += '</tbody></table></div>';
-                html += '<p class="text-muted mt-2" style="font-size: 0.72rem;">(Hiển thị 5 dòng đầu)</p>';
                 document.getElementById('joinPreview').innerHTML = html;
                 
                 updateStatsColumnSelects(headers);
-                
                 const statsTab = new bootstrap.Tab(document.getElementById('stats-tab'));
                 statsTab.show();
-                
-                showToast(`Liên kết thành công ${joined.length.toLocaleString('vi-VN')} dòng`, 'success');
+                showToast(`Liên kết ${joined.length.toLocaleString('vi-VN')} dòng`, 'success');
             } catch (err) {
                 console.error(err);
                 showToast('Lỗi liên kết: ' + err.message, 'error');
@@ -1260,7 +1468,7 @@
         // ==========================================
         async function runStatistics() {
             if (!activeSource) {
-                showToast('Vui lòng chọn nguồn dữ liệu (tab Nguồn) hoặc Liên kết trước.', 'warning');
+                showToast('Vui lòng chọn nguồn dữ liệu trước.', 'warning');
                 return;
             }
             
@@ -1276,7 +1484,6 @@
             
             try {
                 currentAggConfig = { groupByCols, valueCol, agg };
-                
                 const groups = new Map();
                 const total = activeSource.rows.length;
                 
@@ -1285,18 +1492,14 @@
                     const key = groupByCols.map(col => row[col] !== undefined ? row[col] : '').join('|||');
                     if (!groups.has(key)) groups.set(key, []);
                     groups.get(key).push(row);
-                    
                     if (i % 20000 === 0) {
                         updateLoading('Đang nhóm dữ liệu...', Math.round(i / total * 100), 
                             `${i.toLocaleString('vi-VN')} / ${total.toLocaleString('vi-VN')}`);
                     }
                 }
                 
-                // Lưu chi tiết từng nhóm (để xuất)
                 currentGroupDetails = {};
                 const results = [];
-                let count = 0;
-                
                 for (const [key, rows] of groups) {
                     const keyParts = key.split('|||');
                     const resultRow = {};
@@ -1319,11 +1522,9 @@
                     if (typeof aggValue === 'number' && !Number.isInteger(aggValue)) {
                         aggValue = parseFloat(aggValue.toFixed(2));
                     }
-                    
                     resultRow[`${agg}(${valueCol})`] = aggValue;
                     results.push(resultRow);
                     
-                    // Lưu chi tiết
                     currentGroupDetails[key] = {
                         displayKey: keyParts.join(' - '),
                         rows: rows
@@ -1332,14 +1533,12 @@
                 
                 currentResult = results;
                 displayedRows = 0;
-                
                 updateKPICards(results, `${agg}(${valueCol})`);
                 renderResultTable(results, groupByCols, `${agg}(${valueCol})`);
                 await loadChartJS();
                 renderCharts(results, groupByCols, `${agg}(${valueCol})`);
                 
                 showToast(`Thống kê xong: ${results.length.toLocaleString('vi-VN')} nhóm`, 'success');
-                
                 if (window.innerWidth < 768) {
                     document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }
@@ -1373,7 +1572,6 @@
             const thead = document.getElementById('resultTableHead');
             const tbody = document.getElementById('resultTableBody');
             const showMoreContainer = document.getElementById('showMoreContainer');
-            
             thead.innerHTML = '';
             tbody.innerHTML = '';
             showMoreContainer.innerHTML = '';
@@ -1411,7 +1609,6 @@
         function renderMoreRows(results, headers, valueColName, start, count, groupByCols) {
             const tbody = document.getElementById('resultTableBody');
             const fragment = document.createDocumentFragment();
-            
             for (let i = start; i < start + count && i < results.length; i++) {
                 const row = results[i];
                 const tr = document.createElement('tr');
@@ -1421,8 +1618,6 @@
                     if (h === valueColName) td.className = 'fw-bold text-primary';
                     tr.appendChild(td);
                 });
-                
-                // Nút xuất chi tiết nhóm
                 const tdAction = document.createElement('td');
                 tdAction.style.textAlign = 'center';
                 const btn = document.createElement('button');
@@ -1433,14 +1628,13 @@
                 btn.onclick = () => exportGroupDetail(groupKey);
                 tdAction.appendChild(btn);
                 tr.appendChild(tdAction);
-                
                 fragment.appendChild(tr);
             }
             tbody.appendChild(fragment);
         }
 
         // ==========================================
-        // CHART.JS
+        // CHART
         // ==========================================
         function loadChartJS() {
             return new Promise((resolve) => {
@@ -1460,15 +1654,11 @@
 
         async function renderCharts(results, groupByCols, valueColName) {
             await loadChartJS();
-            
             const ctx = document.getElementById('resultChart').getContext('2d');
             if (currentChart) currentChart.destroy();
             
             const MAX_CHART_POINTS = 50;
-            const chartResults = results.length > MAX_CHART_POINTS 
-                ? results.slice(0, MAX_CHART_POINTS) 
-                : results;
-            
+            const chartResults = results.length > MAX_CHART_POINTS ? results.slice(0, MAX_CHART_POINTS) : results;
             const labels = chartResults.map(row => groupByCols.map(col => row[col]).join(' - '));
             const dataValues = chartResults.map(row => row[valueColName]);
             
@@ -1478,102 +1668,49 @@
 
             currentChart = new ChartJS(ctx, {
                 type: 'line',
-                data: {
-                    labels,
-                    datasets: [{
-                        label: valueColName,
-                        data: dataValues,
-                        backgroundColor: gradient,
-                        borderColor: '#3B82F6',
-                        borderWidth: 2,
-                        pointBackgroundColor: '#F59E0B',
-                        pointBorderColor: '#fff',
-                        pointBorderWidth: 2,
-                        pointRadius: window.innerWidth < 768 ? 3 : 4,
-                        fill: true,
-                        tension: 0.4
-                    }]
-                },
+                data: { labels, datasets: [{ label: valueColName, data: dataValues, backgroundColor: gradient, borderColor: '#3B82F6', borderWidth: 2, pointBackgroundColor: '#F59E0B', pointBorderColor: '#fff', pointBorderWidth: 2, pointRadius: window.innerWidth < 768 ? 3 : 4, fill: true, tension: 0.4 }] },
                 options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    animation: { duration: 500 },
-                    plugins: { 
-                        legend: { display: false },
-                        tooltip: { titleFont: { size: 11 }, bodyFont: { size: 11 } }
-                    },
+                    responsive: true, maintainAspectRatio: false, animation: { duration: 500 },
+                    plugins: { legend: { display: false }, tooltip: { titleFont: { size: 11 }, bodyFont: { size: 11 } } },
                     scales: {
-                        y: { 
-                            beginAtZero: true, 
-                            grid: { color: 'rgba(255,255,255,0.05)' },
-                            ticks: { font: { size: 10 } }
-                        },
-                        x: { 
-                            grid: { display: false },
-                            ticks: { 
-                                font: { size: 9 },
-                                maxRotation: 45, minRotation: 0,
-                                autoSkip: true,
-                                maxTicksLimit: window.innerWidth < 768 ? 5 : 10
-                            }
-                        }
+                        y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { font: { size: 10 } } },
+                        x: { grid: { display: false }, ticks: { font: { size: 9 }, maxRotation: 45, minRotation: 0, autoSkip: true, maxTicksLimit: window.innerWidth < 768 ? 5 : 10 } }
                     }
                 }
             });
 
             const donutCtx = document.getElementById('donutChart').getContext('2d');
             if (donutChart) donutChart.destroy();
-            
             const total = dataValues.reduce((a, b) => a + b, 0);
-            document.getElementById('donutTotal').innerText = 
-                total > 1000000 ? (total/1000000).toFixed(1) + 'Tr' : total.toLocaleString('vi-VN');
+            document.getElementById('donutTotal').innerText = total > 1000000 ? (total/1000000).toFixed(1) + 'Tr' : total.toLocaleString('vi-VN');
             
-            const sortedIndices = dataValues.map((v, i) => [v, i])
-                .sort((a,b) => b[0] - a[0])
-                .slice(0, 5)
-                .map(item => item[1]);
+            const sortedIndices = dataValues.map((v, i) => [v, i]).sort((a,b) => b[0] - a[0]).slice(0, 5).map(item => item[1]);
             const topLabels = sortedIndices.map(i => labels[i]);
             const topData = sortedIndices.map(i => dataValues[i]);
 
             donutChart = new ChartJS(donutCtx, {
                 type: 'doughnut',
-                data: {
-                    labels: topLabels,
-                    datasets: [{
-                        data: topData,
-                        backgroundColor: ['#3B82F6', '#F59E0B', '#8B5CF6', '#10B981', '#EF4444'],
-                        borderWidth: 0,
-                        hoverOffset: 4
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    cutout: '72%',
-                    animation: { duration: 500 },
-                    plugins: { legend: { display: false } }
-                }
+                data: { labels: topLabels, datasets: [{ data: topData, backgroundColor: ['#3B82F6', '#F59E0B', '#8B5CF6', '#10B981', '#EF4444'], borderWidth: 0, hoverOffset: 4 }] },
+                options: { responsive: true, maintainAspectRatio: false, cutout: '72%', animation: { duration: 500 }, plugins: { legend: { display: false } } }
             });
         }
 
         // ==========================================
-        // XUẤT BÁO CÁO
+        // XUẤT
         // ==========================================
         function exportToExcel() {
-            if (currentResult.length === 0) return showToast('Chưa có dữ liệu thống kê để xuất.', 'warning');
+            if (currentResult.length === 0) return showToast('Chưa có dữ liệu thống kê.', 'warning');
             try {
                 const wb = XLSX.utils.book_new();
                 const ws = XLSX.utils.json_to_sheet(currentResult);
                 XLSX.utils.book_append_sheet(wb, ws, 'Thống kê');
                 XLSX.writeFile(wb, `bao_cao_thong_ke_${new Date().getTime()}.xlsx`);
                 showToast('Đã xuất Excel tổng hợp', 'success');
-            } catch (err) {
-                showToast('Lỗi xuất Excel: ' + err.message, 'error');
-            }
+            } catch (err) { showToast('Lỗi: ' + err.message, 'error'); }
         }
 
         function exportToPDF() {
-            if (currentResult.length === 0) return showToast('Chưa có dữ liệu thống kê để xuất.', 'warning');
+            if (currentResult.length === 0) return showToast('Chưa có dữ liệu thống kê.', 'warning');
             try {
                 const { jsPDF } = window.jspdf;
                 const doc = new jsPDF('p', 'mm', 'a4');
@@ -1584,80 +1721,55 @@
                 const valueColName = `${currentAggConfig.agg}(${currentAggConfig.valueCol})`;
                 const headers = [...groupByCols, valueColName];
                 const body = currentResult.map(row => headers.map(h => row[h] !== undefined ? String(row[h]) : ''));
-                doc.autoTable({
-                    head: [headers],
-                    body: body,
-                    startY: 30,
-                    theme: 'grid',
-                    headStyles: { fillColor: [59, 130, 246] },
-                });
+                doc.autoTable({ head: [headers], body: body, startY: 30, theme: 'grid', headStyles: { fillColor: [59, 130, 246] } });
                 doc.save(`bao_cao_thong_ke_${new Date().getTime()}.pdf`);
                 showToast('Đã xuất PDF', 'success');
-            } catch (err) {
-                showToast('Lỗi xuất PDF: ' + err.message, 'error');
-            }
+            } catch (err) { showToast('Lỗi: ' + err.message, 'error'); }
         }
 
-        // Xuất chi tiết TOÀN BỘ dữ liệu gốc (đã join)
         function exportDetailData() {
-            if (!activeSource || activeSource.rows.length === 0) {
-                return showToast('Chưa có dữ liệu gốc để xuất chi tiết.', 'warning');
-            }
+            if (!activeSource || activeSource.rows.length === 0) return showToast('Chưa có dữ liệu gốc.', 'warning');
             try {
                 const wb = XLSX.utils.book_new();
                 const ws = XLSX.utils.json_to_sheet(activeSource.rows);
-                const sheetName = activeSource.type === 'single' ? 'Dữ liệu gốc' : 'Dữ liệu đã liên kết';
+                let sheetName = 'Dữ liệu';
+                if (activeSource.type === 'single') sheetName = 'Dữ liệu gốc';
+                else if (activeSource.type === 'joined') sheetName = 'Dữ liệu liên kết';
+                else if (activeSource.type === 'merged') sheetName = 'Dữ liệu gộp';
                 XLSX.utils.book_append_sheet(wb, ws, sheetName);
                 XLSX.writeFile(wb, `chi_tiet_du_lieu_${new Date().getTime()}.xlsx`);
-                showToast(`Đã xuất ${activeSource.rows.length.toLocaleString('vi-VN')} dòng gốc`, 'success');
-            } catch (err) {
-                showToast('Lỗi xuất chi tiết: ' + err.message, 'error');
-            }
+                showToast(`Đã xuất ${activeSource.rows.length.toLocaleString('vi-VN')} dòng`, 'success');
+            } catch (err) { showToast('Lỗi: ' + err.message, 'error'); }
         }
 
-        // Xuất chi tiết MỘT NHÓM
         function exportGroupDetail(groupKey) {
             const detail = currentGroupDetails[groupKey];
-            if (!detail || detail.rows.length === 0) {
-                return showToast('Không có dữ liệu cho nhóm này.', 'warning');
-            }
+            if (!detail || detail.rows.length === 0) return showToast('Không có dữ liệu.', 'warning');
             try {
                 const wb = XLSX.utils.book_new();
                 const ws = XLSX.utils.json_to_sheet(detail.rows);
-                // Sheet name: giới hạn 31 ký tự, bỏ ký tự đặc biệt
                 let sheetName = detail.displayKey.replace(/[\\\/\?\*\[\]:]/g, '_').substring(0, 31) || 'ChiTiet';
                 XLSX.utils.book_append_sheet(wb, ws, sheetName);
                 const safeName = detail.displayKey.replace(/[\\\/\?\*\[\]:|]/g, '_').substring(0, 50);
                 XLSX.writeFile(wb, `chi_tiet_nhom_${safeName}_${new Date().getTime()}.xlsx`);
-                showToast(`Đã xuất chi tiết nhóm (${detail.rows.length.toLocaleString('vi-VN')} dòng)`, 'success');
-            } catch (err) {
-                showToast('Lỗi xuất chi tiết nhóm: ' + err.message, 'error');
-            }
+                showToast(`Đã xuất ${detail.rows.length.toLocaleString('vi-VN')} dòng`, 'success');
+            } catch (err) { showToast('Lỗi: ' + err.message, 'error'); }
         }
 
-        // Xuất TẤT CẢ NHÓM - mỗi nhóm 1 sheet (nếu ít) hoặc gộp
         function exportAllGroupsDetail() {
-            if (Object.keys(currentGroupDetails).length === 0) {
-                return showToast('Chưa có dữ liệu nhóm. Hãy chạy thống kê trước.', 'warning');
-            }
-            
+            if (Object.keys(currentGroupDetails).length === 0) return showToast('Chưa có dữ liệu nhóm.', 'warning');
             try {
                 const wb = XLSX.utils.book_new();
                 const groupKeys = Object.keys(currentGroupDetails);
-                
-                // Sheet tổng kết
                 const wsSummary = XLSX.utils.json_to_sheet(currentResult);
                 XLSX.utils.book_append_sheet(wb, wsSummary, 'Tổng hợp');
                 
                 if (groupKeys.length <= 30) {
-                    // Mỗi nhóm 1 sheet
                     groupKeys.forEach((key, idx) => {
                         const detail = currentGroupDetails[key];
                         const ws = XLSX.utils.json_to_sheet(detail.rows);
                         let sheetName = detail.displayKey.replace(/[\\\/\?\*\[\]:]/g, '_').substring(0, 28) || `Nhom_${idx+1}`;
-                        // Đảm bảo không trùng tên
-                        let finalName = sheetName;
-                        let suffix = 1;
+                        let finalName = sheetName, suffix = 1;
                         while (wb.SheetNames.includes(finalName)) {
                             finalName = sheetName.substring(0, 25) + '_' + suffix;
                             suffix++;
@@ -1665,27 +1777,20 @@
                         XLSX.utils.book_append_sheet(wb, ws, finalName);
                     });
                 } else {
-                    // Gộp thành 1 sheet chi tiết có cột "Nhóm"
                     const allRows = [];
                     groupKeys.forEach(key => {
                         const detail = currentGroupDetails[key];
-                        detail.rows.forEach(r => {
-                            allRows.push({ 'Nhóm': detail.displayKey, ...r });
-                        });
+                        detail.rows.forEach(r => allRows.push({ 'Nhóm': detail.displayKey, ...r }));
                     });
-                    const wsAll = XLSX.utils.json_to_sheet(allRows);
-                    XLSX.utils.book_append_sheet(wb, wsAll, 'Chi tiết tất cả nhóm');
+                    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(allRows), 'Chi tiết tất cả nhóm');
                 }
-                
                 XLSX.writeFile(wb, `chi_tiet_theo_nhom_${new Date().getTime()}.xlsx`);
-                showToast(`Đã xuất ${groupKeys.length} nhóm chi tiết`, 'success');
-            } catch (err) {
-                showToast('Lỗi xuất chi tiết nhóm: ' + err.message, 'error');
-            }
+                showToast(`Đã xuất ${groupKeys.length} nhóm`, 'success');
+            } catch (err) { showToast('Lỗi: ' + err.message, 'error'); }
         }
 
         // ==========================================
-        // UI HELPERS
+        // UI
         // ==========================================
         function showLoading(show, text = 'Đang xử lý...', pct = 0, detail = '') {
             const overlay = document.getElementById('loadingOverlay');
@@ -1694,9 +1799,7 @@
                 document.getElementById('loadingText').textContent = text;
                 document.getElementById('loadingBar').style.width = pct + '%';
                 document.getElementById('loadingDetail').textContent = detail;
-            } else {
-                overlay.classList.add('hidden');
-            }
+            } else overlay.classList.add('hidden');
         }
 
         function updateLoading(text, pct, detail = '') {
@@ -1717,7 +1820,6 @@
             };
             toast.innerHTML = icons[type] + message;
             container.appendChild(toast);
-            
             setTimeout(() => {
                 toast.style.opacity = '0';
                 toast.style.transition = 'opacity 0.3s';
