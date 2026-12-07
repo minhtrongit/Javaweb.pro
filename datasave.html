@@ -289,10 +289,20 @@
 
   footer{ text-align:center; padding:30px 20px 40px; color:var(--text-faint); font-size:12px; }
 
+  /* Match pair row (Excel multi-column) */
+  .match-pair-row{ display:flex; gap:8px; align-items:center; padding:8px; border:1px solid var(--border); border-radius:9px; background:var(--bg); }
+  .match-pair-row .pair-idx{ font-family:var(--font-mono); font-size:11px; color:var(--text-faint); min-width:18px; text-align:center; }
+  .match-pair-row select{ flex:1; min-width:0; padding:7px 8px; font-size:12.5px; }
+  .match-pair-row .pair-arrow{ color:var(--text-muted); font-size:12px; flex-shrink:0; }
+  .match-pair-row .mp-remove{ padding:6px 9px; color:var(--danger); flex-shrink:0; }
+
   @media (max-width:720px){
     .stat-row{ grid-template-columns:repeat(2,1fr); }
     .toolbar .count{ margin-left:0; width:100%; }
     thead th, tbody td{ padding:9px 10px; }
+    .match-pair-row{ flex-wrap:wrap; }
+    .match-pair-row select{ flex-basis:100%; }
+    .match-pair-row .pair-arrow{ display:none; }
   }
 
 </style>
@@ -413,19 +423,21 @@
   <div class="drawer-body" id="drawerBody"></div>
 </div>
 
+<!-- Modal Excel Match (multi-column) -->
 <div class="modal" id="excelModal">
   <div class="modal-backdrop" id="excelModalBackdrop"></div>
   <div class="modal-card">
     <div class="modal-head">
       <div>
         <h3>Tìm kiếm đối chiếu từ file Excel</h3>
-        <p>So khớp một cột trong file Excel với một cột trong dữ liệu, xuất kết quả gồm 2 sheet: tìm thấy &amp; không tìm thấy.</p>
+        <p>Ghép nhiều cặp cột Excel ↔ cột dữ liệu để đối chiếu (ví dụ: Họ tên + Ngày sinh). Xuất kết quả gồm 2 sheet: tìm thấy &amp; không tìm thấy.</p>
       </div>
       <button class="modal-close" id="excelModalClose">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </div>
     <div class="modal-body">
+
       <div class="step">
         <div class="step-label"><span class="step-num">1</span> Chọn file Excel</div>
         <div class="file-drop" id="excelDrop">
@@ -434,41 +446,57 @@
         </div>
         <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv">
       </div>
+
       <div class="step">
         <div class="step-label"><span class="step-num">2</span> Chọn sheet trong file Excel</div>
         <select id="excelSheetSelect" disabled><option value="">— Chọn file trước —</option></select>
       </div>
+
       <div class="step">
-        <div class="step-label"><span class="step-num">3</span> Chọn cột trong Excel cần đối chiếu</div>
-        <select id="excelColSelect" disabled><option value="">— Chọn sheet trước —</option></select>
+        <div class="step-label">
+          <span class="step-num">3</span>
+          Ghép cặp cột cần đối chiếu (Excel ↔ Dữ liệu .db)
+        </div>
+        <div class="hint" style="padding:0 0 8px;margin:0;">
+          Mỗi dòng là 1 cặp cột sẽ được ghép lại thành 1 khóa để so khớp.
+          Ví dụ: ghép <b>Họ tên</b> với <b>Họ tên</b>, ghép <b>Ngày sinh</b> với <b>Ngày sinh</b> → chỉ khớp khi cả 2 cùng trùng.
+        </div>
+
+        <div id="excelMatchPairs" style="display:flex;flex-direction:column;gap:8px;"></div>
+
+        <button type="button" class="btn btn-ghost btn-sm" id="btnAddExcelPair" style="margin-top:10px;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Thêm cặp cột
+        </button>
       </div>
+
       <div class="step">
-        <div class="step-label"><span class="step-num">4</span> Chọn cột trong dữ liệu (.db) để so khớp</div>
-        <select id="dbColSelect"><option value="">— Chưa có dữ liệu —</option></select>
-      </div>
-      <div class="step">
-        <div class="step-label"><span class="step-num">5</span> Chọn cột dữ liệu (.db) muốn có trong file kết quả (không chọn = xuất tất cả cột)</div>
+        <div class="step-label"><span class="step-num">4</span> Chọn cột dữ liệu (.db) muốn có trong file kết quả (không chọn = xuất tất cả cột)</div>
         <div class="col-check-actions">
           <button type="button" class="btn btn-ghost btn-sm" id="btnExcelExportSelectAll">Chọn tất cả</button>
           <button type="button" class="btn btn-ghost btn-sm" id="btnExcelExportSelectNone">Bỏ chọn tất cả</button>
         </div>
         <div class="col-check-list" id="excelExportColList"></div>
       </div>
+
       <div class="modal-actions">
         <button class="btn btn-accent" id="btnRunExcelMatch" style="flex:1;" disabled>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           Bắt đầu đối chiếu &amp; xuất Excel
         </button>
       </div>
+
       <div class="progress-wrap" id="excelProgressWrap">
         <div class="progress-bar-bg"><div class="progress-bar-fill" id="excelProgressFill"></div></div>
         <div class="progress-text" id="excelProgressText">Đang xử lý…</div>
       </div>
+
       <div class="result-summary" id="excelResultSummary"></div>
     </div>
   </div>
 </div>
 
+<!-- Modal chọn bảng -->
 <div class="modal" id="tableSelectModal">
   <div class="modal-backdrop"></div>
   <div class="modal-card" style="max-width:540px;">
@@ -488,6 +516,7 @@
   </div>
 </div>
 
+<!-- Modal chọn cột -->
 <div class="modal" id="columnSelectModal">
   <div class="modal-backdrop"></div>
   <div class="modal-card" style="max-width:560px;">
@@ -521,6 +550,7 @@
   </div>
 </div>
 
+<!-- Modal export -->
 <div class="modal" id="exportModal">
   <div class="modal-backdrop" id="exportModalBackdrop"></div>
   <div class="modal-card" style="max-width:560px;">
@@ -549,6 +579,7 @@
   </div>
 </div>
 
+<!-- Modal import -->
 <div class="modal" id="importModal">
   <div class="modal-backdrop" id="importModalBackdrop"></div>
   <div class="modal-card">
@@ -593,6 +624,7 @@
   </div>
 </div>
 
+<!-- QR -->
 <div class="modal" id="qrModal">
   <div class="modal-backdrop" id="qrModalBackdrop"></div>
   <div class="modal-card qr-modal-card">
@@ -661,7 +693,7 @@
   function escAttr(s){ return escHtml(s).replace(/"/g,"&quot;"); }
   function norm(s){ return (s||"").toString().trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d"); }
 
-  // ============ LƯU DỮ LIỆU BẰNG IndexedDB ============
+  // ================= IndexedDB =================
   const IDB_NAME = "dataViewerDB";
   const IDB_STORE = "files";
   const IDB_KEY = "currentFile";
@@ -704,8 +736,6 @@
       tx.onerror = ()=>{ d.close(); reject(tx.error); };
     });
   }
-
-  // Lưu metadata lựa chọn (bảng, cột, thống kê, sheet)
   async function saveSelectionMeta(meta){
     try{
       const saved = await idbLoadFile();
@@ -716,7 +746,7 @@
     }catch(e){ console.warn("Không lưu được meta:", e); }
   }
 
-  // ---------------- Trạng thái toàn cục ----------------
+  // ================= State =================
   let SQLModule = null;
   let db = null;
   let tableName = "";
@@ -736,8 +766,7 @@
   let stagingDbColumns = [];
   let stagingLabel = "";
 
-  // Thông tin khôi phục từ lần trước (nếu có)
-  let restoreMeta = null;   // { table, columns, stat1, stat2 }
+  let restoreMeta = null;
 
   function setSource(name, ok){
     const chip = el("sourceChip");
@@ -764,7 +793,7 @@
     return await initSqlJs({ locateFile: f => `https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/${f}` });
   }
 
-  // ---------------- Helper danh sách checkbox ----------------
+  // ================= Checkbox helpers =================
   function buildColumnChecklist(container, columns, checkedCols){
     const checkedSet = new Set(checkedCols || []);
     container.innerHTML = columns.map(c=>{
@@ -784,7 +813,7 @@
     container.querySelectorAll('input[type="checkbox"]').forEach(cb=> cb.checked = checked);
   }
 
-  // ---------------- Nạp CSDL: mở file & liệt kê bảng ----------------
+  // ================= Load DB =================
   let pendingPickMode = "db";
   let pendingExcelWorkbook = null;
 
@@ -807,12 +836,10 @@
 
     loadingScreen.style.display = "none";
 
-    // Nếu có meta (khôi phục) và bảng đã chọn tồn tại → tự động chọn luôn
     if(meta && meta.table && stagingTables.includes(meta.table)){
       chooseStagingTable(meta.table, meta);
       return;
     }
-
     if(stagingTables.length === 1){
       chooseStagingTable(stagingTables[0], meta);
     }else{
@@ -833,7 +860,6 @@
     stagingLabel = label;
     loadingScreen.style.display = "none";
 
-    // Khôi phục sheet đã chọn
     if(meta && meta.sheet && sheetNames.includes(meta.sheet)){
       await buildStagingDbFromExcelSheet(wb, meta.sheet, label, meta);
       return;
@@ -891,7 +917,6 @@
       stagingTableName = tblName;
       stagingDbColumns = headers;
       stagingLabel = `${label} — sheet "${sheetName}"`;
-      // Lưu sheet đã chọn vào meta
       if(meta) meta.sheet = sheetName;
 
       loadingScreen.style.display = "none";
@@ -952,7 +977,6 @@
     cancelStagingLoad();
   });
 
-  // ---------------- Chọn cột hiển thị + cột thống kê ----------------
   function chooseStagingTable(tblName, meta){
     stagingTableName = tblName;
     const pragma = runSQLOn(stagingDb, `PRAGMA table_info("${tblName}")`);
@@ -975,7 +999,6 @@
   function openColumnSelectModal(meta){
     el("colSelectSubtitle").textContent = `Bảng "${stagingTableName}" — ${stagingDbColumns.length} cột.`;
 
-    // Khôi phục cột đã chọn nếu có
     let presetCols = stagingDbColumns;
     let presetStat1 = "";
     let presetStat2 = "";
@@ -1025,7 +1048,6 @@
     if(!db) setSource("Chưa có Data", false);
   }
 
-  // ---------------- Hoàn tất nạp ----------------
   async function finishLoadingWithColumns(chosenCols, statCol1, statCol2){
     loadingScreen.style.display = "flex";
     loadingText.textContent = "Đang hoàn tất nạp dữ liệu…";
@@ -1066,14 +1088,12 @@
     currentPage = 1;
     await executeSearch(true);
 
-    // Lưu meta lựa chọn (bảng, cột, thống kê) vào IndexedDB
     const saveMeta = {
       table: tableName,
       columns: displayCols.slice(),
       stat1: statColumn1,
       stat2: statColumn2
     };
-    // Với Excel: giữ sheet đã chọn nếu có
     if(stagingLabel.includes('— sheet "')){
       const m = stagingLabel.match(/— sheet "(.*)"$/);
       if(m) saveMeta.sheet = m[1];
@@ -1106,7 +1126,6 @@
     });
   }
 
-  // ---------------- Header bảng ----------------
   function buildDisplayTableHeader(){
     const thead = el("tableHead");
     const filterRowHtml = displayCols.map(c=>{
@@ -1141,7 +1160,7 @@
     });
   }
 
-  // ---------------- Khôi phục dữ liệu đã lưu khi mở trang ----------------
+  // ================= Restore on load =================
   async function tryLoadDefaultFile(){
     try{
       loadingText.textContent = "Đang khôi phục dữ liệu đã lưu…";
@@ -1164,13 +1183,11 @@
       console.warn("Không khôi phục được dữ liệu đã lưu:", err);
     }
 
-    // Không có dữ liệu lưu → thử tải file mặc định
     loadingText.textContent = "Đang tải dữ liệu mặc định…";
     try{
       const resp = await fetch("./" + DEFAULT_FILENAME, {cache:"no-store"});
       if(!resp.ok) throw new Error("HTTP " + resp.status);
       const buf = await resp.arrayBuffer();
-      // Lưu lại để lần sau khôi phục
       try{ await idbSaveFile({name:DEFAULT_FILENAME, ext:"db", savedAt:Date.now(), bytes:buf.slice(0)}); }catch(e){}
       await openDatabaseBytesAndPickTable(buf, DEFAULT_FILENAME, null);
     }catch(err){
@@ -1181,7 +1198,6 @@
     }
   }
 
-  // ---------------- Chọn file mới ----------------
   el("filePicker").addEventListener("change", async (e)=>{
     const file = e.target.files[0];
     if(!file) return;
@@ -1190,21 +1206,18 @@
     try{
       const buf = await file.arrayBuffer();
       const ext = (file.name.split(".").pop()||"").toLowerCase();
-
-      // Lưu file vào IndexedDB (ghi đè file cũ) + xóa meta cũ
       try{
         await idbSaveFile({
           name: file.name,
           ext: ext,
           savedAt: Date.now(),
           bytes: buf.slice(0),
-          meta: {}   // reset meta khi chọn file mới
+          meta: {}
         });
       }catch(saveErr){
         console.warn("Không lưu được file vào IndexedDB:", saveErr);
         showToast("Không thể lưu file để dùng lại sau (có thể do dung lượng). Dữ liệu vẫn dùng được trong phiên này.", true);
       }
-
       restoreMeta = null;
       if(ext === "xlsx" || ext === "xls"){
         await openExcelAsDataSource(buf, file.name, null);
@@ -1221,7 +1234,6 @@
   });
   el("btnPickFile").addEventListener("click", ()=> el("filePicker").click());
 
-  // ---------------- Xóa dữ liệu đã lưu ----------------
   el("btnClearStorage").addEventListener("click", async ()=>{
     if(!confirm("Xóa dữ liệu đã lưu trên trình duyệt?\n\nDữ liệu hiện tại vẫn dùng được trong phiên này, nhưng khi tải lại trang sẽ không còn nữa.\n\nTiếp tục?")) return;
     try{
@@ -1232,7 +1244,7 @@
     }
   });
 
-  // ---------------- Import thêm dữ liệu ----------------
+  // ================= Import =================
   let importFileBytes = null;
   let importFileName = "";
 
@@ -1371,7 +1383,7 @@
       el("importFileInput").value = "";
       el("importFileName").textContent = "";
 
-      // Lưu lại file đã import ghép vào IndexedDB để lần sau khôi phục
+      // Cập nhật lại file trong IndexedDB sau khi import
       try{
         const exported = db.export();
         const saved = await idbLoadFile();
@@ -1391,7 +1403,7 @@
     }
   });
 
-  // ---------------- Xây WHERE ----------------
+  // ================= WHERE =================
   function buildWhere(){
     const parts = [];
     const params = [];
@@ -1447,7 +1459,7 @@
     executeSearch(false);
   });
 
-  // ---------------- QR ----------------
+  // ================= QR =================
   const QR_POS_STORE_KEY = "qrExtractRange_v1";
   const QR_DEFAULT_ZOOM = 3;
   let qrReader = null;
@@ -1575,7 +1587,7 @@
   el("qrModalClose").addEventListener("click", closeQrModal);
   el("qrModalBackdrop").addEventListener("click", closeQrModal);
 
-  // ---------------- Render ----------------
+  // ================= Render =================
   function renderPage(){
     if(!db){ return; }
     const totalPages = Math.max(1, Math.ceil(currentTotal / PAGE_SIZE));
@@ -1637,7 +1649,7 @@
   el("pgNext").addEventListener("click", ()=>{ currentPage++; renderPage(); });
   el("pgLast").addEventListener("click", ()=>{ currentPage=Math.ceil(currentTotal/PAGE_SIZE)||1; renderPage(); });
 
-  // ---------------- Drawer ----------------
+  // ================= Drawer =================
   function openDrawer(rowid){
     const res = runSQL(`SELECT rowid, * FROM "${tableName}" WHERE rowid = ?`, [rowid]);
     if(!res.values.length) return;
@@ -1664,7 +1676,7 @@
   el("drawerClose").addEventListener("click", closeDrawer);
   document.addEventListener("keydown", e=>{ if(e.key==="Escape"){ closeDrawer(); closeExcelModal(); closeImportModal(); } });
 
-  // ---------------- Export Excel ----------------
+  // ================= Export =================
   function openExportModal(){
     if(!db){ showToast("Chưa có dữ liệu để xuất.", true); return; }
     if(currentTotal === 0){ showToast("Không có dữ liệu phù hợp để xuất.", true); return; }
@@ -1723,26 +1735,76 @@
     }
   });
 
-  // ---------------- Excel match ----------------
+  // ================= EXCEL MATCH — MULTI COLUMN =================
   let excelWorkbook = null;
   let excelSheetHeaders = [];
   let excelSheetRows = [];
+  let matchPairs = [{excelCol:"", dbCol:""}];
 
   function buildDbColSelect(){
-    const sel = el("dbColSelect");
-    sel.innerHTML = dbColumns.map(c=>`<option value="${escAttr(c)}">${escHtml(COLUMN_LABELS[c]||c)}</option>`).join("");
-    const preferred = ["MaSoBHXH","Col7","Col6","Col12"].find(c=>dbColumns.includes(c));
-    if(preferred) sel.value = preferred;
-    updateRunButtonState();
+    renderMatchPairs();
     buildColumnChecklist(el("excelExportColList"), dbColumns, []);
   }
 
-  function openExcelModal(){ el("excelModal").classList.add("show"); }
+  function openExcelModal(){
+    if(!matchPairs.length) matchPairs = [{excelCol:"", dbCol:""}];
+    renderMatchPairs();
+    updateRunButtonState();
+    el("excelModal").classList.add("show");
+  }
   function closeExcelModal(){ el("excelModal").classList.remove("show"); }
   el("btnExcelSearch").addEventListener("click", openExcelModal);
   el("excelModalClose").addEventListener("click", closeExcelModal);
   el("excelModalBackdrop").addEventListener("click", closeExcelModal);
   el("excelDrop").addEventListener("click", ()=> el("excelFileInput").click());
+
+  function renderMatchPairs(){
+    const wrap = el("excelMatchPairs");
+    wrap.innerHTML = matchPairs.map((p, idx)=>{
+      const excelOpts = ['<option value="">— Chọn cột Excel —</option>']
+        .concat(excelSheetHeaders.map(h=>`<option value="${escAttr(h)}" ${p.excelCol===h?"selected":""}>${escHtml(h)}</option>`))
+        .join("");
+      const dbOpts = ['<option value="">— Chọn cột dữ liệu —</option>']
+        .concat(dbColumns.map(c=>`<option value="${escAttr(c)}" ${p.dbCol===c?"selected":""}>${escHtml(COLUMN_LABELS[c]||c)}</option>`))
+        .join("");
+      return `<div class="match-pair-row" data-idx="${idx}">
+        <span class="pair-idx">${idx+1}</span>
+        <select class="mp-excel" data-idx="${idx}" ${excelSheetHeaders.length?"":"disabled"}>${excelOpts}</select>
+        <span class="pair-arrow">↔</span>
+        <select class="mp-db" data-idx="${idx}" ${dbColumns.length?"":"disabled"}>${dbOpts}</select>
+        <button type="button" class="btn btn-ghost btn-sm mp-remove" data-idx="${idx}"
+          title="Xóa cặp này" ${matchPairs.length<=1?"disabled":""}>×</button>
+      </div>`;
+    }).join("");
+
+    wrap.querySelectorAll(".mp-excel").forEach(sel=>{
+      sel.addEventListener("change", (e)=>{
+        matchPairs[Number(e.target.dataset.idx)].excelCol = e.target.value;
+        updateRunButtonState();
+      });
+    });
+    wrap.querySelectorAll(".mp-db").forEach(sel=>{
+      sel.addEventListener("change", (e)=>{
+        matchPairs[Number(e.target.dataset.idx)].dbCol = e.target.value;
+        updateRunButtonState();
+      });
+    });
+    wrap.querySelectorAll(".mp-remove").forEach(btn=>{
+      btn.addEventListener("click", (e)=>{
+        const i = Number(e.currentTarget.dataset.idx);
+        if(matchPairs.length<=1) return;
+        matchPairs.splice(i, 1);
+        renderMatchPairs();
+        updateRunButtonState();
+      });
+    });
+  }
+
+  el("btnAddExcelPair").addEventListener("click", ()=>{
+    matchPairs.push({excelCol:"", dbCol:""});
+    renderMatchPairs();
+    updateRunButtonState();
+  });
 
   el("excelFileInput").addEventListener("change", async (e)=>{
     const file = e.target.files[0];
@@ -1756,9 +1818,10 @@
       sheetSel.disabled = false;
       sheetSel.innerHTML = '<option value="">— Chọn sheet —</option>' +
         excelWorkbook.SheetNames.map(n=>`<option value="${escAttr(n)}">${escHtml(n)}</option>`).join("");
-      el("excelColSelect").disabled = true;
-      el("excelColSelect").innerHTML = '<option value="">— Chọn sheet trước —</option>';
       excelSheetRows = [];
+      excelSheetHeaders = [];
+      matchPairs = matchPairs.map(p=>({excelCol:"", dbCol:p.dbCol||""}));
+      renderMatchPairs();
       updateRunButtonState();
     }catch(err){
       showToast("Không đọc được file Excel: " + err.message, true);
@@ -1768,11 +1831,10 @@
 
   el("excelSheetSelect").addEventListener("change", (e)=>{
     const sheetName = e.target.value;
-    const colSel = el("excelColSelect");
     if(!sheetName){
-      colSel.disabled = true;
-      colSel.innerHTML = '<option value="">— Chọn sheet trước —</option>';
       excelSheetRows = [];
+      excelSheetHeaders = [];
+      renderMatchPairs();
       updateRunButtonState();
       return;
     }
@@ -1786,33 +1848,44 @@
     if(headerSet.length===0 && excelSheetRows.length){ Object.keys(excelSheetRows[0]).forEach(k=>headerSet.push(k)); }
     excelSheetHeaders = headerSet;
 
-    colSel.disabled = false;
-    colSel.innerHTML = '<option value="">— Chọn cột —</option>' +
-      headerSet.map(h=>`<option value="${escAttr(h)}">${escHtml(h)}</option>`).join("");
+    matchPairs = matchPairs.map(p=>({excelCol:"", dbCol:p.dbCol||""}));
+    renderMatchPairs();
     updateRunButtonState();
   });
 
-  el("excelColSelect").addEventListener("change", updateRunButtonState);
-  el("dbColSelect").addEventListener("change", updateRunButtonState);
   el("btnExcelExportSelectAll").addEventListener("click", ()=> setAllChecked(el("excelExportColList"), true));
   el("btnExcelExportSelectNone").addEventListener("click", ()=> setAllChecked(el("excelExportColList"), false));
 
   function updateRunButtonState(){
-    const ok = db && excelSheetRows.length>0 && el("excelColSelect").value && el("dbColSelect").value;
+    const validPairs = matchPairs.filter(p=>p.excelCol && p.dbCol);
+    const ok = db && excelSheetRows.length>0 && validPairs.length>0;
     el("btnRunExcelMatch").disabled = !ok;
   }
 
-  async function buildIndexForDbColumn(colName, onProgress){
+  function buildExcelKeyFromPairs(excelRow, pairs){
+    return pairs.map(p=> norm(excelRow[p.excelCol]) ).join("||");
+  }
+  function buildDbKeyFromPairs(dbRow, pairs){
+    return pairs.map(p=> norm(dbRow[p.dbCol]) ).join("||");
+  }
+
+  async function buildIndexForDbColumns(pairs, onProgress){
     const map = new Map();
     let offset = 0;
-    while(offset < currentTotalRowsForIndex()){
-      const res = runSQL(`SELECT rowid, "${colName}" FROM "${tableName}" LIMIT ? OFFSET ?`, [SCAN_CHUNK, offset]);
+    const total = currentTotal_ALL();
+    const dbCols = pairs.map(p=>p.dbCol);
+    while(offset < total){
+      const selectCols = dbCols.map(c=>`"${c}"`).join(",");
+      const res = runSQL(`SELECT rowid, ${selectCols} FROM "${tableName}" LIMIT ? OFFSET ?`, [SCAN_CHUNK, offset]);
       if(!res.values.length) break;
       for(const row of res.values){
-        const key = norm(row[1]);
-        if(!key) continue;
+        const rowid = row[0];
+        const dbRow = {};
+        dbCols.forEach((c,ci)=>{ dbRow[c] = row[ci+1]; });
+        const key = buildDbKeyFromPairs(dbRow, pairs);
+        if(!key.replace(/\|\|/g,"").trim()) continue;
         if(!map.has(key)) map.set(key, []);
-        map.get(key).push(row[0]);
+        map.get(key).push(rowid);
       }
       offset += res.values.length;
       onProgress && onProgress(offset);
@@ -1821,7 +1894,7 @@
     }
     return map;
   }
-  function currentTotalRowsForIndex(){ return currentTotal_ALL(); }
+
   let _allCountCache = null;
   function currentTotal_ALL(){
     if(_allCountCache===null){
@@ -1854,9 +1927,8 @@
   }
 
   el("btnRunExcelMatch").addEventListener("click", async ()=>{
-    const excelCol = el("excelColSelect").value;
-    const dbCol = el("dbColSelect").value;
-    if(!excelCol || !dbCol || !excelSheetRows.length) return;
+    const validPairs = matchPairs.filter(p=>p.excelCol && p.dbCol);
+    if(!validPairs.length || !excelSheetRows.length) return;
 
     el("btnRunExcelMatch").disabled = true;
     el("excelResultSummary").classList.remove("show");
@@ -1865,8 +1937,9 @@
     try{
       setExcelProgress(0, "Đang quét dữ liệu .db để dựng chỉ mục đối chiếu…");
       const totalAll = currentTotal_ALL();
-      const indexMap = await buildIndexForDbColumn(dbCol, (done)=>{
-        setExcelProgress((done/Math.max(totalAll,1))*60, `Đang quét dữ liệu .db: ${done.toLocaleString('vi-VN')} / ${totalAll.toLocaleString('vi-VN')}`);
+      const indexMap = await buildIndexForDbColumns(validPairs, (done)=>{
+        const pct = (done/Math.max(totalAll,1))*60;
+        setExcelProgress(pct, `Đang quét dữ liệu .db: ${done.toLocaleString('vi-VN')} / ${totalAll.toLocaleString('vi-VN')}`);
       });
 
       setExcelProgress(62, "Đang đối chiếu dữ liệu Excel…");
@@ -1874,10 +1947,14 @@
       const matchedPairs = [];
       const notFoundRows = [];
       const rowidSet = new Set();
+
       excelSheetRows.forEach(erow=>{
-        const val = erow[excelCol];
-        const key = norm(val);
-        const hit = key ? indexMap.get(key) : undefined;
+        const key = buildExcelKeyFromPairs(erow, validPairs);
+        if(!key.replace(/\|\|/g,"").trim()){
+          notFoundRows.push(erow);
+          return;
+        }
+        const hit = indexMap.get(key);
         if(hit && hit.length){
           hit.forEach(rid=>{ matchedPairs.push({ rowid: rid, excelRow: erow }); rowidSet.add(rid); });
         }else{
@@ -1916,7 +1993,9 @@
       setExcelProgress(100, "Hoàn tất.");
       const summary = el("excelResultSummary");
       summary.classList.add("show");
+      const pairDesc = validPairs.map(p=>`"${escHtml(p.excelCol)}" ↔ "${escHtml(COLUMN_LABELS[p.dbCol]||p.dbCol)}"`).join(", ");
       summary.innerHTML = `Đã xử lý <b>${excelSheetRows.length.toLocaleString('vi-VN')}</b> dòng Excel.<br>
+        Cặp cột đối chiếu: ${pairDesc}.<br>
         Tìm thấy: <b>${matchedPairs.length.toLocaleString('vi-VN')}</b> dòng khớp (từ ${rowidSet.size.toLocaleString('vi-VN')} bản ghi trong .db).<br>
         Không tìm thấy: <b>${notFoundRows.length.toLocaleString('vi-VN')}</b> dòng.<br>
         File Excel kết quả đã được tải xuống.`;
@@ -1928,7 +2007,7 @@
     }
   });
 
-  // ---------------- Khởi động ----------------
+  // ================= Start =================
   tryLoadDefaultFile();
 
 })();
