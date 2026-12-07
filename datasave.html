@@ -289,7 +289,6 @@
 
   footer{ text-align:center; padding:30px 20px 40px; color:var(--text-faint); font-size:12px; }
 
-  /* Match pair row (Excel multi-column) */
   .match-pair-row{ display:flex; gap:8px; align-items:center; padding:8px; border:1px solid var(--border); border-radius:9px; background:var(--bg); }
   .match-pair-row .pair-idx{ font-family:var(--font-mono); font-size:11px; color:var(--text-faint); min-width:18px; text-align:center; }
   .match-pair-row select{ flex:1; min-width:0; padding:7px 8px; font-size:12.5px; }
@@ -331,6 +330,10 @@
       Chọn file
     </button>
     <input type="file" id="filePicker" accept=".db,.sqlite,.sqlite3,.xlsx,.xls">
+    <button class="btn" id="btnChooseCols" title="Chọn lại cột hiển thị &amp; cột thống kê">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+      Chọn cột
+    </button>
     <button class="btn" id="btnImportData">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
       Import
@@ -516,7 +519,7 @@
   </div>
 </div>
 
-<!-- Modal chọn cột -->
+<!-- Modal chọn cột (dùng khi nạp lần đầu & khi bấm "Chọn cột") -->
 <div class="modal" id="columnSelectModal">
   <div class="modal-backdrop"></div>
   <div class="modal-card" style="max-width:560px;">
@@ -746,6 +749,21 @@
     }catch(e){ console.warn("Không lưu được meta:", e); }
   }
 
+  // Lưu file CSDL đã đánh chỉ mục + toàn bộ trạng thái hiển thị
+  async function saveIndexedSnapshot(meta){
+    try{
+      const exported = db.export();
+      const bytes = exported.buffer.slice(exported.byteOffset, exported.byteOffset + exported.byteLength);
+      const saved = await idbLoadFile();
+      if(!saved) return;
+      saved.bytes = bytes;
+      saved.indexed = true;
+      saved.meta = Object.assign({}, saved.meta || {}, meta);
+      saved.savedAt = Date.now();
+      await idbSaveFile(saved);
+    }catch(e){ console.warn("Không lưu được snapshot:", e); }
+  }
+
   // ================= State =================
   let SQLModule = null;
   let db = null;
@@ -767,6 +785,9 @@
   let stagingLabel = "";
 
   let restoreMeta = null;
+
+  // Chế độ modal chọn cột: "new" (nạp lần đầu / file mới) | "rechoose" (đổi cột trên dữ liệu đang dùng)
+  let columnModalMode = "new";
 
   function setSource(name, ok){
     const chip = el("sourceChip");
@@ -920,7 +941,7 @@
       if(meta) meta.sheet = sheetName;
 
       loadingScreen.style.display = "none";
-      openColumnSelectModal(meta);
+      openColumnSelectModal(meta, "new");
     }catch(err){
       loadingScreen.style.display = "none";
       showToast("Lỗi khi chuyển đổi Excel: " + err.message, true);
@@ -986,7 +1007,7 @@
       cancelStagingLoad();
       return;
     }
-    openColumnSelectModal(meta);
+    openColumnSelectModal(meta, "new");
   }
 
   function fillStatColSelect(selectEl, preferredList, defaultValue){
@@ -996,22 +1017,43 @@
     selectEl.value = preferred || defaultValue || "";
   }
 
-  function openColumnSelectModal(meta){
-    el("colSelectSubtitle").textContent = `Bảng "${stagingTableName}" — ${stagingDbColumns.length} cột.`;
+  // Mở modal chọn cột. mode = "new" hoặc "rechoose"
+  function openColumnSelectModal(meta, mode){
+    columnModalMode = mode || "new";
+    const srcLabel = columnModalMode === "rechoose"
+      ? `Bảng "${tableName}" — ${dbColumns.length} cột.`
+      : `Bảng "${stagingTableName}" — ${stagingDbColumns.length} cột.`;
+    el("colSelectSubtitle").textContent = srcLabel;
 
-    let presetCols = stagingDbColumns;
+    // Xác định danh sách cột & giá trị preset
+    const cols = columnModalMode === "rechoose" ? dbColumns : stagingDbColumns;
+    let presetCols = cols;
     let presetStat1 = "";
     let presetStat2 = "";
-    if(meta && Array.isArray(meta.columns) && meta.columns.length){
-      const restored = meta.columns.filter(c=>stagingDbColumns.includes(c));
-      if(restored.length) presetCols = restored;
-    }
-    if(meta && meta.stat1 && stagingDbColumns.includes(meta.stat1)) presetStat1 = meta.stat1;
-    if(meta && meta.stat2 && stagingDbColumns.includes(meta.stat2)) presetStat2 = meta.stat2;
 
-    buildColumnChecklist(el("colSelectList"), stagingDbColumns, presetCols);
+    if(columnModalMode === "rechoose"){
+      presetCols = displayCols.filter(c=>cols.includes(c));
+      if(!presetCols.length) presetCols = cols;
+      presetStat1 = statColumn1;
+      presetStat2 = statColumn2;
+    } else if(meta){
+      if(Array.isArray(meta.columns) && meta.columns.length){
+        const restored = meta.columns.filter(c=>cols.includes(c));
+        if(restored.length) presetCols = restored;
+      }
+      if(meta.stat1 && cols.includes(meta.stat1)) presetStat1 = meta.stat1;
+      if(meta.stat2 && cols.includes(meta.stat2)) presetStat2 = meta.stat2;
+    }
+
+    // Fill các select thống kê từ đúng nguồn cột
+    // (dùng fillStatColSelect cần stagingDbColumns; nên tạm gán)
+    const savedStagingCols = stagingDbColumns;
+    if(columnModalMode === "rechoose") stagingDbColumns = dbColumns;
+    buildColumnChecklist(el("colSelectList"), cols, presetCols);
     fillStatColSelect(el("statCol1Select"), presetStat1 ? [presetStat1] : ["MaSoBHXH"], presetStat1);
     fillStatColSelect(el("statCol2Select"), presetStat2 ? [presetStat2] : ["Huyen"], presetStat2);
+    stagingDbColumns = savedStagingCols;
+
     updateColSelectConfirmState();
     el("columnSelectModal").classList.add("show");
   }
@@ -1024,7 +1066,11 @@
   el("btnColSelectNone").addEventListener("click", ()=>{ setAllChecked(el("colSelectList"), false); updateColSelectConfirmState(); });
   el("btnCancelColSelect").addEventListener("click", ()=>{
     closeColumnSelectModal();
-    cancelStagingLoad();
+    if(columnModalMode === "new"){
+      // Huỷ khi đang nạp file mới → bỏ staging
+      cancelStagingLoad();
+    }
+    // rechoose → chỉ đóng modal, giữ nguyên dữ liệu hiện tại
   });
   el("btnConfirmColumns").addEventListener("click", async ()=>{
     const chosen = getCheckedColumns(el("colSelectList"));
@@ -1032,7 +1078,12 @@
     const statCol1 = el("statCol1Select").value;
     const statCol2 = el("statCol2Select").value;
     closeColumnSelectModal();
-    await finishLoadingWithColumns(chosen, statCol1, statCol2);
+
+    if(columnModalMode === "rechoose"){
+      await applyColumnChanges(chosen, statCol1, statCol2);
+    } else {
+      await finishLoadingWithColumns(chosen, statCol1, statCol2);
+    }
   });
 
   function cancelStagingLoad(){
@@ -1046,6 +1097,49 @@
     restoreMeta = null;
     loadingScreen.style.display = "none";
     if(!db) setSource("Chưa có Data", false);
+  }
+
+  // Áp dụng thay đổi cột khi bấm "Chọn cột" (giữ nguyên db đang mở, không nạp lại)
+  async function applyColumnChanges(chosenCols, statCol1, statCol2){
+    displayCols = chosenCols.filter(c=>dbColumns.includes(c));
+    if(!displayCols.length) displayCols = dbColumns.slice();
+    statColumn1 = statCol1 && dbColumns.includes(statCol1) ? statCol1 : "";
+    statColumn2 = statCol2 && dbColumns.includes(statCol2) ? statCol2 : "";
+
+    // Tạo index cho các cột mới (nếu chưa có)
+    const idxCols = Array.from(new Set([...displayCols, statColumn1, statColumn2])).filter(c=>c && dbColumns.includes(c));
+    for(const c of idxCols){
+      try{ runExec(`CREATE INDEX IF NOT EXISTS "idx_${c}" ON "${tableName}"("${c}")`); }catch(e){}
+      await sleep(0);
+    }
+
+    // Cập nhật lại UI
+    updateCustomStats();
+    if(!displayCols.includes(currentSort.col)){
+      currentSort = { col: displayCols.includes("STT") ? "STT" : displayCols[0], dir: 1 };
+    }
+    buildDisplayTableHeader();
+    buildDbColSelect();
+    currentPage = 1;
+    await executeSearch(true);
+
+    // Lưu snapshot mới
+    const saveMeta = {
+      table: tableName,
+      dbColumns: dbColumns.slice(),
+      columns: displayCols.slice(),
+      stat1: statColumn1,
+      stat2: statColumn2,
+      label: stagingLabel,
+      sort: { col: currentSort.col, dir: currentSort.dir }
+    };
+    if(stagingLabel.includes('— sheet "')){
+      const m = stagingLabel.match(/— sheet "(.*)"$/);
+      if(m) saveMeta.sheet = m[1];
+    }
+    await saveIndexedSnapshot(saveMeta);
+
+    showToast(`Đã cập nhật: ${displayCols.length} cột hiển thị.`, false);
   }
 
   async function finishLoadingWithColumns(chosenCols, statCol1, statCol2){
@@ -1090,15 +1184,18 @@
 
     const saveMeta = {
       table: tableName,
+      dbColumns: dbColumns.slice(),
       columns: displayCols.slice(),
       stat1: statColumn1,
-      stat2: statColumn2
+      stat2: statColumn2,
+      label: stagingLabel,
+      sort: { col: currentSort.col, dir: currentSort.dir }
     };
     if(stagingLabel.includes('— sheet "')){
       const m = stagingLabel.match(/— sheet "(.*)"$/);
       if(m) saveMeta.sheet = m[1];
     }
-    await saveSelectionMeta(saveMeta);
+    await saveIndexedSnapshot(saveMeta);
 
     loadingScreen.style.display = "none";
     showToast(`Đã tải "${stagingLabel}" — bảng "${tableName}" — ${currentTotal.toLocaleString('vi-VN')} bản ghi, ${displayCols.length} cột hiển thị.`, false);
@@ -1160,12 +1257,74 @@
     });
   }
 
+  // ================= Restore snapshot =================
+  async function restoreFromSnapshot(saved){
+    const meta = saved.meta || {};
+    if(!meta.table || !Array.isArray(meta.columns) || !meta.columns.length){
+      return false;
+    }
+
+    loadingText.textContent = "Đang khôi phục dữ liệu đã lưu…";
+    await sleep(10);
+
+    if(!SQLModule){ SQLModule = await initSql(); }
+
+    if(db){ try{ db.close(); }catch(e){} db = null; }
+    db = new SQLModule.Database(new Uint8Array(saved.bytes));
+
+    const tblRes = runSQL("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
+    const tables = tblRes.values.map(v=>v[0]);
+    if(!tables.includes(meta.table)){
+      try{ db.close(); }catch(e){}
+      db = null;
+      return false;
+    }
+
+    tableName = meta.table;
+    const pragma = runSQL(`PRAGMA table_info("${tableName}")`);
+    dbColumns = pragma.values.map(r=>r[1]);
+    displayCols = (meta.columns || []).filter(c=>dbColumns.includes(c));
+    if(!displayCols.length){
+      try{ db.close(); }catch(e){}
+      db = null;
+      return false;
+    }
+    statColumn1 = meta.stat1 && dbColumns.includes(meta.stat1) ? meta.stat1 : "";
+    statColumn2 = meta.stat2 && dbColumns.includes(meta.stat2) ? meta.stat2 : "";
+    currentSort = (meta.sort && displayCols.includes(meta.sort.col))
+      ? { col: meta.sort.col, dir: meta.sort.dir || 1 }
+      : { col: displayCols.includes("STT") ? "STT" : displayCols[0], dir: 1 };
+
+    stagingLabel = meta.label || saved.name || "Dữ liệu đã lưu";
+    currentWhere = { clause: "", params: [] };
+    currentPage = 1;
+    _allCountCache = null;
+
+    const cnt = runSQL(`SELECT COUNT(*) FROM "${tableName}"`);
+    currentTotal = cnt.values[0][0];
+    el("statTotal").textContent = currentTotal.toLocaleString('vi-VN');
+
+    updateCustomStats();
+    buildDisplayTableHeader();
+    buildDbColSelect();
+    setSource(stagingLabel, true);
+
+    renderPage();
+    loadingScreen.style.display = "none";
+    showToast(`Đã khôi phục: "${stagingLabel}" — ${currentTotal.toLocaleString('vi-VN')} bản ghi.`, false);
+    return true;
+  }
+
   // ================= Restore on load =================
   async function tryLoadDefaultFile(){
     try{
       loadingText.textContent = "Đang khôi phục dữ liệu đã lưu…";
       const saved = await idbLoadFile();
       if(saved && saved.bytes){
+        if(saved.indexed && saved.meta && saved.meta.table && Array.isArray(saved.meta.columns) && saved.meta.columns.length){
+          const ok = await restoreFromSnapshot(saved);
+          if(ok) return;
+        }
         loadingText.textContent = "Đang mở lại " + saved.name + "…";
         await sleep(10);
         const buf = saved.bytes.slice(0);
@@ -1198,6 +1357,7 @@
     }
   }
 
+  // ================= File picker =================
   el("filePicker").addEventListener("change", async (e)=>{
     const file = e.target.files[0];
     if(!file) return;
@@ -1212,6 +1372,7 @@
           ext: ext,
           savedAt: Date.now(),
           bytes: buf.slice(0),
+          indexed: false,
           meta: {}
         });
       }catch(saveErr){
@@ -1234,6 +1395,13 @@
   });
   el("btnPickFile").addEventListener("click", ()=> el("filePicker").click());
 
+  // ================= Nút "Chọn cột" =================
+  el("btnChooseCols").addEventListener("click", ()=>{
+    if(!db || !tableName){ showToast("Chưa có dữ liệu để chọn cột.", true); return; }
+    openColumnSelectModal(null, "rechoose");
+  });
+
+  // ================= Xóa lưu =================
   el("btnClearStorage").addEventListener("click", async ()=>{
     if(!confirm("Xóa dữ liệu đã lưu trên trình duyệt?\n\nDữ liệu hiện tại vẫn dùng được trong phiên này, nhưng khi tải lại trang sẽ không còn nữa.\n\nTiếp tục?")) return;
     try{
@@ -1383,15 +1551,17 @@
       el("importFileInput").value = "";
       el("importFileName").textContent = "";
 
-      // Cập nhật lại file trong IndexedDB sau khi import
+      // Cập nhật snapshot đã đánh chỉ mục
       try{
-        const exported = db.export();
-        const saved = await idbLoadFile();
-        if(saved){
-          saved.bytes = exported.buffer.slice(exported.byteOffset, exported.byteOffset + exported.byteLength);
-          saved.savedAt = Date.now();
-          await idbSaveFile(saved);
-        }
+        await saveIndexedSnapshot({
+          table: tableName,
+          dbColumns: dbColumns.slice(),
+          columns: displayCols.slice(),
+          stat1: statColumn1,
+          stat2: statColumn2,
+          label: stagingLabel,
+          sort: { col: currentSort.col, dir: currentSort.dir }
+        });
       }catch(e){ console.warn("Không lưu được sau import:", e); }
 
     }catch(err){
