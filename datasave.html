@@ -295,6 +295,30 @@
   .match-pair-row .pair-arrow{ color:var(--text-muted); font-size:12px; flex-shrink:0; }
   .match-pair-row .mp-remove{ padding:6px 9px; color:var(--danger); flex-shrink:0; }
 
+  /* ===== Lịch sử tìm kiếm / lịch sử không tìm thấy ===== */
+  .history-panel{ margin-top:6px; }
+  .history-panel .panel-head{ display:flex; align-items:center; gap:10px; padding:14px 16px 10px; border-bottom:1px solid var(--border-soft); }
+  .history-panel .panel-head h3{ font-family:var(--font-display); font-size:14px; margin:0; font-weight:700; }
+  .history-panel .panel-head .count-badge{ font-size:11.5px; color:var(--text-muted); background:var(--bg); border:1px solid var(--border); padding:2px 9px; border-radius:999px; font-family:var(--font-mono); }
+  .history-panel .panel-head .spacer{ flex:1; }
+  .history-scroll{ overflow-x:auto; max-height:340px; overflow-y:auto; }
+  .history-scroll table{ min-width:520px; font-size:12.5px; }
+  .history-scroll thead th{ position:sticky; top:0; z-index:1; font-size:10.5px; padding:9px 12px; }
+  .history-scroll tbody td{ padding:8px 12px; vertical-align:top; }
+  .history-scroll tbody tr{ cursor:default; }
+  .history-scroll tbody tr:hover{ background:var(--surface-2); }
+  .history-empty{ padding:20px 16px; color:var(--text-faint); font-size:12.5px; text-align:center; }
+  .history-chip{ display:inline-block; font-family:var(--font-mono); font-size:11.5px; padding:2px 8px; border-radius:6px; background:var(--bg); border:1px solid var(--border); color:var(--text); max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; vertical-align:middle; }
+  .history-chip.hl{ color:#04211D; background:var(--accent); border-color:var(--accent); }
+  .history-time{ font-family:var(--font-mono); font-size:11px; color:var(--text-faint); white-space:nowrap; }
+  .btn-danger-ghost{ color:var(--danger); border-color:rgba(240,89,107,0.3); }
+  .btn-danger-ghost:hover{ background:rgba(240,89,107,0.1); border-color:var(--danger); }
+
+  /* Cột Chuỗi tìm kiếm / QR */
+  td.col-search-str{ font-size:11.5px; color:var(--accent); max-width:180px; }
+  td.col-qr{ font-size:11.5px; color:var(--accent-2); max-width:180px; }
+  th.col-search-str, th.col-qr{ color:var(--accent-2); }
+
   @media (max-width:720px){
     .stat-row{ grid-template-columns:repeat(2,1fr); }
     .toolbar .count{ margin-left:0; width:100%; }
@@ -411,6 +435,40 @@
     </div>
   </div>
 
+  <!-- ===== Lịch sử tìm kiếm (chỉ lưu khi tìm ra đúng 1 dòng) ===== -->
+  <div class="panel history-panel">
+    <div class="panel-head">
+      <h3>Lịch sử tìm kiếm</h3>
+      <span class="count-badge" id="historySearchCount">0</span>
+      <span class="spacer"></span>
+      <button class="btn btn-ghost btn-sm btn-danger-ghost" id="btnClearHistorySearch">Xóa lịch sử</button>
+    </div>
+    <div class="history-scroll">
+      <table>
+        <thead id="historySearchHead"></thead>
+        <tbody id="historySearchBody"></tbody>
+      </table>
+      <div class="history-empty" id="historySearchEmpty">Chưa có lịch sử. Lịch sử chỉ lưu khi tìm kiếm trả về đúng 1 kết quả.</div>
+    </div>
+  </div>
+
+  <!-- ===== Lịch sử KHÔNG tìm thấy ===== -->
+  <div class="panel history-panel">
+    <div class="panel-head">
+      <h3>Lịch sử không tìm thấy</h3>
+      <span class="count-badge" id="historyNotFoundCount">0</span>
+      <span class="spacer"></span>
+      <button class="btn btn-ghost btn-sm btn-danger-ghost" id="btnClearHistoryNotFound">Xóa lịch sử</button>
+    </div>
+    <div class="history-scroll">
+      <table>
+        <thead id="historyNotFoundHead"></thead>
+        <tbody id="historyNotFoundBody"></tbody>
+      </table>
+      <div class="history-empty" id="historyNotFoundEmpty">Chưa có lịch sử không tìm thấy.</div>
+    </div>
+  </div>
+
   <footer>Dữ liệu được đọc và xử lý trực tiếp trên trình duyệt (không tải lên máy chủ nào) · Định dạng: SQLite (.db)</footer>
 </div>
 
@@ -519,7 +577,7 @@
   </div>
 </div>
 
-<!-- Modal chọn cột (dùng khi nạp lần đầu & khi bấm "Chọn cột") -->
+<!-- Modal chọn cột -->
 <div class="modal" id="columnSelectModal">
   <div class="modal-backdrop"></div>
   <div class="modal-card" style="max-width:560px;">
@@ -670,6 +728,13 @@
   const SCAN_CHUNK = 20000;
   const FETCH_BATCH = 500;
 
+  // Số lượng bản ghi lịch sử tối đa giữ lại
+  const HISTORY_LIMIT = 500;
+  // Cột ảo thêm vào cuối bảng chính
+  const VIRTUAL_SEARCH_COL = "__search_str";
+  const VIRTUAL_QR_COL = "__qr_str";
+  const VIRTUAL_COL_LABELS = { [VIRTUAL_SEARCH_COL]:"Chuỗi tìm kiếm", [VIRTUAL_QR_COL]:"QR" };
+
   const COLUMN_LABELS = {
     STT:"STT", MaSoBHXH:"Mã hộ (Mã số BHXH hộ)", TenChuHo:"Thông tin chủ hộ",
     Col5:"STT trong hộ", Col6:"Họ và tên", Col7:"Mã số BHXH", Col8:"Ngày sinh",
@@ -695,11 +760,17 @@
   function escHtml(s){ return (s===undefined||s===null?"":s.toString()).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
   function escAttr(s){ return escHtml(s).replace(/"/g,"&quot;"); }
   function norm(s){ return (s||"").toString().trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d"); }
+  function fmtTime(ts){
+    const d = new Date(ts);
+    const pad = n=> String(n).padStart(2,"0");
+    return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
 
   // ================= IndexedDB =================
   const IDB_NAME = "dataViewerDB";
   const IDB_STORE = "files";
   const IDB_KEY = "currentFile";
+  const IDB_HISTORY_KEY = "history"; // nằm trong cùng store, key riêng
 
   function idbOpen(){
     return new Promise((resolve, reject)=>{
@@ -735,6 +806,8 @@
     return new Promise((resolve, reject)=>{
       const tx = d.transaction(IDB_STORE, "readwrite");
       tx.objectStore(IDB_STORE).delete(IDB_KEY);
+      // Xoá luôn lịch sử
+      tx.objectStore(IDB_STORE).delete(IDB_HISTORY_KEY);
       tx.oncomplete = ()=>{ d.close(); resolve(); };
       tx.onerror = ()=>{ d.close(); reject(tx.error); };
     });
@@ -748,8 +821,6 @@
       await idbSaveFile(saved);
     }catch(e){ console.warn("Không lưu được meta:", e); }
   }
-
-  // Lưu file CSDL đã đánh chỉ mục + toàn bộ trạng thái hiển thị
   async function saveIndexedSnapshot(meta){
     try{
       const exported = db.export();
@@ -764,12 +835,36 @@
     }catch(e){ console.warn("Không lưu được snapshot:", e); }
   }
 
+  // ---- Lịch sử ----
+  async function idbLoadHistory(){
+    try{
+      const d = await idbOpen();
+      return await new Promise((resolve, reject)=>{
+        const tx = d.transaction(IDB_STORE, "readonly");
+        const req = tx.objectStore(IDB_STORE).get(IDB_HISTORY_KEY);
+        req.onsuccess = ()=>{ d.close(); resolve(req.result || { search:[], notFound:[] }); };
+        req.onerror = ()=>{ d.close(); reject(req.error); };
+      });
+    }catch(e){
+      return { search:[], notFound:[] };
+    }
+  }
+  async function idbSaveHistory(history){
+    const d = await idbOpen();
+    return new Promise((resolve, reject)=>{
+      const tx = d.transaction(IDB_STORE, "readwrite");
+      tx.objectStore(IDB_STORE).put(history, IDB_HISTORY_KEY);
+      tx.oncomplete = ()=>{ d.close(); resolve(); };
+      tx.onerror = ()=>{ d.close(); reject(tx.error); };
+    });
+  }
+
   // ================= State =================
   let SQLModule = null;
   let db = null;
   let tableName = "";
   let dbColumns = [];
-  let displayCols = [];
+  let displayCols = [];    // cột hiển thị thật trong bảng (không gồm cột ảo)
   let statColumn1 = "";
   let statColumn2 = "";
   let currentSort = { col: "", dir: 1 };
@@ -778,6 +873,19 @@
   let currentWhere = { clause: "", params: [] };
   let colFilterInputs = [];
 
+  // Các cột ảo có hiển thị hay không
+  let showSearchStrCol = true;
+  let showQrCol = true;
+
+  // Kết quả tìm kiếm hiện tại — dùng để gắn "chuỗi tìm kiếm"/"qr" vào từng dòng
+  // rowid → { searchStr, qrStr }
+  let rowMetaMap = new Map();
+  // Lần tìm kiếm hiện tại: 1 dòng duy nhất? Lưu lại để dùng trong executeSearch
+  let lastSearch = { term:"", qrTerm:"", singleRowid: null };
+
+  // Lịch sử
+  let history = { search:[], notFound:[] };
+
   let stagingDb = null;
   let stagingTables = [];
   let stagingTableName = "";
@@ -785,8 +893,6 @@
   let stagingLabel = "";
 
   let restoreMeta = null;
-
-  // Chế độ modal chọn cột: "new" (nạp lần đầu / file mới) | "rechoose" (đổi cột trên dữ liệu đang dùng)
   let columnModalMode = "new";
 
   function setSource(name, ok){
@@ -809,7 +915,6 @@
     if(params && params.length){ runSQL(sql, params); return; }
     db.run(sql);
   }
-
   async function initSql(){
     return await initSqlJs({ locateFile: f => `https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/${f}` });
   }
@@ -1017,7 +1122,6 @@
     selectEl.value = preferred || defaultValue || "";
   }
 
-  // Mở modal chọn cột. mode = "new" hoặc "rechoose"
   function openColumnSelectModal(meta, mode){
     columnModalMode = mode || "new";
     const srcLabel = columnModalMode === "rechoose"
@@ -1025,7 +1129,6 @@
       : `Bảng "${stagingTableName}" — ${stagingDbColumns.length} cột.`;
     el("colSelectSubtitle").textContent = srcLabel;
 
-    // Xác định danh sách cột & giá trị preset
     const cols = columnModalMode === "rechoose" ? dbColumns : stagingDbColumns;
     let presetCols = cols;
     let presetStat1 = "";
@@ -1045,8 +1148,6 @@
       if(meta.stat2 && cols.includes(meta.stat2)) presetStat2 = meta.stat2;
     }
 
-    // Fill các select thống kê từ đúng nguồn cột
-    // (dùng fillStatColSelect cần stagingDbColumns; nên tạm gán)
     const savedStagingCols = stagingDbColumns;
     if(columnModalMode === "rechoose") stagingDbColumns = dbColumns;
     buildColumnChecklist(el("colSelectList"), cols, presetCols);
@@ -1067,10 +1168,8 @@
   el("btnCancelColSelect").addEventListener("click", ()=>{
     closeColumnSelectModal();
     if(columnModalMode === "new"){
-      // Huỷ khi đang nạp file mới → bỏ staging
       cancelStagingLoad();
     }
-    // rechoose → chỉ đóng modal, giữ nguyên dữ liệu hiện tại
   });
   el("btnConfirmColumns").addEventListener("click", async ()=>{
     const chosen = getCheckedColumns(el("colSelectList"));
@@ -1099,21 +1198,18 @@
     if(!db) setSource("Chưa có Data", false);
   }
 
-  // Áp dụng thay đổi cột khi bấm "Chọn cột" (giữ nguyên db đang mở, không nạp lại)
   async function applyColumnChanges(chosenCols, statCol1, statCol2){
     displayCols = chosenCols.filter(c=>dbColumns.includes(c));
     if(!displayCols.length) displayCols = dbColumns.slice();
     statColumn1 = statCol1 && dbColumns.includes(statCol1) ? statCol1 : "";
     statColumn2 = statCol2 && dbColumns.includes(statCol2) ? statCol2 : "";
 
-    // Tạo index cho các cột mới (nếu chưa có)
     const idxCols = Array.from(new Set([...displayCols, statColumn1, statColumn2])).filter(c=>c && dbColumns.includes(c));
     for(const c of idxCols){
       try{ runExec(`CREATE INDEX IF NOT EXISTS "idx_${c}" ON "${tableName}"("${c}")`); }catch(e){}
       await sleep(0);
     }
 
-    // Cập nhật lại UI
     updateCustomStats();
     if(!displayCols.includes(currentSort.col)){
       currentSort = { col: displayCols.includes("STT") ? "STT" : displayCols[0], dir: 1 };
@@ -1123,7 +1219,6 @@
     currentPage = 1;
     await executeSearch(true);
 
-    // Lưu snapshot mới
     const saveMeta = {
       table: tableName,
       dbColumns: dbColumns.slice(),
@@ -1131,14 +1226,14 @@
       stat1: statColumn1,
       stat2: statColumn2,
       label: stagingLabel,
-      sort: { col: currentSort.col, dir: currentSort.dir }
+      sort: { col: currentSort.col, dir: currentSort.dir },
+      showSearchStrCol, showQrCol
     };
     if(stagingLabel.includes('— sheet "')){
       const m = stagingLabel.match(/— sheet "(.*)"$/);
       if(m) saveMeta.sheet = m[1];
     }
     await saveIndexedSnapshot(saveMeta);
-
     showToast(`Đã cập nhật: ${displayCols.length} cột hiển thị.`, false);
   }
 
@@ -1189,7 +1284,8 @@
       stat1: statColumn1,
       stat2: statColumn2,
       label: stagingLabel,
-      sort: { col: currentSort.col, dir: currentSort.dir }
+      sort: { col: currentSort.col, dir: currentSort.dir },
+      showSearchStrCol, showQrCol
     };
     if(stagingLabel.includes('— sheet "')){
       const m = stagingLabel.match(/— sheet "(.*)"$/);
@@ -1223,15 +1319,29 @@
     });
   }
 
+  // ===== Header bảng chính =====
+  function getTableColsForDisplay(){
+    // Trả về danh sách cột sẽ render: các cột thật + (tuỳ chọn) các cột ảo
+    const arr = displayCols.filter(c=>dbColumns.includes(c));
+    if(showSearchStrCol) arr.push(VIRTUAL_SEARCH_COL);
+    if(showQrCol) arr.push(VIRTUAL_QR_COL);
+    return arr;
+  }
+  function colLabel(c){
+    return VIRTUAL_COL_LABELS[c] || COLUMN_LABELS[c] || c;
+  }
+  function isVirtualCol(c){ return c===VIRTUAL_SEARCH_COL || c===VIRTUAL_QR_COL; }
+
   function buildDisplayTableHeader(){
     const thead = el("tableHead");
-    const filterRowHtml = displayCols.map(c=>{
-      const label = COLUMN_LABELS[c] || c;
-      return `<th><input type="text" class="col-filter" data-col="${escAttr(c)}" placeholder="Lọc ${escAttr(label)}…"></th>`;
+    const cols = getTableColsForDisplay();
+    const filterRowHtml = cols.map(c=>{
+      if(isVirtualCol(c)) return `<th></th>`; // không có ô lọc cho cột ảo
+      return `<th><input type="text" class="col-filter" data-col="${escAttr(c)}" placeholder="Lọc ${escAttr(colLabel(c))}…"></th>`;
     }).join("");
-    const titleRowHtml = displayCols.map(c=>{
-      const label = COLUMN_LABELS[c] || c;
-      return `<th data-col="${escAttr(c)}">${escHtml(label)}</th>`;
+    const titleRowHtml = cols.map(c=>{
+      const cls = c===VIRTUAL_SEARCH_COL ? "col-search-str" : (c===VIRTUAL_QR_COL ? "col-qr" : "");
+      return `<th class="${cls}" data-col="${escAttr(c)}">${escHtml(colLabel(c))}</th>`;
     }).join("");
     thead.innerHTML = `<tr class="col-filter-row">${filterRowHtml}</tr><tr>${titleRowHtml}</tr>`;
 
@@ -1244,6 +1354,7 @@
     thead.querySelectorAll("tr:not(.col-filter-row) th").forEach(th=>{
       th.addEventListener("click", ()=>{
         const col = th.dataset.col;
+        if(isVirtualCol(col)) return;
         if(!displayCols.includes(col)) return;
         if(currentSort.col === col){ currentSort.dir *= -1; } else { currentSort = { col, dir: 1 }; }
         thead.querySelectorAll("th .arrow").forEach(a=>a.remove());
@@ -1263,12 +1374,9 @@
     if(!meta.table || !Array.isArray(meta.columns) || !meta.columns.length){
       return false;
     }
-
     loadingText.textContent = "Đang khôi phục dữ liệu đã lưu…";
     await sleep(10);
-
     if(!SQLModule){ SQLModule = await initSql(); }
-
     if(db){ try{ db.close(); }catch(e){} db = null; }
     db = new SQLModule.Database(new Uint8Array(saved.bytes));
 
@@ -1291,6 +1399,8 @@
     }
     statColumn1 = meta.stat1 && dbColumns.includes(meta.stat1) ? meta.stat1 : "";
     statColumn2 = meta.stat2 && dbColumns.includes(meta.stat2) ? meta.stat2 : "";
+    showSearchStrCol = meta.showSearchStrCol !== false;
+    showQrCol = meta.showQrCol !== false;
     currentSort = (meta.sort && displayCols.includes(meta.sort.col))
       ? { col: meta.sort.col, dir: meta.sort.dir || 1 }
       : { col: displayCols.includes("STT") ? "STT" : displayCols[0], dir: 1 };
@@ -1317,6 +1427,10 @@
 
   // ================= Restore on load =================
   async function tryLoadDefaultFile(){
+    // Load lịch sử trước (không phụ thuộc db)
+    history = await idbLoadHistory();
+    renderHistory();
+
     try{
       loadingText.textContent = "Đang khôi phục dữ liệu đã lưu…";
       const saved = await idbLoadFile();
@@ -1403,10 +1517,12 @@
 
   // ================= Xóa lưu =================
   el("btnClearStorage").addEventListener("click", async ()=>{
-    if(!confirm("Xóa dữ liệu đã lưu trên trình duyệt?\n\nDữ liệu hiện tại vẫn dùng được trong phiên này, nhưng khi tải lại trang sẽ không còn nữa.\n\nTiếp tục?")) return;
+    if(!confirm("Xóa TOÀN BỘ dữ liệu đã lưu trên trình duyệt?\n\nBao gồm: file dữ liệu, lịch sử tìm kiếm, lịch sử không tìm thấy.\nDữ liệu hiện tại vẫn dùng được trong phiên này, nhưng khi tải lại trang sẽ không còn nữa.\n\nTiếp tục?")) return;
     try{
       await idbClearFile();
-      showToast("Đã xóa dữ liệu đã lưu trên trình duyệt.", false);
+      history = { search:[], notFound:[] };
+      renderHistory();
+      showToast("Đã xóa toàn bộ dữ liệu đã lưu trên trình duyệt.", false);
     }catch(err){
       showToast("Lỗi khi xóa: " + err.message, true);
     }
@@ -1551,7 +1667,6 @@
       el("importFileInput").value = "";
       el("importFileName").textContent = "";
 
-      // Cập nhật snapshot đã đánh chỉ mục
       try{
         await saveIndexedSnapshot({
           table: tableName,
@@ -1560,7 +1675,8 @@
           stat1: statColumn1,
           stat2: statColumn2,
           label: stagingLabel,
-          sort: { col: currentSort.col, dir: currentSort.dir }
+          sort: { col: currentSort.col, dir: currentSort.dir },
+          showSearchStrCol, showQrCol
         });
       }catch(e){ console.warn("Không lưu được sau import:", e); }
 
@@ -1610,22 +1726,88 @@
     return { clause: parts.length ? ("WHERE " + parts.join(" AND ")) : "", params };
   }
 
+  // ===== Lịch sử: thêm / xoá =====
+  function addHistorySearch(term, qrTerm, rowid, rowData){
+    // Chỉ gọi khi kết quả tìm kiếm là 1 dòng duy nhất
+    const entry = {
+      id: Date.now() + "_" + Math.random().toString(36).slice(2,8),
+      time: Date.now(),
+      term: term || "",
+      qrTerm: qrTerm || "",
+      rowid,
+      data: rowData      // { col: value } theo displayCols
+    };
+    history.search.unshift(entry);
+    if(history.search.length > HISTORY_LIMIT) history.search.length = HISTORY_LIMIT;
+    idbSaveHistory(history).catch(()=>{});
+    renderHistory();
+  }
+  function addHistoryNotFound(term, qrTerm){
+    const entry = {
+      id: Date.now() + "_" + Math.random().toString(36).slice(2,8),
+      time: Date.now(),
+      term: term || "",
+      qrTerm: qrTerm || ""
+    };
+    history.notFound.unshift(entry);
+    if(history.notFound.length > HISTORY_LIMIT) history.notFound.length = HISTORY_LIMIT;
+    idbSaveHistory(history).catch(()=>{});
+    renderHistory();
+  }
+
+  // ===== Gắn meta vào các dòng đang hiển thị =====
+  function resetRowMeta(){ rowMetaMap = new Map(); }
+
   async function executeSearch(silent){
     if(!db){ return; }
     currentWhere = buildWhere();
     const cnt = runSQL(`SELECT COUNT(*) FROM "${tableName}" ${currentWhere.clause}`, currentWhere.params);
     currentTotal = cnt.values[0][0];
     currentPage = 1;
+
+    // Lấy từ khoá hiện tại để ghi vào lịch sử + cột ảo
+    const term = el("searchInput").value.trim();
+    const qrTerm = lastSearch.qrTerm || "";
+
+    // Reset meta, chỉ gắn khi kết quả = 1 dòng
+    resetRowMeta();
+
+    if(currentTotal === 1 && term){
+      // Lấy rowid + dữ liệu dòng duy nhất đó
+      const cols = displayCols.filter(c=>dbColumns.includes(c));
+      const r = runSQL(`SELECT rowid, ${cols.map(c=>`"${c}"`).join(",")} FROM "${tableName}" ${currentWhere.clause} LIMIT 1`, currentWhere.params);
+      if(r.values.length){
+        const rowid = r.values[0][0];
+        const rowData = {};
+        cols.forEach((c,i)=>{ rowData[c] = r.values[0][i+1]; });
+        rowMetaMap.set(rowid, { searchStr: term, qrStr: qrTerm });
+        addHistorySearch(term, qrTerm, rowid, rowData);
+        lastSearch = { term, qrTerm, singleRowid: rowid };
+      }
+    } else {
+      lastSearch = { term, qrTerm, singleRowid: null };
+      // Không tìm thấy gì → ghi lịch sử không tìm thấy
+      if(currentTotal === 0){
+        addHistoryNotFound(term, qrTerm);
+      }
+    }
+
     renderPage();
     if(!silent) showToast(`Tìm thấy ${currentTotal.toLocaleString('vi-VN')} kết quả.`, false);
   }
 
-  el("btnSearch").addEventListener("click", ()=> executeSearch(false));
-  el("searchInput").addEventListener("keydown", (e)=>{ if(e.key==="Enter") executeSearch(false); });
+  el("btnSearch").addEventListener("click", ()=>{
+    lastSearch.qrTerm = "";   // tìm bằng text → không gắn QR
+    executeSearch(false);
+  });
+  el("searchInput").addEventListener("keydown", (e)=>{
+    if(e.key==="Enter"){ lastSearch.qrTerm = ""; executeSearch(false); }
+  });
   el("btnReset").addEventListener("click", ()=>{
     el("searchInput").value = "";
     colFilterInputs.forEach(inp=> inp.value = "");
     el("exactMatch").checked = false;
+    lastSearch = { term:"", qrTerm:"", singleRowid: null };
     executeSearch(false);
   });
 
@@ -1705,7 +1887,11 @@
     el("searchInput").value = extracted;
     closeQrModal();
     showToast("Đã quét mã: " + extracted, false);
-    if(db) executeSearch(false);
+    if(db){
+      lastSearch.qrTerm = extracted;
+      lastSearch.term = extracted;
+      executeSearch(false);
+    }
   }
 
   async function openQrModal(){
@@ -1757,7 +1943,7 @@
   el("qrModalClose").addEventListener("click", closeQrModal);
   el("qrModalBackdrop").addEventListener("click", closeQrModal);
 
-  // ================= Render =================
+  // ================= Render bảng chính =================
   function renderPage(){
     if(!db){ return; }
     const totalPages = Math.max(1, Math.ceil(currentTotal / PAGE_SIZE));
@@ -1775,11 +1961,20 @@
 
     tbody.innerHTML = res.values.map(row=>{
       const rowid = row[0];
-      const cells = selCols.map((c,i)=>{
+      const meta = rowMetaMap.get(rowid) || {};
+      let cells = selCols.map((c,i)=>{
         const val = row[i+1];
         const cls = isMonoCol(c) ? " class=\"mono\"" : "";
         return `<td${cls}>${escHtml(val)||"—"}</td>`;
       }).join("");
+      if(showSearchStrCol){
+        const s = meta.searchStr || "";
+        cells += `<td class="col-search-str"><span class="history-chip${s?' hl':''}" title="${escAttr(s)}">${escHtml(s)||"—"}</span></td>`;
+      }
+      if(showQrCol){
+        const q = meta.qrStr || "";
+        cells += `<td class="col-qr"><span class="history-chip" title="${escAttr(q)}">${escHtml(q)||"—"}</span></td>`;
+      }
       return `<tr data-rowid="${rowid}">${cells}</tr>`;
     }).join("");
 
@@ -1819,6 +2014,58 @@
   el("pgNext").addEventListener("click", ()=>{ currentPage++; renderPage(); });
   el("pgLast").addEventListener("click", ()=>{ currentPage=Math.ceil(currentTotal/PAGE_SIZE)||1; renderPage(); });
 
+  // ================= Lịch sử — render =================
+  function renderHistory(){
+    // --- Lịch sử tìm thấy ---
+    el("historySearchCount").textContent = history.search.length.toLocaleString('vi-VN');
+    el("historySearchEmpty").style.display = history.search.length ? "none" : "block";
+
+    // Header động theo cột hiển thị hiện tại
+    const cols = displayCols.filter(c=>dbColumns.includes(c));
+    const headCols = ["Thời gian", "Chuỗi tìm kiếm", "QR"].concat(cols.map(c=>COLUMN_LABELS[c]||c));
+    el("historySearchHead").innerHTML = `<tr>${headCols.map(h=>`<th>${escHtml(h)}</th>`).join("")}</tr>`;
+
+    el("historySearchBody").innerHTML = history.search.map(e=>{
+      const t = `<td><span class="history-time">${escHtml(fmtTime(e.time))}</span></td>`;
+      const term = `<td><span class="history-chip${e.term?' hl':''}" title="${escAttr(e.term)}">${escHtml(e.term)||"—"}</span></td>`;
+      const qr = `<td><span class="history-chip" title="${escAttr(e.qrTerm)}">${escHtml(e.qrTerm)||"—"}</span></td>`;
+      const dataCells = cols.map(c=>{
+        const v = e.data ? e.data[c] : "";
+        return `<td>${escHtml(v)||"—"}</td>`;
+      }).join("");
+      return `<tr>${t}${term}${qr}${dataCells}</tr>`;
+    }).join("");
+
+    // --- Lịch sử không tìm thấy ---
+    el("historyNotFoundCount").textContent = history.notFound.length.toLocaleString('vi-VN');
+    el("historyNotFoundEmpty").style.display = history.notFound.length ? "none" : "block";
+    el("historyNotFoundHead").innerHTML = `<tr><th>Thời gian</th><th>Chuỗi tìm kiếm</th><th>QR</th></tr>`;
+    el("historyNotFoundBody").innerHTML = history.notFound.map(e=>{
+      const t = `<td><span class="history-time">${escHtml(fmtTime(e.time))}</span></td>`;
+      const term = `<td><span class="history-chip${e.term?' hl':''}" title="${escAttr(e.term)}">${escHtml(e.term)||"—"}</span></td>`;
+      const qr = `<td><span class="history-chip" title="${escAttr(e.qrTerm)}">${escHtml(e.qrTerm)||"—"}</span></td>`;
+      return `<tr>${t}${term}${qr}</tr>`;
+    }).join("");
+  }
+
+  // Xoá lịch sử
+  el("btnClearHistorySearch").addEventListener("click", async ()=>{
+    if(!history.search.length) return;
+    if(!confirm("Xóa toàn bộ lịch sử tìm kiếm?")) return;
+    history.search = [];
+    await idbSaveHistory(history);
+    renderHistory();
+    showToast("Đã xóa lịch sử tìm kiếm.", false);
+  });
+  el("btnClearHistoryNotFound").addEventListener("click", async ()=>{
+    if(!history.notFound.length) return;
+    if(!confirm("Xóa toàn bộ lịch sử không tìm thấy?")) return;
+    history.notFound = [];
+    await idbSaveHistory(history);
+    renderHistory();
+    showToast("Đã xóa lịch sử không tìm thấy.", false);
+  });
+
   // ================= Drawer =================
   function openDrawer(rowid){
     const res = runSQL(`SELECT rowid, * FROM "${tableName}" WHERE rowid = ?`, [rowid]);
@@ -1831,9 +2078,19 @@
     el("drawerStt").textContent = "BẢN GHI #" + rowid;
     el("drawerName").textContent = (titleCol ? g(titleCol) : "") || "—";
 
+    const meta = rowMetaMap.get(rowid) || {};
+    let extraHtml = "";
+    if(meta.searchStr || meta.qrStr){
+      extraHtml += `<div class="dgroup">
+        <div class="dgroup-title">Lần tìm kiếm gần nhất</div>
+        ${meta.searchStr ? `<div class="dfield"><span class="k">Chuỗi tìm kiếm</span><span class="v mono">${escHtml(meta.searchStr)}</span></div>` : ""}
+        ${meta.qrStr ? `<div class="dfield"><span class="k">QR / Mã vạch</span><span class="v mono">${escHtml(meta.qrStr)}</span></div>` : ""}
+      </div>`;
+    }
+
     const fields = cols.map(c=>[COLUMN_LABELS[c]||c, g(c), isMonoCol(c)]);
 
-    el("drawerBody").innerHTML = `<div class="dgroup">
+    el("drawerBody").innerHTML = extraHtml + `<div class="dgroup">
       <div class="dgroup-title">Toàn bộ thông tin (bảng "${escHtml(tableName)}")</div>
       ${fields.map(f=>`<div class="dfield"><span class="k">${escHtml(f[0])}</span><span class="v${f[2]?' mono':''}">${escHtml(f[1])||"—"}</span></div>`).join("")}
     </div>`;
@@ -1878,11 +2135,18 @@
       const data = [];
       let offset = 0;
       while(offset < currentTotal){
-        const sql = `SELECT ${headerCols.map(c=>`"${c}"`).join(",")} FROM "${tableName}" ${currentWhere.clause} LIMIT ? OFFSET ?`;
+        const sql = `SELECT rowid, ${headerCols.map(c=>`"${c}"`).join(",")} FROM "${tableName}" ${currentWhere.clause} LIMIT ? OFFSET ?`;
         const res = runSQL(sql, [...currentWhere.params, SCAN_CHUNK, offset]);
         for(const row of res.values){
+          const rowid = row[0];
           const obj = {};
-          headerCols.forEach((c,i)=>{ obj[COLUMN_LABELS[c] || c] = row[i]; });
+          headerCols.forEach((c,i)=>{ obj[COLUMN_LABELS[c] || c] = row[i+1]; });
+          // Nếu đang xuất kết quả tìm kiếm 1 dòng — đính kèm chuỗi/QR
+          const meta = rowMetaMap.get(rowid);
+          if(meta){
+            if(showSearchStrCol) obj["Chuỗi tìm kiếm"] = meta.searchStr || "";
+            if(showQrCol) obj["QR"] = meta.qrStr || "";
+          }
           data.push(obj);
         }
         offset += SCAN_CHUNK;
