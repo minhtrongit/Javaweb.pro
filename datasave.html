@@ -337,11 +337,9 @@
   th.col-search-str{ color:var(--accent); }
   th.col-qr{ color:var(--accent-2); }
 
-  /* Checkbox trong lịch sử */
   .hist-check-cell{ width:34px; text-align:center; }
   .hist-check-cell input{ accent-color:var(--accent); width:15px; height:15px; cursor:pointer; }
 
-  /* Modal chọn tiêu chí trùng */
   .dup-criteria-list{ display:flex; flex-direction:column; gap:2px; max-height:320px; overflow-y:auto; border:1px solid var(--border); border-radius:9px; padding:6px; background:var(--bg); margin-bottom:10px; }
   .dup-summary{ padding:12px 14px; background:var(--bg); border:1px solid var(--border); border-radius:9px; font-size:13px; margin-top:10px; display:none; }
   .dup-summary.show{ display:block; }
@@ -403,6 +401,10 @@
     <button class="btn btn-accent" id="btnExport">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M6 15v4a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-4"/><path d="M9 10l3 3 3-3"/></svg>
       Excel
+    </button>
+    <button class="btn" id="btnExportRemaining" title="Xuất Excel các dòng KHÔNG có trong lịch sử tìm kiếm">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M6 15v4a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-4"/><path d="M9 10l3 3 3-3"/><line x1="3" y1="3" x2="7" y2="7"/></svg>
+      Excel còn lại
     </button>
     <button class="btn" id="btnClearStorage" title="Xóa dữ liệu đã lưu trên trình duyệt">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
@@ -698,6 +700,48 @@
   </div>
 </div>
 
+<!-- Modal export remaining -->
+<div class="modal" id="exportRemainingModal">
+  <div class="modal-backdrop" id="exportRemainingBackdrop"></div>
+  <div class="modal-card" style="max-width:600px;">
+    <div class="modal-head">
+      <div>
+        <h3>Xuất Excel dữ liệu còn lại</h3>
+        <p>Xuất toàn bộ các dòng trong bảng dữ liệu <b>KHÔNG</b> có trong lịch sử tìm kiếm (đã lưu).</p>
+      </div>
+      <button class="modal-close" id="exportRemainingClose">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="step">
+        <div class="step-label"><span class="step-num">1</span> Cột dùng để xác định "đã tìm thấy" (so khớp với dòng trong lịch sử)</div>
+        <select id="remainingMatchCol" style="width:100%;"><option value="">— Chọn cột —</option></select>
+        <div class="hint" style="padding:6px 0 0;">Khuyến nghị chọn cột định danh duy nhất (Mã số BHXH, CCCD…). Lịch sử tìm kiếm sẽ được quét để lấy giá trị của cột này và loại khỏi file xuất.</div>
+      </div>
+      <div class="step">
+        <div class="step-label"><span class="step-num">2</span> Chọn cột muốn xuất (không chọn = xuất tất cả cột)</div>
+        <div class="col-check-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="btnRemainingSelectAll">Chọn tất cả</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnRemainingSelectNone">Bỏ chọn tất cả</button>
+        </div>
+        <div class="col-check-list" id="remainingColList"></div>
+      </div>
+      <div class="result-summary" id="remainingPreview"></div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="btnRemainingPreview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          Xem trước
+        </button>
+        <button class="btn btn-accent" id="btnRemainingExport" style="flex:1;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M6 15v4a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-4"/><path d="M9 10l3 3 3-3"/></svg>
+          Xuất Excel dữ liệu còn lại
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Modal import -->
 <div class="modal" id="importModal">
   <div class="modal-backdrop" id="importModalBackdrop"></div>
@@ -791,7 +835,6 @@
         <button type="button" class="btn btn-ghost btn-sm" id="btnDupSelectNone">Bỏ chọn tất cả</button>
       </div>
       <div class="dup-criteria-list" id="dupCriteriaList"></div>
-
       <div class="modal-actions">
         <button class="btn btn-ghost" id="btnDupCheck">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -802,7 +845,6 @@
           Xóa trùng (giữ dòng quét sau cùng)
         </button>
       </div>
-
       <div class="dup-summary" id="dupSummary"></div>
     </div>
   </div>
@@ -919,7 +961,6 @@
     }catch(e){ console.warn("Không lưu được snapshot:", e); }
   }
 
-  // ---- Lịch sử ----
   async function idbLoadHistory(){
     try{
       const d = await idbOpen();
@@ -978,7 +1019,6 @@
   let historySearchPage = 1;
   let historyNotFoundPage = 1;
 
-  // Tập id đang được check chọn để xoá
   let selectedSearchIds = new Set();
   let selectedNotFoundIds = new Set();
 
@@ -1015,7 +1055,6 @@
     return await initSqlJs({ locateFile: f => `https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/${f}` });
   }
 
-  // ================= Checkbox helpers =================
   function buildColumnChecklist(container, columns, checkedCols){
     const checkedSet = new Set(checkedCols || []);
     container.innerHTML = columns.map(c=>{
@@ -1517,7 +1556,6 @@
     });
   }
 
-  // ================= Restore snapshot =================
   async function restoreFromSnapshot(saved){
     const meta = saved.meta || {};
     if(!meta.table || !Array.isArray(meta.columns) || !meta.columns.length) return false;
@@ -1575,7 +1613,6 @@
     return true;
   }
 
-  // ================= Restore on load =================
   async function tryLoadDefaultFile(){
     history = await idbLoadHistory();
     if(!Array.isArray(history.search)) history.search = [];
@@ -1624,7 +1661,6 @@
     }
   }
 
-  // ================= File picker =================
   el("filePicker").addEventListener("change", async (e)=>{
     const file = e.target.files[0];
     if(!file) return;
@@ -1874,7 +1910,6 @@
     return { clause: parts.length ? ("WHERE " + parts.join(" AND ")) : "", params };
   }
 
-  // ===== Tính khoá trùng cho lịch sử =====
   function buildHistoryKey(entry, criteria, isNotFound){
     if(!criteria.length) return "";
     const parts = [];
@@ -1882,8 +1917,7 @@
       let v = "";
       if(c === "term") v = entry.term || "";
       else if(c === "qrTerm") v = entry.qrTermRaw || entry.qrTerm || "";
-      else if(c === "time" && isNotFound) v = fmtTime(entry.time);
-      else if(c === "time" && !isNotFound) v = fmtTime(entry.time);
+      else if(c === "time") v = fmtTime(entry.time);
       else if(!isNotFound && entry.data && entry.data[c] !== undefined){
         v = entry.data[c];
       }
@@ -1892,10 +1926,7 @@
     return parts.join("||");
   }
 
-  // ===== Lưu lịch sử có kiểm tra trùng =====
   function askDuplicateAction(entry, kind, onChoose){
-    // kind = "search" | "notFound"
-    // Tìm tất cả entry có cùng (term + qrTermRaw) đã có
     const list = kind === "search" ? history.search : history.notFound;
     const matchQr = entry.qrTermRaw || "";
     const matchTerm = entry.term || "";
@@ -1910,8 +1941,6 @@
       return;
     }
     const total = dupIndexes.length;
-
-    // Modal đơn giản hỏi 3 lựa chọn
     const userChoice = window.prompt(
       `Dữ liệu tìm kiếm đã tồn tại trong lịch sử (${total} bản ghi trùng).\n\n` +
       `Nhập số để chọn:\n` +
@@ -1926,10 +1955,7 @@
     if(c === "1") onChoose("add", dupIndexes);
     else if(c === "2") onChoose("overwrite", dupIndexes);
     else if(c === "3") onChoose("skip");
-    else {
-      // Mặc định hỏi lại
-      askDuplicateAction(entry, kind, onChoose);
-    }
+    else askDuplicateAction(entry, kind, onChoose);
   }
 
   function addHistorySearch(term, qrTermRaw, qrTermTrimmed, rowid, rowData){
@@ -1938,18 +1964,16 @@
       time: Date.now(),
       term: term || "",
       qrTermRaw: qrTermRaw || "",
-      qrTerm: qrTermTrimmed || qrTermRaw || "",   // giữ để hiển thị cột QR cũ (có thể = raw nếu user thích)
+      qrTerm: qrTermTrimmed || qrTermRaw || "",
       rowid,
       data: rowData
     };
-
     askDuplicateAction(entry, "search", (action, dupIndexes)=>{
       if(action === "skip"){
         showToast("Đã bỏ qua — dữ liệu đã tồn tại trong lịch sử.", false);
         return;
       }
       if(action === "overwrite"){
-        // Xóa các bản ghi cũ trùng (dựa vào index)
         const toDelete = new Set(dupIndexes || []);
         history.search = history.search.filter((_, i)=> !toDelete.has(i));
         showToast(`Đã ghi đè ${toDelete.size} bản ghi trùng.`, false);
@@ -1971,7 +1995,6 @@
       qrTermRaw: qrTermRaw || "",
       qrTerm: qrTermRaw || ""
     };
-
     askDuplicateAction(entry, "notFound", (action, dupIndexes)=>{
       if(action === "skip"){
         showToast("Đã bỏ qua — dữ liệu đã tồn tại trong lịch sử không tìm thấy.", false);
@@ -2266,7 +2289,6 @@
   }
 
   function renderHistory(){
-    // ===== Lịch sử tìm kiếm =====
     const searchTotal = history.search.length;
     el("historySearchCount").textContent = searchTotal.toLocaleString('vi-VN');
     el("historySearchEmpty").style.display = searchTotal ? "none" : "block";
@@ -2301,7 +2323,6 @@
 
     renderHistoryPagination("search", historySearchPage, searchTotalPages, searchTotal, sStart, sEnd, searchPageSize);
 
-    // ===== Lịch sử không tìm thấy =====
     const nfTotal = history.notFound.length;
     el("historyNotFoundCount").textContent = nfTotal.toLocaleString('vi-VN');
     el("historyNotFoundEmpty").style.display = nfTotal ? "none" : "block";
@@ -2329,7 +2350,6 @@
 
     renderHistoryPagination("notFound", historyNotFoundPage, nfTotalPages, nfTotal, nStart, nEnd, nfPageSize);
 
-    // Gắn sự kiện checkbox từng dòng + chọn tất cả trang này
     document.querySelectorAll(".hist-check-item").forEach(cb=>{
       cb.addEventListener("change", ()=>{
         const kind = cb.dataset.kind;
@@ -2435,7 +2455,6 @@
     }
   }
 
-  // ===== Xóa lịch sử =====
   el("btnClearHistorySearch").addEventListener("click", async ()=>{
     if(!history.search.length) return;
     if(!confirm("Xóa toàn bộ lịch sử tìm kiếm?")) return;
@@ -2457,7 +2476,6 @@
     showToast("Đã xóa lịch sử không tìm thấy.", false);
   });
 
-  // ===== Xóa dòng đã chọn =====
   el("btnDeleteSelectedSearch").addEventListener("click", async ()=>{
     if(!selectedSearchIds.size) return;
     if(!confirm(`Xóa ${selectedSearchIds.size} dòng đã chọn khỏi lịch sử tìm kiếm?`)) return;
@@ -2481,7 +2499,6 @@
     showToast(`Đã xóa ${removed} dòng.`, false);
   });
 
-  // ===== Xuất Excel lịch sử =====
   function exportHistoryToExcel(kind){
     const isSearch = kind === "search";
     const list = isSearch ? history.search : history.notFound;
@@ -2534,7 +2551,6 @@
 
   function openDupModal(){
     if(!history.search.length){ showToast("Lịch sử tìm kiếm trống.", true); return; }
-    // Reset checkbox list
     const cols = displayCols.filter(c=>dbColumns.includes(c));
     const items = [
       { key: "term", label: "Chuỗi tìm kiếm" },
@@ -2566,8 +2582,7 @@
     const criteria = getCheckedColumns(el("dupCriteriaList"));
     if(!criteria.length){ showToast("Hãy chọn ít nhất 1 tiêu chí để kiểm tra trùng.", true); return; }
 
-    // Nhóm theo key
-    const groups = new Map(); // key -> [{idx, entry}]
+    const groups = new Map();
     history.search.forEach((e, idx)=>{
       const key = buildHistoryKey(e, criteria, false);
       if(!key.replace(/\|\|/g,"").trim()) return;
@@ -2587,14 +2602,11 @@
       dupModalChecked = false;
       return;
     }
-    // Đếm tổng dòng sẽ xóa (mỗi nhóm giữ 1 dòng mới nhất -> xóa length-1)
     let totalDelete = 0;
     let totalGroups = dupGroups.length;
     let htmlList = "";
-    // Sắp xếp nhóm theo số dòng giảm dần
     dupGroups.sort((a,b)=> b.list.length - a.list.length);
     dupGroups.slice(0, 50).forEach(g=>{
-      // Sắp xếp theo thời gian mới nhất
       g.list.sort((a,b)=> (b.entry.time||0) - (a.entry.time||0));
       const keep = g.list[0];
       const del = g.list.slice(1);
@@ -2624,9 +2636,7 @@
     if(!criteria.length) return;
 
     const groups = new Map();
-    const idToEntry = new Map();
     history.search.forEach((e, idx)=>{
-      idToEntry.set(e.id, { idx, entry: e });
       const key = buildHistoryKey(e, criteria, false);
       if(!key.replace(/\|\|/g,"").trim()) return;
       if(!groups.has(key)) groups.set(key, []);
@@ -2636,7 +2646,6 @@
     const toDeleteIds = new Set();
     groups.forEach((list)=>{
       if(list.length <= 1) return;
-      // Sắp xếp theo thời gian mới nhất
       list.sort((a,b)=> (b.time||0) - (a.time||0));
       const keep = list[0];
       list.slice(1).forEach(e=>{
@@ -2650,7 +2659,6 @@
     const before = history.search.length;
     history.search = history.search.filter(e=> !toDeleteIds.has(e.id));
     const removed = before - history.search.length;
-    // Bỏ các id đã xóa khỏi selected
     toDeleteIds.forEach(id=> selectedSearchIds.delete(id));
     await idbSaveHistory(history);
     closeDupModal();
@@ -2693,7 +2701,7 @@
   function closeDrawer(){ el("overlay").classList.remove("show"); el("drawer").classList.remove("show"); }
   el("overlay").addEventListener("click", closeDrawer);
   el("drawerClose").addEventListener("click", closeDrawer);
-  document.addEventListener("keydown", e=>{ if(e.key==="Escape"){ closeDrawer(); closeExcelModal(); closeImportModal(); closeDupModal(); } });
+  document.addEventListener("keydown", e=>{ if(e.key==="Escape"){ closeDrawer(); closeExcelModal(); closeImportModal(); closeDupModal(); closeRemainingModal(); } });
 
   // ================= Export bảng chính =================
   function openExportModal(){
@@ -2755,6 +2763,151 @@
       showToast(`Đã xuất ${data.length.toLocaleString('vi-VN')} bản ghi (${headerCols.length} cột) ra Excel.`, false);
     }catch(err){
       showToast("Lỗi khi xuất Excel: " + err.message, true);
+    }finally{
+      loadingScreen.style.display = "none";
+    }
+  });
+
+  // ================= Export "dữ liệu còn lại" =================
+  function openRemainingModal(){
+    if(!db || !tableName){ showToast("Chưa có dữ liệu để xuất.", true); return; }
+    if(!history.search.length){
+      showToast("Chưa có lịch sử tìm kiếm — không thể xác định dữ liệu còn lại. Hãy tìm kiếm ít nhất 1 lần.", true);
+      return;
+    }
+    const sel = el("remainingMatchCol");
+    sel.innerHTML = '<option value="">— Chọn cột —</option>' +
+      dbColumns.map(c=>`<option value="${escAttr(c)}">${escHtml(COLUMN_LABELS[c]||c)}</option>`).join("");
+    const preferred = ["MaSoBHXH","Col7","Col12","Col6"].find(c=>dbColumns.includes(c));
+    if(preferred) sel.value = preferred;
+
+    buildColumnChecklist(el("remainingColList"), dbColumns, []);
+    el("remainingPreview").classList.remove("show");
+    el("remainingPreview").innerHTML = "";
+    el("exportRemainingModal").classList.add("show");
+  }
+  function closeRemainingModal(){ el("exportRemainingModal").classList.remove("show"); }
+  el("btnExportRemaining").addEventListener("click", openRemainingModal);
+  el("exportRemainingClose").addEventListener("click", closeRemainingModal);
+  el("exportRemainingBackdrop").addEventListener("click", closeRemainingModal);
+  el("btnRemainingSelectAll").addEventListener("click", ()=> setAllChecked(el("remainingColList"), true));
+  el("btnRemainingSelectNone").addEventListener("click", ()=> setAllChecked(el("remainingColList"), false));
+
+  function collectHistoryValuesForColumn(col){
+    const set = new Set();
+    history.search.forEach(e=>{
+      if(!e.data) return;
+      const v = e.data[col];
+      if(v === undefined || v === null || String(v).trim() === "") return;
+      set.add(norm(v));
+    });
+    return set;
+  }
+
+  el("btnRemainingPreview").addEventListener("click", async ()=>{
+    const col = el("remainingMatchCol").value;
+    if(!col){ showToast("Hãy chọn cột để xác định dữ liệu đã tìm thấy.", true); return; }
+    el("remainingPreview").classList.remove("show");
+    loadingScreen.style.display = "flex";
+    loadingText.textContent = "Đang tính toán dữ liệu còn lại…";
+    await sleep(10);
+    try{
+      const excludeSet = collectHistoryValuesForColumn(col);
+      let remaining = 0;
+      let totalRows = 0;
+      let scanned = 0;
+      const total = currentTotal_ALL();
+      while(scanned < total){
+        const res = runSQL(`SELECT "${col}" FROM "${tableName}" LIMIT ? OFFSET ?`, [SCAN_CHUNK, scanned]);
+        if(!res.values.length) break;
+        for(const row of res.values){
+          totalRows++;
+          const v = row[0];
+          if(v === undefined || v === null || String(v).trim() === ""){ remaining++; continue; }
+          if(!excludeSet.has(norm(v))) remaining++;
+        }
+        scanned += res.values.length;
+        loadingText.textContent = `Đang tính toán… ${Math.min(scanned,total).toLocaleString('vi-VN')}/${total.toLocaleString('vi-VN')}`;
+        await sleep(0);
+        if(res.values.length < SCAN_CHUNK) break;
+      }
+      const foundInHistory = totalRows - remaining;
+      const box = el("remainingPreview");
+      box.classList.add("show");
+      box.innerHTML = `
+        Tổng số dòng trong bảng: <b>${totalRows.toLocaleString('vi-VN')}</b><br>
+        Cột so khớp: <b>${escHtml(COLUMN_LABELS[col]||col)}</b><br>
+        Có trong lịch sử tìm kiếm (sẽ bị loại): <b>${foundInHistory.toLocaleString('vi-VN')}</b><br>
+        <b style="color:var(--accent);">Còn lại (sẽ xuất): ${remaining.toLocaleString('vi-VN')}</b>
+      `;
+    }catch(err){
+      showToast("Lỗi khi xem trước: " + err.message, true);
+    }finally{
+      loadingScreen.style.display = "none";
+    }
+  });
+
+  el("btnRemainingExport").addEventListener("click", async ()=>{
+    const col = el("remainingMatchCol").value;
+    if(!col){ showToast("Hãy chọn cột để xác định dữ liệu đã tìm thấy.", true); return; }
+
+    const chosenExportCols = getCheckedColumns(el("remainingColList"));
+    const headerCols = chosenExportCols.length ? chosenExportCols : dbColumns;
+
+    closeRemainingModal();
+    loadingScreen.style.display = "flex";
+    loadingText.textContent = "Đang chuẩn bị xuất dữ liệu còn lại…";
+    await sleep(10);
+
+    try{
+      loadingText.textContent = "Đang quét lịch sử tìm kiếm…";
+      await sleep(0);
+      const excludeSet = collectHistoryValuesForColumn(col);
+
+      loadingText.textContent = "Đang quét dữ liệu còn lại…";
+      await sleep(0);
+      const data = [];
+      let scanned = 0;
+      const total = currentTotal_ALL();
+      const selectCols = headerCols.includes(col) ? headerCols.slice() : headerCols.concat([col]);
+      const headerIdxMap = headerCols.map(c => selectCols.indexOf(c));
+      const matchIdx = selectCols.indexOf(col);
+
+      while(scanned < total){
+        const sql = `SELECT ${selectCols.map(c=>`"${c}"`).join(",")} FROM "${tableName}" LIMIT ? OFFSET ?`;
+        const res = runSQL(sql, [SCAN_CHUNK, scanned]);
+        if(!res.values.length) break;
+        for(const row of res.values){
+          const matchVal = row[matchIdx];
+          const inHistory = (matchVal !== undefined && matchVal !== null && String(matchVal).trim() !== "")
+            ? excludeSet.has(norm(matchVal))
+            : false;
+          if(inHistory) continue;
+          const obj = {};
+          headerCols.forEach((c, i)=>{ obj[COLUMN_LABELS[c] || c] = row[headerIdxMap[i]]; });
+          data.push(obj);
+        }
+        scanned += res.values.length;
+        loadingText.textContent = `Đang quét… ${Math.min(scanned,total).toLocaleString('vi-VN')}/${total.toLocaleString('vi-VN')} — Còn lại: ${data.length.toLocaleString('vi-VN')}`;
+        await sleep(0);
+        if(res.values.length < SCAN_CHUNK) break;
+      }
+
+      if(!data.length){
+        showToast("Không có dòng nào còn lại để xuất (tất cả đều đã có trong lịch sử tìm kiếm).", true);
+        return;
+      }
+
+      loadingText.textContent = "Đang tạo file Excel…";
+      await sleep(10);
+      const ws = XLSX.utils.json_to_sheet(data);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Con lai");
+      const stamp = new Date().toISOString().slice(0,10);
+      XLSX.writeFile(wb, `DuLieu_ConLai_${stamp}.xlsx`);
+      showToast(`Đã xuất ${data.length.toLocaleString('vi-VN')} dòng còn lại (${headerCols.length} cột) ra Excel.`, false);
+    }catch(err){
+      showToast("Lỗi khi xuất Excel dữ liệu còn lại: " + err.message, true);
     }finally{
       loadingScreen.style.display = "none";
     }
