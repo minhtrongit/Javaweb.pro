@@ -222,6 +222,21 @@
   .pg-btn:disabled{ opacity:.35; cursor:not-allowed; }
   .pg-btn.active{ background:var(--accent); color:#04211D; border-color:var(--accent); font-weight:700; }
 
+  /* Page-size control */
+  .pg-size-wrap{ display:flex; align-items:center; gap:5px; font-size:12px; color:var(--text-muted); margin-right:8px; white-space:nowrap; }
+  .pg-size-select{
+    background:var(--bg); border:1px solid var(--border); color:var(--text);
+    padding:5px 6px; border-radius:6px; font-size:12px; font-family:var(--font-mono);
+    min-width:70px;
+  }
+  .pg-size-select:focus{ outline:none; border-color:var(--accent); }
+  .pg-size-input{
+    width:60px; background:var(--bg); border:1px solid var(--border); color:var(--text);
+    padding:5px 6px; border-radius:6px; font-size:12px; font-family:var(--font-mono);
+    text-align:center;
+  }
+  .pg-size-input:focus{ outline:none; border-color:var(--accent); }
+
   .overlay{ position:fixed; inset:0; background:rgba(4,8,16,0.6); backdrop-filter:blur(2px); opacity:0; pointer-events:none; transition:.2s opacity; z-index:50; }
   .overlay.show{ opacity:1; pointer-events:auto; }
 
@@ -301,7 +316,7 @@
   .history-panel .panel-head h3{ font-family:var(--font-display); font-size:14px; margin:0; font-weight:700; }
   .history-panel .panel-head .count-badge{ font-size:11.5px; color:var(--text-muted); background:var(--bg); border:1px solid var(--border); padding:2px 9px; border-radius:999px; font-family:var(--font-mono); }
   .history-panel .panel-head .spacer{ flex:1; }
-  .history-scroll{ overflow-x:auto; max-height:340px; overflow-y:auto; }
+  .history-scroll{ overflow-x:auto; max-height:520px; overflow-y:auto; }
   .history-scroll table{ min-width:520px; font-size:12.5px; }
   .history-scroll thead th{ position:sticky; top:0; z-index:1; font-size:10.5px; padding:9px 12px; }
   .history-scroll tbody td{ padding:8px 12px; vertical-align:top; }
@@ -326,6 +341,7 @@
     .match-pair-row{ flex-wrap:wrap; }
     .match-pair-row select{ flex-basis:100%; }
     .match-pair-row .pair-arrow{ display:none; }
+    .pg-size-wrap{ margin-right:0; }
   }
 
 </style>
@@ -425,7 +441,21 @@
         <div>Không tìm thấy kết quả phù hợp.</div>
       </div>
     </div>
-    <div class="pagination">
+    <div class="pagination" id="mainPagination">
+      <div class="pg-size-wrap">
+        <span>Số dòng/trang</span>
+        <select class="pg-size-select" id="pageSizeSelect">
+          <option value="10">10</option>
+          <option value="20">20</option>
+          <option value="50">50</option>
+          <option value="100">100</option>
+          <option value="200">200</option>
+          <option value="500">500</option>
+          <option value="1000">1000</option>
+          <option value="custom">Tùy chỉnh…</option>
+        </select>
+        <input type="number" class="pg-size-input" id="pageSizeInput" min="1" max="100000" step="1" style="display:none;" placeholder="Số dòng">
+      </div>
       <span class="pg-info" id="pgInfo"></span>
       <button class="pg-btn" id="pgFirst">«</button>
       <button class="pg-btn" id="pgPrev">‹</button>
@@ -454,6 +484,7 @@
       </table>
       <div class="history-empty" id="historySearchEmpty">Chưa có lịch sử. Lịch sử chỉ lưu khi tìm kiếm trả về đúng 1 kết quả.</div>
     </div>
+    <div class="pagination" id="historySearchPagination"></div>
   </div>
 
   <!-- ===== Lịch sử KHÔNG tìm thấy ===== -->
@@ -475,6 +506,7 @@
       </table>
       <div class="history-empty" id="historyNotFoundEmpty">Chưa có lịch sử không tìm thấy.</div>
     </div>
+    <div class="pagination" id="historyNotFoundPagination"></div>
   </div>
 
   <footer>Dữ liệu được đọc và xử lý trực tiếp trên trình duyệt (không tải lên máy chủ nào) · Định dạng: SQLite (.db)</footer>
@@ -731,12 +763,14 @@
   "use strict";
 
   const DEFAULT_FILENAME = "DLHGDCV93.db";
-  const PAGE_SIZE = 2000;
+  const DEFAULT_PAGE_SIZE = 10;
+  const HISTORY_PAGE_DEFAULT = 100;
+  const HISTORY_PAGE_SIZE_DEFAULT = 100;
+  const PAGE_SIZE_PRESETS = [10, 20, 50, 100, 200, 500, 1000];
   const LARGE_EXPORT_WARN = 200000;
   const SCAN_CHUNK = 20000;
   const FETCH_BATCH = 500;
 
-  const HISTORY_LIMIT = 500;
   const VIRTUAL_SEARCH_COL = "__search_str";
   const VIRTUAL_QR_COL = "__qr_str";
   const VIRTUAL_COL_LABELS = { [VIRTUAL_SEARCH_COL]:"Chuỗi tìm kiếm", [VIRTUAL_QR_COL]:"QR" };
@@ -838,11 +872,11 @@
       return await new Promise((resolve, reject)=>{
         const tx = d.transaction(IDB_STORE, "readonly");
         const req = tx.objectStore(IDB_STORE).get(IDB_HISTORY_KEY);
-        req.onsuccess = ()=>{ d.close(); resolve(req.result || { search:[], notFound:[] }); };
+        req.onsuccess = ()=>{ d.close(); resolve(req.result || { search:[], notFound:[], searchPageSize: HISTORY_PAGE_SIZE_DEFAULT, notFoundPageSize: HISTORY_PAGE_SIZE_DEFAULT }); };
         req.onerror = ()=>{ d.close(); reject(req.error); };
       });
     }catch(e){
-      return { search:[], notFound:[] };
+      return { search:[], notFound:[], searchPageSize: HISTORY_PAGE_SIZE_DEFAULT, notFoundPageSize: HISTORY_PAGE_SIZE_DEFAULT };
     }
   }
   async function idbSaveHistory(history){
@@ -869,13 +903,17 @@
   let currentWhere = { clause: "", params: [] };
   let colFilterInputs = [];
 
+  let pageSize = DEFAULT_PAGE_SIZE;
+
   let showSearchStrCol = true;
   let showQrCol = true;
 
   let rowMetaMap = new Map();
   let lastSearch = { term:"", qrTerm:"", singleRowid: null };
 
-  let history = { search:[], notFound:[] };
+  let history = { search:[], notFound:[], searchPageSize: HISTORY_PAGE_SIZE_DEFAULT, notFoundPageSize: HISTORY_PAGE_SIZE_DEFAULT };
+  let historySearchPage = 1;
+  let historyNotFoundPage = 1;
 
   let stagingDb = null;
   let stagingTables = [];
@@ -929,6 +967,65 @@
   function setAllChecked(container, checked){
     container.querySelectorAll('input[type="checkbox"]').forEach(cb=> cb.checked = checked);
   }
+
+  // ================= Page-size UI =================
+  function syncPageSizeUI(){
+    const sel = el("pageSizeSelect");
+    const inp = el("pageSizeInput");
+    if(PAGE_SIZE_PRESETS.includes(pageSize)){
+      sel.value = String(pageSize);
+      inp.style.display = "none";
+    } else {
+      sel.value = "custom";
+      inp.style.display = "";
+      inp.value = String(pageSize);
+    }
+  }
+  function applyPageSize(newSize){
+    const n = Math.max(1, Math.floor(Number(newSize) || DEFAULT_PAGE_SIZE));
+    pageSize = n;
+    currentPage = 1;
+    syncPageSizeUI();
+    renderPage();
+    // Lưu vào meta nếu có db
+    if(db){
+      saveIndexedSnapshot({
+        table: tableName,
+        dbColumns: dbColumns.slice(),
+        columns: displayCols.slice(),
+        stat1: statColumn1,
+        stat2: statColumn2,
+        label: stagingLabel,
+        sort: { col: currentSort.col, dir: currentSort.dir },
+        showSearchStrCol, showQrCol,
+        pageSize
+      }).catch(()=>{});
+    }
+  }
+  el("pageSizeSelect").addEventListener("change", (e)=>{
+    const v = e.target.value;
+    if(v === "custom"){
+      el("pageSizeInput").style.display = "";
+      el("pageSizeInput").value = String(pageSize);
+      el("pageSizeInput").focus();
+      el("pageSizeInput").select();
+    } else {
+      el("pageSizeInput").style.display = "none";
+      applyPageSize(Number(v));
+    }
+  });
+  el("pageSizeInput").addEventListener("keydown", (e)=>{
+    if(e.key === "Enter"){
+      e.preventDefault();
+      applyPageSize(el("pageSizeInput").value);
+    }
+  });
+  el("pageSizeInput").addEventListener("blur", ()=>{
+    if(el("pageSizeInput").style.display === "none") return;
+    const v = Number(el("pageSizeInput").value);
+    if(!v || v < 1) return;
+    applyPageSize(v);
+  });
 
   // ================= Load DB =================
   let pendingPickMode = "db";
@@ -1218,7 +1315,8 @@
       stat2: statColumn2,
       label: stagingLabel,
       sort: { col: currentSort.col, dir: currentSort.dir },
-      showSearchStrCol, showQrCol
+      showSearchStrCol, showQrCol,
+      pageSize
     };
     if(stagingLabel.includes('— sheet "')){
       const m = stagingLabel.match(/— sheet "(.*)"$/);
@@ -1276,7 +1374,8 @@
       stat2: statColumn2,
       label: stagingLabel,
       sort: { col: currentSort.col, dir: currentSort.dir },
-      showSearchStrCol, showQrCol
+      showSearchStrCol, showQrCol,
+      pageSize
     };
     if(stagingLabel.includes('— sheet "')){
       const m = stagingLabel.match(/— sheet "(.*)"$/);
@@ -1390,6 +1489,9 @@
     statColumn2 = meta.stat2 && dbColumns.includes(meta.stat2) ? meta.stat2 : "";
     showSearchStrCol = meta.showSearchStrCol !== false;
     showQrCol = meta.showQrCol !== false;
+    pageSize = (Number(meta.pageSize) > 0) ? Math.floor(Number(meta.pageSize)) : DEFAULT_PAGE_SIZE;
+    syncPageSizeUI();
+
     currentSort = (meta.sort && displayCols.includes(meta.sort.col))
       ? { col: meta.sort.col, dir: meta.sort.dir || 1 }
       : { col: displayCols.includes("STT") ? "STT" : displayCols[0], dir: 1 };
@@ -1417,6 +1519,10 @@
   // ================= Restore on load =================
   async function tryLoadDefaultFile(){
     history = await idbLoadHistory();
+    if(!Array.isArray(history.search)) history.search = [];
+    if(!Array.isArray(history.notFound)) history.notFound = [];
+    if(!Number(history.searchPageSize) || history.searchPageSize < 1) history.searchPageSize = HISTORY_PAGE_SIZE_DEFAULT;
+    if(!Number(history.notFoundPageSize) || history.notFoundPageSize < 1) history.notFoundPageSize = HISTORY_PAGE_SIZE_DEFAULT;
     renderHistory();
 
     try{
@@ -1508,7 +1614,9 @@
     if(!confirm("Xóa TOÀN BỘ dữ liệu đã lưu trên trình duyệt?\n\nBao gồm: file dữ liệu, lịch sử tìm kiếm, lịch sử không tìm thấy.\nDữ liệu hiện tại vẫn dùng được trong phiên này, nhưng khi tải lại trang sẽ không còn nữa.\n\nTiếp tục?")) return;
     try{
       await idbClearFile();
-      history = { search:[], notFound:[] };
+      history = { search:[], notFound:[], searchPageSize: HISTORY_PAGE_SIZE_DEFAULT, notFoundPageSize: HISTORY_PAGE_SIZE_DEFAULT };
+      historySearchPage = 1;
+      historyNotFoundPage = 1;
       renderHistory();
       showToast("Đã xóa toàn bộ dữ liệu đã lưu trên trình duyệt.", false);
     }catch(err){
@@ -1664,7 +1772,8 @@
           stat2: statColumn2,
           label: stagingLabel,
           sort: { col: currentSort.col, dir: currentSort.dir },
-          showSearchStrCol, showQrCol
+          showSearchStrCol, showQrCol,
+          pageSize
         });
       }catch(e){ console.warn("Không lưu được sau import:", e); }
 
@@ -1714,7 +1823,7 @@
     return { clause: parts.length ? ("WHERE " + parts.join(" AND ")) : "", params };
   }
 
-  // ===== Lịch sử: thêm =====
+  // ===== Lịch sử: thêm (không giới hạn) =====
   function addHistorySearch(term, qrTerm, rowid, rowData){
     const entry = {
       id: Date.now() + "_" + Math.random().toString(36).slice(2,8),
@@ -1725,7 +1834,7 @@
       data: rowData
     };
     history.search.unshift(entry);
-    if(history.search.length > HISTORY_LIMIT) history.search.length = HISTORY_LIMIT;
+    historySearchPage = 1;
     idbSaveHistory(history).catch(()=>{});
     renderHistory();
   }
@@ -1737,7 +1846,7 @@
       qrTerm: qrTerm || ""
     };
     history.notFound.unshift(entry);
-    if(history.notFound.length > HISTORY_LIMIT) history.notFound.length = HISTORY_LIMIT;
+    historyNotFoundPage = 1;
     idbSaveHistory(history).catch(()=>{});
     renderHistory();
   }
@@ -1928,15 +2037,15 @@
   // ================= Render bảng chính =================
   function renderPage(){
     if(!db){ return; }
-    const totalPages = Math.max(1, Math.ceil(currentTotal / PAGE_SIZE));
+    const totalPages = Math.max(1, Math.ceil(currentTotal / pageSize));
     if(currentPage > totalPages) currentPage = totalPages;
-    const offset = (currentPage-1) * PAGE_SIZE;
+    const offset = (currentPage-1) * pageSize;
 
     const selCols = displayCols.filter(c=>dbColumns.includes(c));
     const orderCol = selCols.includes(currentSort.col) ? currentSort.col : selCols[0];
     const sql = `SELECT rowid, ${selCols.map(c=>`"${c}"`).join(",")} FROM "${tableName}" ${currentWhere.clause}
                  ORDER BY "${orderCol}" ${currentSort.dir===1?"ASC":"DESC"} LIMIT ? OFFSET ?`;
-    const res = runSQL(sql, [...currentWhere.params, PAGE_SIZE, offset]);
+    const res = runSQL(sql, [...currentWhere.params, pageSize, offset]);
 
     const tbody = el("tableBody");
     el("emptyState").style.display = currentTotal===0 ? "block" : "none";
@@ -1994,37 +2103,148 @@
   el("pgFirst").addEventListener("click", ()=>{ currentPage=1; renderPage(); });
   el("pgPrev").addEventListener("click", ()=>{ currentPage=Math.max(1,currentPage-1); renderPage(); });
   el("pgNext").addEventListener("click", ()=>{ currentPage++; renderPage(); });
-  el("pgLast").addEventListener("click", ()=>{ currentPage=Math.ceil(currentTotal/PAGE_SIZE)||1; renderPage(); });
+  el("pgLast").addEventListener("click", ()=>{ currentPage=Math.ceil(currentTotal/pageSize)||1; renderPage(); });
 
-  // ================= Lịch sử — render =================
+  // ================= Lịch sử — render + phân trang =================
   function renderHistory(){
-    el("historySearchCount").textContent = history.search.length.toLocaleString('vi-VN');
-    el("historySearchEmpty").style.display = history.search.length ? "none" : "block";
+    // ===== Lịch sử tìm kiếm =====
+    const searchTotal = history.search.length;
+    el("historySearchCount").textContent = searchTotal.toLocaleString('vi-VN');
+    el("historySearchEmpty").style.display = searchTotal ? "none" : "block";
 
     const cols = displayCols.filter(c=>dbColumns.includes(c));
-    const headCols = ["Thời gian", "Chuỗi tìm kiếm", "QR"].concat(cols.map(c=>COLUMN_LABELS[c]||c));
+    const headCols = ["STT", "Thời gian", "Chuỗi tìm kiếm", "QR"].concat(cols.map(c=>COLUMN_LABELS[c]||c));
     el("historySearchHead").innerHTML = `<tr>${headCols.map(h=>`<th>${escHtml(h)}</th>`).join("")}</tr>`;
 
-    el("historySearchBody").innerHTML = history.search.map(e=>{
-      const t = `<td><span class="history-time">${escHtml(fmtTime(e.time))}</span></td>`;
+    const searchPageSize = Math.max(1, Number(history.searchPageSize) || HISTORY_PAGE_SIZE_DEFAULT);
+    const searchTotalPages = Math.max(1, Math.ceil(searchTotal / searchPageSize));
+    if(historySearchPage > searchTotalPages) historySearchPage = searchTotalPages;
+    if(historySearchPage < 1) historySearchPage = 1;
+    const sStart = (historySearchPage-1) * searchPageSize;
+    const sEnd = Math.min(sStart + searchPageSize, searchTotal);
+    const sSlice = history.search.slice(sStart, sEnd);
+
+    el("historySearchBody").innerHTML = sSlice.map((e, i)=>{
+      const stt = sStart + i + 1;
+      const t = `<td class="mono">${stt}</td>`;
+      const tm = `<td><span class="history-time">${escHtml(fmtTime(e.time))}</span></td>`;
       const term = `<td><span class="history-chip${e.term?' hl':''}" title="${escAttr(e.term)}">${escHtml(e.term)||"—"}</span></td>`;
       const qr = `<td><span class="history-chip" title="${escAttr(e.qrTerm)}">${escHtml(e.qrTerm)||"—"}</span></td>`;
       const dataCells = cols.map(c=>{
         const v = e.data ? e.data[c] : "";
         return `<td>${escHtml(v)||"—"}</td>`;
       }).join("");
-      return `<tr>${t}${term}${qr}${dataCells}</tr>`;
+      return `<tr>${t}${tm}${term}${qr}${dataCells}</tr>`;
     }).join("");
 
-    el("historyNotFoundCount").textContent = history.notFound.length.toLocaleString('vi-VN');
-    el("historyNotFoundEmpty").style.display = history.notFound.length ? "none" : "block";
-    el("historyNotFoundHead").innerHTML = `<tr><th>Thời gian</th><th>Chuỗi tìm kiếm</th><th>QR</th></tr>`;
-    el("historyNotFoundBody").innerHTML = history.notFound.map(e=>{
-      const t = `<td><span class="history-time">${escHtml(fmtTime(e.time))}</span></td>`;
+    renderHistoryPagination("search", historySearchPage, searchTotalPages, searchTotal, sStart, sEnd, searchPageSize);
+
+    // ===== Lịch sử không tìm thấy =====
+    const nfTotal = history.notFound.length;
+    el("historyNotFoundCount").textContent = nfTotal.toLocaleString('vi-VN');
+    el("historyNotFoundEmpty").style.display = nfTotal ? "none" : "block";
+    el("historyNotFoundHead").innerHTML = `<tr><th>STT</th><th>Thời gian</th><th>Chuỗi tìm kiếm</th><th>QR</th></tr>`;
+
+    const nfPageSize = Math.max(1, Number(history.notFoundPageSize) || HISTORY_PAGE_SIZE_DEFAULT);
+    const nfTotalPages = Math.max(1, Math.ceil(nfTotal / nfPageSize));
+    if(historyNotFoundPage > nfTotalPages) historyNotFoundPage = nfTotalPages;
+    if(historyNotFoundPage < 1) historyNotFoundPage = 1;
+    const nStart = (historyNotFoundPage-1) * nfPageSize;
+    const nEnd = Math.min(nStart + nfPageSize, nfTotal);
+    const nSlice = history.notFound.slice(nStart, nEnd);
+
+    el("historyNotFoundBody").innerHTML = nSlice.map((e, i)=>{
+      const stt = nStart + i + 1;
+      const t = `<td class="mono">${stt}</td>`;
+      const tm = `<td><span class="history-time">${escHtml(fmtTime(e.time))}</span></td>`;
       const term = `<td><span class="history-chip${e.term?' hl':''}" title="${escAttr(e.term)}">${escHtml(e.term)||"—"}</span></td>`;
       const qr = `<td><span class="history-chip" title="${escAttr(e.qrTerm)}">${escHtml(e.qrTerm)||"—"}</span></td>`;
-      return `<tr>${t}${term}${qr}</tr>`;
+      return `<tr>${t}${tm}${term}${qr}</tr>`;
     }).join("");
+
+    renderHistoryPagination("notFound", historyNotFoundPage, nfTotalPages, nfTotal, nStart, nEnd, nfPageSize);
+  }
+
+  function renderHistoryPagination(kind, page, totalPages, total, startIdx, endIdx, curPageSize){
+    const wrapId = kind === "search" ? "historySearchPagination" : "historyNotFoundPagination";
+    const wrap = el(wrapId);
+    if(!wrap) return;
+
+    if(total === 0){
+      wrap.innerHTML = "";
+      return;
+    }
+
+    const sizePresets = [10, 20, 50, 100, 200, 500, 1000];
+    const isCustom = !sizePresets.includes(curPageSize);
+    const selectOptions = sizePresets.map(s=>`<option value="${s}" ${s===curPageSize?"selected":""}>${s}</option>`).join("")
+      + `<option value="custom" ${isCustom?"selected":""}>Tùy chỉnh…</option>`;
+
+    const info = `${(startIdx+1).toLocaleString('vi-VN')}–${endIdx.toLocaleString('vi-VN')} / ${total.toLocaleString('vi-VN')}`;
+
+    let numsHtml = "";
+    const windowSize = 5;
+    let s = Math.max(1, page - Math.floor(windowSize/2));
+    let e = Math.min(totalPages, s + windowSize - 1);
+    s = Math.max(1, e - windowSize + 1);
+    for(let p=s; p<=e; p++){
+      numsHtml += `<button class="pg-btn${p===page?' active':''}" data-histpg="${kind}" data-pg="${p}">${p}</button>`;
+    }
+
+    wrap.innerHTML = `
+      <div class="pg-size-wrap">
+        <span>Số dòng/trang</span>
+        <select class="pg-size-select" data-histsize="${kind}">${selectOptions}</select>
+        <input type="number" class="pg-size-input" data-histsize-input="${kind}" min="1" max="100000" step="1" value="${curPageSize}" style="display:${isCustom?"":"none"};">
+      </div>
+      <span class="pg-info" style="margin-right:auto;">${info}</span>
+      <button class="pg-btn" data-histpg="${kind}" data-pg="1" ${page===1?"disabled":""}>«</button>
+      <button class="pg-btn" data-histpg="${kind}" data-pg="${page-1}" ${page===1?"disabled":""}>‹</button>
+      <span style="display:flex;gap:6px;">${numsHtml}</span>
+      <button class="pg-btn" data-histpg="${kind}" data-pg="${page+1}" ${page>=totalPages?"disabled":""}>›</button>
+      <button class="pg-btn" data-histpg="${kind}" data-pg="${totalPages}" ${page>=totalPages?"disabled":""}>»</button>
+    `;
+
+    // Nút số trang
+    wrap.querySelectorAll("button[data-histpg]").forEach(btn=>{
+      btn.addEventListener("click", ()=>{
+        const p = Number(btn.dataset.pg);
+        if(!p || p < 1 || p > totalPages) return;
+        if(kind === "search") historySearchPage = p;
+        else historyNotFoundPage = p;
+        renderHistory();
+      });
+    });
+
+    // Ô chọn / nhập số dòng/trang cho lịch sử
+    const selSize = wrap.querySelector(`select[data-histsize="${kind}"]`);
+    const inpSize = wrap.querySelector(`input[data-histsize-input="${kind}"]`);
+    if(selSize){
+      selSize.addEventListener("change", ()=>{
+        const v = selSize.value;
+        if(v === "custom"){
+          if(inpSize){ inpSize.style.display = ""; inpSize.focus(); inpSize.select(); }
+        } else {
+          if(inpSize) inpSize.style.display = "none";
+          const n = Math.max(1, Math.floor(Number(v) || HISTORY_PAGE_SIZE_DEFAULT));
+          if(kind === "search"){ history.searchPageSize = n; historySearchPage = 1; }
+          else { history.notFoundPageSize = n; historyNotFoundPage = 1; }
+          idbSaveHistory(history).catch(()=>{});
+          renderHistory();
+        }
+      });
+    }
+    if(inpSize){
+      const commit = ()=>{
+        const n = Math.max(1, Math.floor(Number(inpSize.value) || HISTORY_PAGE_SIZE_DEFAULT));
+        if(kind === "search"){ history.searchPageSize = n; historySearchPage = 1; }
+        else { history.notFoundPageSize = n; historyNotFoundPage = 1; }
+        idbSaveHistory(history).catch(()=>{});
+        renderHistory();
+      };
+      inpSize.addEventListener("keydown", (e)=>{ if(e.key==="Enter"){ e.preventDefault(); commit(); } });
+      inpSize.addEventListener("blur", commit);
+    }
   }
 
   // ===== Xóa lịch sử =====
@@ -2032,6 +2252,7 @@
     if(!history.search.length) return;
     if(!confirm("Xóa toàn bộ lịch sử tìm kiếm?")) return;
     history.search = [];
+    historySearchPage = 1;
     await idbSaveHistory(history);
     renderHistory();
     showToast("Đã xóa lịch sử tìm kiếm.", false);
@@ -2040,12 +2261,13 @@
     if(!history.notFound.length) return;
     if(!confirm("Xóa toàn bộ lịch sử không tìm thấy?")) return;
     history.notFound = [];
+    historyNotFoundPage = 1;
     await idbSaveHistory(history);
     renderHistory();
     showToast("Đã xóa lịch sử không tìm thấy.", false);
   });
 
-  // ===== Xuất Excel lịch sử =====
+  // ===== Xuất Excel lịch sử (toàn bộ, không phụ thuộc trang) =====
   function exportHistoryToExcel(kind){
     const isSearch = kind === "search";
     const list = isSearch ? history.search : history.notFound;
@@ -2472,6 +2694,7 @@
   });
 
   // ================= Start =================
+  syncPageSizeUI();
   tryLoadDefaultFile();
 
 })();
