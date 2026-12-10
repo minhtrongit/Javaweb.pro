@@ -222,7 +222,6 @@
   .pg-btn:disabled{ opacity:.35; cursor:not-allowed; }
   .pg-btn.active{ background:var(--accent); color:#04211D; border-color:var(--accent); font-weight:700; }
 
-  /* Page-size control */
   .pg-size-wrap{ display:flex; align-items:center; gap:5px; font-size:12px; color:var(--text-muted); margin-right:8px; white-space:nowrap; }
   .pg-size-select{
     background:var(--bg); border:1px solid var(--border); color:var(--text);
@@ -315,6 +314,7 @@
   .history-panel .panel-head{ display:flex; align-items:center; gap:10px; padding:14px 16px 10px; border-bottom:1px solid var(--border-soft); flex-wrap:wrap; }
   .history-panel .panel-head h3{ font-family:var(--font-display); font-size:14px; margin:0; font-weight:700; }
   .history-panel .panel-head .count-badge{ font-size:11.5px; color:var(--text-muted); background:var(--bg); border:1px solid var(--border); padding:2px 9px; border-radius:999px; font-family:var(--font-mono); }
+  .history-panel .panel-head .sel-badge{ font-size:11.5px; color:#04211D; background:var(--accent-2); border:1px solid var(--accent-2); padding:2px 9px; border-radius:999px; font-family:var(--font-mono); font-weight:700; }
   .history-panel .panel-head .spacer{ flex:1; }
   .history-scroll{ overflow-x:auto; max-height:520px; overflow-y:auto; }
   .history-scroll table{ min-width:520px; font-size:12.5px; }
@@ -322,17 +322,35 @@
   .history-scroll tbody td{ padding:8px 12px; vertical-align:top; }
   .history-scroll tbody tr{ cursor:default; }
   .history-scroll tbody tr:hover{ background:var(--surface-2); }
+  .history-scroll tbody tr.selected{ background:rgba(245,166,35,0.08); }
   .history-empty{ padding:20px 16px; color:var(--text-faint); font-size:12.5px; text-align:center; }
   .history-chip{ display:inline-block; font-family:var(--font-mono); font-size:11.5px; padding:2px 8px; border-radius:6px; background:var(--bg); border:1px solid var(--border); color:var(--text); max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; vertical-align:middle; }
   .history-chip.hl{ color:#04211D; background:var(--accent); border-color:var(--accent); }
   .history-time{ font-family:var(--font-mono); font-size:11px; color:var(--text-faint); white-space:nowrap; }
   .btn-danger-ghost{ color:var(--danger); border-color:rgba(240,89,107,0.3); }
   .btn-danger-ghost:hover{ background:rgba(240,89,107,0.1); border-color:var(--danger); }
+  .btn-warn-ghost{ color:var(--accent-2); border-color:rgba(245,166,35,0.3); }
+  .btn-warn-ghost:hover{ background:rgba(245,166,35,0.1); border-color:var(--accent-2); }
 
   td.col-search-str{ font-size:11.5px; color:var(--accent); max-width:180px; }
   td.col-qr{ font-size:11.5px; color:var(--accent-2); max-width:180px; }
   th.col-search-str{ color:var(--accent); }
   th.col-qr{ color:var(--accent-2); }
+
+  /* Checkbox trong lịch sử */
+  .hist-check-cell{ width:34px; text-align:center; }
+  .hist-check-cell input{ accent-color:var(--accent); width:15px; height:15px; cursor:pointer; }
+
+  /* Modal chọn tiêu chí trùng */
+  .dup-criteria-list{ display:flex; flex-direction:column; gap:2px; max-height:320px; overflow-y:auto; border:1px solid var(--border); border-radius:9px; padding:6px; background:var(--bg); margin-bottom:10px; }
+  .dup-summary{ padding:12px 14px; background:var(--bg); border:1px solid var(--border); border-radius:9px; font-size:13px; margin-top:10px; display:none; }
+  .dup-summary.show{ display:block; }
+  .dup-summary b{ color:var(--accent); }
+  .dup-summary .dup-group-list{ max-height:220px; overflow-y:auto; margin-top:8px; padding:6px; background:var(--surface); border:1px solid var(--border); border-radius:6px; font-family:var(--font-mono); font-size:11.5px; }
+  .dup-summary .dup-group-item{ padding:4px 0; border-bottom:1px solid var(--border-soft); }
+  .dup-summary .dup-group-item:last-child{ border-bottom:none; }
+  .dup-summary .dup-group-key{ color:var(--accent-2); font-weight:600; }
+  .dup-summary .dup-group-ids{ color:var(--text-muted); margin-left:6px; }
 
   @media (max-width:720px){
     .stat-row{ grid-template-columns:repeat(2,1fr); }
@@ -470,10 +488,19 @@
     <div class="panel-head">
       <h3>Lịch sử tìm kiếm</h3>
       <span class="count-badge" id="historySearchCount">0</span>
+      <span class="sel-badge" id="historySearchSelBadge" style="display:none;">Đã chọn: 0</span>
       <span class="spacer"></span>
+      <button class="btn btn-ghost btn-sm btn-warn-ghost" id="btnFindDup" title="Tìm & xóa dòng trùng theo tiêu chí">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M21 3l-7 7"/><path d="M8 21H3v-5"/><path d="M3 21l7-7"/><circle cx="12" cy="12" r="3"/></svg>
+        Xóa trùng
+      </button>
       <button class="btn btn-ghost btn-sm" id="btnExportHistorySearch" title="Xuất lịch sử tìm kiếm ra Excel">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M6 15v4a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-4"/><path d="M9 10l3 3 3-3"/></svg>
         Xuất Excel
+      </button>
+      <button class="btn btn-ghost btn-sm btn-danger-ghost" id="btnDeleteSelectedSearch" style="display:none;" title="Xóa các dòng đã chọn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        Xóa đã chọn
       </button>
       <button class="btn btn-ghost btn-sm btn-danger-ghost" id="btnClearHistorySearch">Xóa lịch sử</button>
     </div>
@@ -492,10 +519,15 @@
     <div class="panel-head">
       <h3>Lịch sử không tìm thấy</h3>
       <span class="count-badge" id="historyNotFoundCount">0</span>
+      <span class="sel-badge" id="historyNotFoundSelBadge" style="display:none;">Đã chọn: 0</span>
       <span class="spacer"></span>
       <button class="btn btn-ghost btn-sm" id="btnExportHistoryNotFound" title="Xuất lịch sử không tìm thấy ra Excel">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M6 15v4a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-4"/><path d="M9 10l3 3 3-3"/></svg>
         Xuất Excel
+      </button>
+      <button class="btn btn-ghost btn-sm btn-danger-ghost" id="btnDeleteSelectedNotFound" style="display:none;" title="Xóa các dòng đã chọn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        Xóa đã chọn
       </button>
       <button class="btn btn-ghost btn-sm btn-danger-ghost" id="btnClearHistoryNotFound">Xóa lịch sử</button>
     </div>
@@ -524,21 +556,20 @@
   <div class="drawer-body" id="drawerBody"></div>
 </div>
 
-<!-- Modal Excel Match (multi-column) -->
+<!-- Modal Excel Match -->
 <div class="modal" id="excelModal">
   <div class="modal-backdrop" id="excelModalBackdrop"></div>
   <div class="modal-card">
     <div class="modal-head">
       <div>
         <h3>Tìm kiếm đối chiếu từ file Excel</h3>
-        <p>Ghép nhiều cặp cột Excel ↔ cột dữ liệu để đối chiếu (ví dụ: Họ tên + Ngày sinh). Xuất kết quả gồm 2 sheet: tìm thấy &amp; không tìm thấy.</p>
+        <p>Ghép nhiều cặp cột Excel ↔ cột dữ liệu để đối chiếu. Xuất kết quả gồm 2 sheet: tìm thấy &amp; không tìm thấy.</p>
       </div>
       <button class="modal-close" id="excelModalClose">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </div>
     <div class="modal-body">
-
       <div class="step">
         <div class="step-label"><span class="step-num">1</span> Chọn file Excel</div>
         <div class="file-drop" id="excelDrop">
@@ -547,30 +578,22 @@
         </div>
         <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv">
       </div>
-
       <div class="step">
         <div class="step-label"><span class="step-num">2</span> Chọn sheet trong file Excel</div>
         <select id="excelSheetSelect" disabled><option value="">— Chọn file trước —</option></select>
       </div>
-
       <div class="step">
-        <div class="step-label">
-          <span class="step-num">3</span>
-          Ghép cặp cột cần đối chiếu (Excel ↔ Dữ liệu .db)
-        </div>
+        <div class="step-label"><span class="step-num">3</span> Ghép cặp cột cần đối chiếu (Excel ↔ Dữ liệu .db)</div>
         <div class="hint" style="padding:0 0 8px;margin:0;">
           Mỗi dòng là 1 cặp cột sẽ được ghép lại thành 1 khóa để so khớp.
           Ví dụ: ghép <b>Họ tên</b> với <b>Họ tên</b>, ghép <b>Ngày sinh</b> với <b>Ngày sinh</b> → chỉ khớp khi cả 2 cùng trùng.
         </div>
-
         <div id="excelMatchPairs" style="display:flex;flex-direction:column;gap:8px;"></div>
-
         <button type="button" class="btn btn-ghost btn-sm" id="btnAddExcelPair" style="margin-top:10px;">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           Thêm cặp cột
         </button>
       </div>
-
       <div class="step">
         <div class="step-label"><span class="step-num">4</span> Chọn cột dữ liệu (.db) muốn có trong file kết quả (không chọn = xuất tất cả cột)</div>
         <div class="col-check-actions">
@@ -579,19 +602,16 @@
         </div>
         <div class="col-check-list" id="excelExportColList"></div>
       </div>
-
       <div class="modal-actions">
         <button class="btn btn-accent" id="btnRunExcelMatch" style="flex:1;" disabled>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           Bắt đầu đối chiếu &amp; xuất Excel
         </button>
       </div>
-
       <div class="progress-wrap" id="excelProgressWrap">
         <div class="progress-bar-bg"><div class="progress-bar-fill" id="excelProgressFill"></div></div>
         <div class="progress-text" id="excelProgressText">Đang xử lý…</div>
       </div>
-
       <div class="result-summary" id="excelResultSummary"></div>
     </div>
   </div>
@@ -634,7 +654,6 @@
         <button type="button" class="btn btn-ghost btn-sm" id="btnColSelectNone">Bỏ chọn tất cả</button>
       </div>
       <div class="col-check-list" id="colSelectList"></div>
-
       <div class="step" style="margin-top:16px;">
         <div class="step-label"><span class="step-num">2</span> Chọn cột thống kê (2 ô số ở trên cùng — đếm số giá trị khác nhau)</div>
         <div class="stat-select-row">
@@ -642,7 +661,6 @@
           <select id="statCol2Select"><option value="">— Không dùng —</option></select>
         </div>
       </div>
-
       <div class="modal-actions">
         <button class="btn btn-ghost" id="btnCancelColSelect">Hủy</button>
         <button class="btn btn-accent" id="btnConfirmColumns" style="flex:1;" disabled>Xác nhận &amp; hiển thị dữ liệu</button>
@@ -753,6 +771,43 @@
   </div>
 </div>
 
+<!-- Modal xử lý trùng lịch sử -->
+<div class="modal" id="dupModal">
+  <div class="modal-backdrop" id="dupModalBackdrop"></div>
+  <div class="modal-card" style="max-width:640px;">
+    <div class="modal-head">
+      <div>
+        <h3>Xóa dòng trùng trong lịch sử tìm kiếm</h3>
+        <p>Chọn tiêu chí để xác định trùng. Hệ thống sẽ tìm các nhóm trùng và chỉ giữ lại dòng có thời gian quét sau cùng trong mỗi nhóm.</p>
+      </div>
+      <button class="modal-close" id="dupModalClose">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="step-label" style="margin-bottom:8px;"><span class="step-num">1</span> Chọn tiêu chí xác định trùng</div>
+      <div class="col-check-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="btnDupSelectAll">Chọn tất cả</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnDupSelectNone">Bỏ chọn tất cả</button>
+      </div>
+      <div class="dup-criteria-list" id="dupCriteriaList"></div>
+
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="btnDupCheck">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          Kiểm tra trùng
+        </button>
+        <button class="btn btn-accent" id="btnDupDelete" style="flex:1;" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          Xóa trùng (giữ dòng quét sau cùng)
+        </button>
+      </div>
+
+      <div class="dup-summary" id="dupSummary"></div>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js"></script>
@@ -764,7 +819,6 @@
 
   const DEFAULT_FILENAME = "DLHGDCV93.db";
   const DEFAULT_PAGE_SIZE = 10;
-  const HISTORY_PAGE_DEFAULT = 100;
   const HISTORY_PAGE_SIZE_DEFAULT = 100;
   const PAGE_SIZE_PRESETS = [10, 20, 50, 100, 200, 500, 1000];
   const LARGE_EXPORT_WARN = 200000;
@@ -872,7 +926,16 @@
       return await new Promise((resolve, reject)=>{
         const tx = d.transaction(IDB_STORE, "readonly");
         const req = tx.objectStore(IDB_STORE).get(IDB_HISTORY_KEY);
-        req.onsuccess = ()=>{ d.close(); resolve(req.result || { search:[], notFound:[], searchPageSize: HISTORY_PAGE_SIZE_DEFAULT, notFoundPageSize: HISTORY_PAGE_SIZE_DEFAULT }); };
+        req.onsuccess = ()=>{
+          d.close();
+          const h = req.result || {};
+          resolve({
+            search: Array.isArray(h.search) ? h.search : [],
+            notFound: Array.isArray(h.notFound) ? h.notFound : [],
+            searchPageSize: h.searchPageSize || HISTORY_PAGE_SIZE_DEFAULT,
+            notFoundPageSize: h.notFoundPageSize || HISTORY_PAGE_SIZE_DEFAULT
+          });
+        };
         req.onerror = ()=>{ d.close(); reject(req.error); };
       });
     }catch(e){
@@ -909,11 +972,15 @@
   let showQrCol = true;
 
   let rowMetaMap = new Map();
-  let lastSearch = { term:"", qrTerm:"", singleRowid: null };
+  let lastSearch = { term:"", qrTerm:"", qrTermRaw:"", singleRowid: null };
 
   let history = { search:[], notFound:[], searchPageSize: HISTORY_PAGE_SIZE_DEFAULT, notFoundPageSize: HISTORY_PAGE_SIZE_DEFAULT };
   let historySearchPage = 1;
   let historyNotFoundPage = 1;
+
+  // Tập id đang được check chọn để xoá
+  let selectedSearchIds = new Set();
+  let selectedNotFoundIds = new Set();
 
   let stagingDb = null;
   let stagingTables = [];
@@ -987,7 +1054,6 @@
     currentPage = 1;
     syncPageSizeUI();
     renderPage();
-    // Lưu vào meta nếu có db
     if(db){
       saveIndexedSnapshot({
         table: tableName,
@@ -1015,10 +1081,7 @@
     }
   });
   el("pageSizeInput").addEventListener("keydown", (e)=>{
-    if(e.key === "Enter"){
-      e.preventDefault();
-      applyPageSize(el("pageSizeInput").value);
-    }
+    if(e.key === "Enter"){ e.preventDefault(); applyPageSize(el("pageSizeInput").value); }
   });
   el("pageSizeInput").addEventListener("blur", ()=>{
     if(el("pageSizeInput").style.display === "none") return;
@@ -1255,9 +1318,7 @@
   el("btnColSelectNone").addEventListener("click", ()=>{ setAllChecked(el("colSelectList"), false); updateColSelectConfirmState(); });
   el("btnCancelColSelect").addEventListener("click", ()=>{
     closeColumnSelectModal();
-    if(columnModalMode === "new"){
-      cancelStagingLoad();
-    }
+    if(columnModalMode === "new") cancelStagingLoad();
   });
   el("btnConfirmColumns").addEventListener("click", async ()=>{
     const chosen = getCheckedColumns(el("colSelectList"));
@@ -1459,9 +1520,7 @@
   // ================= Restore snapshot =================
   async function restoreFromSnapshot(saved){
     const meta = saved.meta || {};
-    if(!meta.table || !Array.isArray(meta.columns) || !meta.columns.length){
-      return false;
-    }
+    if(!meta.table || !Array.isArray(meta.columns) || !meta.columns.length) return false;
     loadingText.textContent = "Đang khôi phục dữ liệu đã lưu…";
     await sleep(10);
     if(!SQLModule){ SQLModule = await initSql(); }
@@ -1575,14 +1634,7 @@
       const buf = await file.arrayBuffer();
       const ext = (file.name.split(".").pop()||"").toLowerCase();
       try{
-        await idbSaveFile({
-          name: file.name,
-          ext: ext,
-          savedAt: Date.now(),
-          bytes: buf.slice(0),
-          indexed: false,
-          meta: {}
-        });
+        await idbSaveFile({ name: file.name, ext, savedAt: Date.now(), bytes: buf.slice(0), indexed: false, meta: {} });
       }catch(saveErr){
         console.warn("Không lưu được file vào IndexedDB:", saveErr);
         showToast("Không thể lưu file để dùng lại sau (có thể do dung lượng). Dữ liệu vẫn dùng được trong phiên này.", true);
@@ -1603,13 +1655,11 @@
   });
   el("btnPickFile").addEventListener("click", ()=> el("filePicker").click());
 
-  // ================= Nút "Chọn cột" =================
   el("btnChooseCols").addEventListener("click", ()=>{
     if(!db || !tableName){ showToast("Chưa có dữ liệu để chọn cột.", true); return; }
     openColumnSelectModal(null, "rechoose");
   });
 
-  // ================= Xóa lưu =================
   el("btnClearStorage").addEventListener("click", async ()=>{
     if(!confirm("Xóa TOÀN BỘ dữ liệu đã lưu trên trình duyệt?\n\nBao gồm: file dữ liệu, lịch sử tìm kiếm, lịch sử không tìm thấy.\nDữ liệu hiện tại vẫn dùng được trong phiên này, nhưng khi tải lại trang sẽ không còn nữa.\n\nTiếp tục?")) return;
     try{
@@ -1617,6 +1667,8 @@
       history = { search:[], notFound:[], searchPageSize: HISTORY_PAGE_SIZE_DEFAULT, notFoundPageSize: HISTORY_PAGE_SIZE_DEFAULT };
       historySearchPage = 1;
       historyNotFoundPage = 1;
+      selectedSearchIds.clear();
+      selectedNotFoundIds.clear();
       renderHistory();
       showToast("Đã xóa toàn bộ dữ liệu đã lưu trên trình duyệt.", false);
     }catch(err){
@@ -1776,7 +1828,6 @@
           pageSize
         });
       }catch(e){ console.warn("Không lưu được sau import:", e); }
-
     }catch(err){
       if(importDb){ try{ importDb.close(); }catch(e){} }
       showToast("Lỗi khi import: " + err.message, true);
@@ -1823,32 +1874,121 @@
     return { clause: parts.length ? ("WHERE " + parts.join(" AND ")) : "", params };
   }
 
-  // ===== Lịch sử: thêm (không giới hạn) =====
-  function addHistorySearch(term, qrTerm, rowid, rowData){
+  // ===== Tính khoá trùng cho lịch sử =====
+  function buildHistoryKey(entry, criteria, isNotFound){
+    if(!criteria.length) return "";
+    const parts = [];
+    for(const c of criteria){
+      let v = "";
+      if(c === "term") v = entry.term || "";
+      else if(c === "qrTerm") v = entry.qrTermRaw || entry.qrTerm || "";
+      else if(c === "time" && isNotFound) v = fmtTime(entry.time);
+      else if(c === "time" && !isNotFound) v = fmtTime(entry.time);
+      else if(!isNotFound && entry.data && entry.data[c] !== undefined){
+        v = entry.data[c];
+      }
+      parts.push(norm(v));
+    }
+    return parts.join("||");
+  }
+
+  // ===== Lưu lịch sử có kiểm tra trùng =====
+  function askDuplicateAction(entry, kind, onChoose){
+    // kind = "search" | "notFound"
+    // Tìm tất cả entry có cùng (term + qrTermRaw) đã có
+    const list = kind === "search" ? history.search : history.notFound;
+    const matchQr = entry.qrTermRaw || "";
+    const matchTerm = entry.term || "";
+    const dupIndexes = [];
+    list.forEach((e, idx)=>{
+      const eQr = e.qrTermRaw || "";
+      const eTerm = e.term || "";
+      if(eTerm === matchTerm && eQr === matchQr) dupIndexes.push(idx);
+    });
+    if(!dupIndexes.length){
+      onChoose("add");
+      return;
+    }
+    const total = dupIndexes.length;
+
+    // Modal đơn giản hỏi 3 lựa chọn
+    const userChoice = window.prompt(
+      `Dữ liệu tìm kiếm đã tồn tại trong lịch sử (${total} bản ghi trùng).\n\n` +
+      `Nhập số để chọn:\n` +
+      `  1 = Lưu thêm (vẫn thêm bản ghi mới)\n` +
+      `  2 = Lưu đè (xóa các bản ghi trùng cũ, thêm bản ghi mới)\n` +
+      `  3 = Bỏ qua (không lưu bản ghi mới)\n\n` +
+      `Lựa chọn của bạn:`,
+      "1"
+    );
+    if(userChoice === null){ onChoose("skip"); return; }
+    const c = String(userChoice).trim();
+    if(c === "1") onChoose("add", dupIndexes);
+    else if(c === "2") onChoose("overwrite", dupIndexes);
+    else if(c === "3") onChoose("skip");
+    else {
+      // Mặc định hỏi lại
+      askDuplicateAction(entry, kind, onChoose);
+    }
+  }
+
+  function addHistorySearch(term, qrTermRaw, qrTermTrimmed, rowid, rowData){
     const entry = {
       id: Date.now() + "_" + Math.random().toString(36).slice(2,8),
       time: Date.now(),
       term: term || "",
-      qrTerm: qrTerm || "",
+      qrTermRaw: qrTermRaw || "",
+      qrTerm: qrTermTrimmed || qrTermRaw || "",   // giữ để hiển thị cột QR cũ (có thể = raw nếu user thích)
       rowid,
       data: rowData
     };
-    history.search.unshift(entry);
-    historySearchPage = 1;
-    idbSaveHistory(history).catch(()=>{});
-    renderHistory();
+
+    askDuplicateAction(entry, "search", (action, dupIndexes)=>{
+      if(action === "skip"){
+        showToast("Đã bỏ qua — dữ liệu đã tồn tại trong lịch sử.", false);
+        return;
+      }
+      if(action === "overwrite"){
+        // Xóa các bản ghi cũ trùng (dựa vào index)
+        const toDelete = new Set(dupIndexes || []);
+        history.search = history.search.filter((_, i)=> !toDelete.has(i));
+        showToast(`Đã ghi đè ${toDelete.size} bản ghi trùng.`, false);
+      } else {
+        showToast("Đã lưu thêm vào lịch sử.", false);
+      }
+      history.search.unshift(entry);
+      historySearchPage = 1;
+      idbSaveHistory(history).catch(()=>{});
+      renderHistory();
+    });
   }
-  function addHistoryNotFound(term, qrTerm){
+
+  function addHistoryNotFound(term, qrTermRaw){
     const entry = {
       id: Date.now() + "_" + Math.random().toString(36).slice(2,8),
       time: Date.now(),
       term: term || "",
-      qrTerm: qrTerm || ""
+      qrTermRaw: qrTermRaw || "",
+      qrTerm: qrTermRaw || ""
     };
-    history.notFound.unshift(entry);
-    historyNotFoundPage = 1;
-    idbSaveHistory(history).catch(()=>{});
-    renderHistory();
+
+    askDuplicateAction(entry, "notFound", (action, dupIndexes)=>{
+      if(action === "skip"){
+        showToast("Đã bỏ qua — dữ liệu đã tồn tại trong lịch sử không tìm thấy.", false);
+        return;
+      }
+      if(action === "overwrite"){
+        const toDelete = new Set(dupIndexes || []);
+        history.notFound = history.notFound.filter((_, i)=> !toDelete.has(i));
+        showToast(`Đã ghi đè ${toDelete.size} bản ghi trùng.`, false);
+      } else {
+        showToast("Đã lưu thêm vào lịch sử không tìm thấy.", false);
+      }
+      history.notFound.unshift(entry);
+      historyNotFoundPage = 1;
+      idbSaveHistory(history).catch(()=>{});
+      renderHistory();
+    });
   }
 
   function resetRowMeta(){ rowMetaMap = new Map(); }
@@ -1861,25 +2001,26 @@
     currentPage = 1;
 
     const term = el("searchInput").value.trim();
-    const qrTerm = lastSearch.qrTerm || "";
+    const qrTermRaw = lastSearch.qrTermRaw || "";
+    const qrTermTrimmed = lastSearch.qrTerm || "";
 
     resetRowMeta();
 
-    if(currentTotal === 1 && term){
+    if(currentTotal === 1 && (term || qrTermRaw)){
       const cols = displayCols.filter(c=>dbColumns.includes(c));
       const r = runSQL(`SELECT rowid, ${cols.map(c=>`"${c}"`).join(",")} FROM "${tableName}" ${currentWhere.clause} LIMIT 1`, currentWhere.params);
       if(r.values.length){
         const rowid = r.values[0][0];
         const rowData = {};
         cols.forEach((c,i)=>{ rowData[c] = r.values[0][i+1]; });
-        rowMetaMap.set(rowid, { searchStr: term, qrStr: qrTerm });
-        addHistorySearch(term, qrTerm, rowid, rowData);
-        lastSearch = { term, qrTerm, singleRowid: rowid };
+        rowMetaMap.set(rowid, { searchStr: term, qrStr: qrTermRaw });
+        addHistorySearch(term, qrTermRaw, qrTermTrimmed, rowid, rowData);
+        lastSearch = { term, qrTerm: qrTermTrimmed, qrTermRaw, singleRowid: rowid };
       }
     } else {
-      lastSearch = { term, qrTerm, singleRowid: null };
+      lastSearch = { term, qrTerm: qrTermTrimmed, qrTermRaw, singleRowid: null };
       if(currentTotal === 0){
-        addHistoryNotFound(term, qrTerm);
+        addHistoryNotFound(term, qrTermRaw);
       }
     }
 
@@ -1889,16 +2030,21 @@
 
   el("btnSearch").addEventListener("click", ()=>{
     lastSearch.qrTerm = "";
+    lastSearch.qrTermRaw = "";
     executeSearch(false);
   });
   el("searchInput").addEventListener("keydown", (e)=>{
-    if(e.key==="Enter"){ lastSearch.qrTerm = ""; executeSearch(false); }
+    if(e.key==="Enter"){
+      lastSearch.qrTerm = "";
+      lastSearch.qrTermRaw = "";
+      executeSearch(false);
+    }
   });
   el("btnReset").addEventListener("click", ()=>{
     el("searchInput").value = "";
     colFilterInputs.forEach(inp=> inp.value = "");
     el("exactMatch").checked = false;
-    lastSearch = { term:"", qrTerm:"", singleRowid: null };
+    lastSearch = { term:"", qrTerm:"", qrTermRaw:"", singleRowid: null };
     executeSearch(false);
   });
 
@@ -1974,11 +2120,13 @@
   function handleQrDecoded(text){
     if(!qrScanActive) return;
     qrScanActive = false;
-    const extracted = extractQrSubstring(text);
+    const rawText = (text || "").toString();
+    const extracted = extractQrSubstring(rawText);
     el("searchInput").value = extracted;
     closeQrModal();
-    showToast("Đã quét mã: " + extracted, false);
+    showToast("Đã quét mã: " + rawText, false);
     if(db){
+      lastSearch.qrTermRaw = rawText;
       lastSearch.qrTerm = extracted;
       lastSearch.term = extracted;
       executeSearch(false);
@@ -2106,6 +2254,17 @@
   el("pgLast").addEventListener("click", ()=>{ currentPage=Math.ceil(currentTotal/pageSize)||1; renderPage(); });
 
   // ================= Lịch sử — render + phân trang =================
+  function updateSelBadges(){
+    const s = selectedSearchIds.size;
+    const n = selectedNotFoundIds.size;
+    el("historySearchSelBadge").style.display = s ? "" : "none";
+    el("historySearchSelBadge").textContent = `Đã chọn: ${s}`;
+    el("historyNotFoundSelBadge").style.display = n ? "" : "none";
+    el("historyNotFoundSelBadge").textContent = `Đã chọn: ${n}`;
+    el("btnDeleteSelectedSearch").style.display = s ? "" : "none";
+    el("btnDeleteSelectedNotFound").style.display = n ? "" : "none";
+  }
+
   function renderHistory(){
     // ===== Lịch sử tìm kiếm =====
     const searchTotal = history.search.length;
@@ -2113,8 +2272,8 @@
     el("historySearchEmpty").style.display = searchTotal ? "none" : "block";
 
     const cols = displayCols.filter(c=>dbColumns.includes(c));
-    const headCols = ["STT", "Thời gian", "Chuỗi tìm kiếm", "QR"].concat(cols.map(c=>COLUMN_LABELS[c]||c));
-    el("historySearchHead").innerHTML = `<tr>${headCols.map(h=>`<th>${escHtml(h)}</th>`).join("")}</tr>`;
+    const headCols = ["<input type='checkbox' class='hist-check-all' data-kind='search' title='Chọn tất cả trang này'>", "STT", "Thời gian", "Chuỗi tìm kiếm", "QR"].concat(cols.map(c=>COLUMN_LABELS[c]||c));
+    el("historySearchHead").innerHTML = `<tr>${headCols.map(h=>`<th>${h}</th>`).join("")}</tr>`;
 
     const searchPageSize = Math.max(1, Number(history.searchPageSize) || HISTORY_PAGE_SIZE_DEFAULT);
     const searchTotalPages = Math.max(1, Math.ceil(searchTotal / searchPageSize));
@@ -2126,15 +2285,18 @@
 
     el("historySearchBody").innerHTML = sSlice.map((e, i)=>{
       const stt = sStart + i + 1;
-      const t = `<td class="mono">${stt}</td>`;
+      const checked = selectedSearchIds.has(e.id) ? "checked" : "";
+      const t = `<td class="hist-check-cell"><input type="checkbox" class="hist-check-item" data-kind="search" data-id="${escAttr(e.id)}" ${checked}></td>`;
+      const sttTd = `<td class="mono">${stt}</td>`;
       const tm = `<td><span class="history-time">${escHtml(fmtTime(e.time))}</span></td>`;
       const term = `<td><span class="history-chip${e.term?' hl':''}" title="${escAttr(e.term)}">${escHtml(e.term)||"—"}</span></td>`;
-      const qr = `<td><span class="history-chip" title="${escAttr(e.qrTerm)}">${escHtml(e.qrTerm)||"—"}</span></td>`;
+      const qrDisplay = e.qrTermRaw || e.qrTerm || "";
+      const qr = `<td><span class="history-chip" title="${escAttr(qrDisplay)}">${escHtml(qrDisplay)||"—"}</span></td>`;
       const dataCells = cols.map(c=>{
         const v = e.data ? e.data[c] : "";
         return `<td>${escHtml(v)||"—"}</td>`;
       }).join("");
-      return `<tr>${t}${tm}${term}${qr}${dataCells}</tr>`;
+      return `<tr data-histid="${escAttr(e.id)}" data-kind="search" class="${checked?'selected':''}">${t}${sttTd}${tm}${term}${qr}${dataCells}</tr>`;
     }).join("");
 
     renderHistoryPagination("search", historySearchPage, searchTotalPages, searchTotal, sStart, sEnd, searchPageSize);
@@ -2143,7 +2305,7 @@
     const nfTotal = history.notFound.length;
     el("historyNotFoundCount").textContent = nfTotal.toLocaleString('vi-VN');
     el("historyNotFoundEmpty").style.display = nfTotal ? "none" : "block";
-    el("historyNotFoundHead").innerHTML = `<tr><th>STT</th><th>Thời gian</th><th>Chuỗi tìm kiếm</th><th>QR</th></tr>`;
+    el("historyNotFoundHead").innerHTML = `<tr><th><input type='checkbox' class='hist-check-all' data-kind='notFound' title='Chọn tất cả trang này'></th><th>STT</th><th>Thời gian</th><th>Chuỗi tìm kiếm</th><th>QR</th></tr>`;
 
     const nfPageSize = Math.max(1, Number(history.notFoundPageSize) || HISTORY_PAGE_SIZE_DEFAULT);
     const nfTotalPages = Math.max(1, Math.ceil(nfTotal / nfPageSize));
@@ -2155,27 +2317,55 @@
 
     el("historyNotFoundBody").innerHTML = nSlice.map((e, i)=>{
       const stt = nStart + i + 1;
-      const t = `<td class="mono">${stt}</td>`;
+      const checked = selectedNotFoundIds.has(e.id) ? "checked" : "";
+      const t = `<td class="hist-check-cell"><input type="checkbox" class="hist-check-item" data-kind="notFound" data-id="${escAttr(e.id)}" ${checked}></td>`;
+      const sttTd = `<td class="mono">${stt}</td>`;
       const tm = `<td><span class="history-time">${escHtml(fmtTime(e.time))}</span></td>`;
       const term = `<td><span class="history-chip${e.term?' hl':''}" title="${escAttr(e.term)}">${escHtml(e.term)||"—"}</span></td>`;
-      const qr = `<td><span class="history-chip" title="${escAttr(e.qrTerm)}">${escHtml(e.qrTerm)||"—"}</span></td>`;
-      return `<tr>${t}${tm}${term}${qr}</tr>`;
+      const qrDisplay = e.qrTermRaw || e.qrTerm || "";
+      const qr = `<td><span class="history-chip" title="${escAttr(qrDisplay)}">${escHtml(qrDisplay)||"—"}</span></td>`;
+      return `<tr data-histid="${escAttr(e.id)}" data-kind="notFound" class="${checked?'selected':''}">${t}${sttTd}${tm}${term}${qr}</tr>`;
     }).join("");
 
     renderHistoryPagination("notFound", historyNotFoundPage, nfTotalPages, nfTotal, nStart, nEnd, nfPageSize);
+
+    // Gắn sự kiện checkbox từng dòng + chọn tất cả trang này
+    document.querySelectorAll(".hist-check-item").forEach(cb=>{
+      cb.addEventListener("change", ()=>{
+        const kind = cb.dataset.kind;
+        const id = cb.dataset.id;
+        if(kind === "search"){
+          if(cb.checked) selectedSearchIds.add(id); else selectedSearchIds.delete(id);
+        } else {
+          if(cb.checked) selectedNotFoundIds.add(id); else selectedNotFoundIds.delete(id);
+        }
+        const tr = cb.closest("tr");
+        if(tr) tr.classList.toggle("selected", cb.checked);
+        updateSelBadges();
+      });
+    });
+    document.querySelectorAll(".hist-check-all").forEach(master=>{
+      master.addEventListener("change", ()=>{
+        const kind = master.dataset.kind;
+        const list = kind === "search" ? sSlice : nSlice;
+        const targetSet = kind === "search" ? selectedSearchIds : selectedNotFoundIds;
+        list.forEach(e=>{
+          if(master.checked) targetSet.add(e.id); else targetSet.delete(e.id);
+        });
+        renderHistory();
+      });
+    });
+
+    updateSelBadges();
   }
 
   function renderHistoryPagination(kind, page, totalPages, total, startIdx, endIdx, curPageSize){
     const wrapId = kind === "search" ? "historySearchPagination" : "historyNotFoundPagination";
     const wrap = el(wrapId);
     if(!wrap) return;
+    if(total === 0){ wrap.innerHTML = ""; return; }
 
-    if(total === 0){
-      wrap.innerHTML = "";
-      return;
-    }
-
-    const sizePresets = [10, 20, 50, 100, 200, 500, 1000];
+    const sizePresets = PAGE_SIZE_PRESETS;
     const isCustom = !sizePresets.includes(curPageSize);
     const selectOptions = sizePresets.map(s=>`<option value="${s}" ${s===curPageSize?"selected":""}>${s}</option>`).join("")
       + `<option value="custom" ${isCustom?"selected":""}>Tùy chỉnh…</option>`;
@@ -2205,7 +2395,6 @@
       <button class="pg-btn" data-histpg="${kind}" data-pg="${totalPages}" ${page>=totalPages?"disabled":""}>»</button>
     `;
 
-    // Nút số trang
     wrap.querySelectorAll("button[data-histpg]").forEach(btn=>{
       btn.addEventListener("click", ()=>{
         const p = Number(btn.dataset.pg);
@@ -2216,7 +2405,6 @@
       });
     });
 
-    // Ô chọn / nhập số dòng/trang cho lịch sử
     const selSize = wrap.querySelector(`select[data-histsize="${kind}"]`);
     const inpSize = wrap.querySelector(`input[data-histsize-input="${kind}"]`);
     if(selSize){
@@ -2252,6 +2440,7 @@
     if(!history.search.length) return;
     if(!confirm("Xóa toàn bộ lịch sử tìm kiếm?")) return;
     history.search = [];
+    selectedSearchIds.clear();
     historySearchPage = 1;
     await idbSaveHistory(history);
     renderHistory();
@@ -2261,24 +2450,45 @@
     if(!history.notFound.length) return;
     if(!confirm("Xóa toàn bộ lịch sử không tìm thấy?")) return;
     history.notFound = [];
+    selectedNotFoundIds.clear();
     historyNotFoundPage = 1;
     await idbSaveHistory(history);
     renderHistory();
     showToast("Đã xóa lịch sử không tìm thấy.", false);
   });
 
-  // ===== Xuất Excel lịch sử (toàn bộ, không phụ thuộc trang) =====
+  // ===== Xóa dòng đã chọn =====
+  el("btnDeleteSelectedSearch").addEventListener("click", async ()=>{
+    if(!selectedSearchIds.size) return;
+    if(!confirm(`Xóa ${selectedSearchIds.size} dòng đã chọn khỏi lịch sử tìm kiếm?`)) return;
+    const before = history.search.length;
+    history.search = history.search.filter(e=> !selectedSearchIds.has(e.id));
+    const removed = before - history.search.length;
+    selectedSearchIds.clear();
+    await idbSaveHistory(history);
+    renderHistory();
+    showToast(`Đã xóa ${removed} dòng.`, false);
+  });
+  el("btnDeleteSelectedNotFound").addEventListener("click", async ()=>{
+    if(!selectedNotFoundIds.size) return;
+    if(!confirm(`Xóa ${selectedNotFoundIds.size} dòng đã chọn khỏi lịch sử không tìm thấy?`)) return;
+    const before = history.notFound.length;
+    history.notFound = history.notFound.filter(e=> !selectedNotFoundIds.has(e.id));
+    const removed = before - history.notFound.length;
+    selectedNotFoundIds.clear();
+    await idbSaveHistory(history);
+    renderHistory();
+    showToast(`Đã xóa ${removed} dòng.`, false);
+  });
+
+  // ===== Xuất Excel lịch sử =====
   function exportHistoryToExcel(kind){
     const isSearch = kind === "search";
     const list = isSearch ? history.search : history.notFound;
-    if(!list.length){
-      showToast("Không có dữ liệu lịch sử để xuất.", true);
-      return;
-    }
+    if(!list.length){ showToast("Không có dữ liệu lịch sử để xuất.", true); return; }
 
     try{
       let data, fileName;
-
       if(isSearch){
         const cols = displayCols.filter(c=>dbColumns.includes(c));
         const colSet = new Set(cols);
@@ -2289,7 +2499,7 @@
           const obj = {
             "Thời gian": fmtTime(e.time),
             "Chuỗi tìm kiếm": e.term || "",
-            "QR": e.qrTerm || ""
+            "QR": e.qrTermRaw || e.qrTerm || ""
           };
           allCols.forEach(c=>{
             const label = COLUMN_LABELS[c] || c;
@@ -2302,7 +2512,7 @@
         data = list.map(e=>({
           "Thời gian": fmtTime(e.time),
           "Chuỗi tìm kiếm": e.term || "",
-          "QR": e.qrTerm || ""
+          "QR": e.qrTermRaw || e.qrTerm || ""
         }));
         fileName = `LichSuKhongTimThay_${new Date().toISOString().slice(0,10)}.xlsx`;
       }
@@ -2318,6 +2528,135 @@
   }
   el("btnExportHistorySearch").addEventListener("click", ()=> exportHistoryToExcel("search"));
   el("btnExportHistoryNotFound").addEventListener("click", ()=> exportHistoryToExcel("notFound"));
+
+  // ================= Modal xóa trùng =================
+  let dupModalChecked = false;
+
+  function openDupModal(){
+    if(!history.search.length){ showToast("Lịch sử tìm kiếm trống.", true); return; }
+    // Reset checkbox list
+    const cols = displayCols.filter(c=>dbColumns.includes(c));
+    const items = [
+      { key: "term", label: "Chuỗi tìm kiếm" },
+      { key: "qrTerm", label: "QR (mã gốc)" }
+    ].concat(cols.map(c=> ({ key: c, label: COLUMN_LABELS[c] || c })));
+
+    el("dupCriteriaList").innerHTML = items.map(it=>{
+      return `<label class="col-check">
+        <input type="checkbox" value="${escAttr(it.key)}">
+        <span>${escHtml(it.label)}</span>
+        <span class="col-check-key">${escHtml(it.key)}</span>
+      </label>`;
+    }).join("");
+
+    el("dupSummary").classList.remove("show");
+    el("dupSummary").innerHTML = "";
+    el("btnDupDelete").disabled = true;
+    dupModalChecked = false;
+    el("dupModal").classList.add("show");
+  }
+  function closeDupModal(){ el("dupModal").classList.remove("show"); }
+  el("btnFindDup").addEventListener("click", openDupModal);
+  el("dupModalClose").addEventListener("click", closeDupModal);
+  el("dupModalBackdrop").addEventListener("click", closeDupModal);
+  el("btnDupSelectAll").addEventListener("click", ()=> setAllChecked(el("dupCriteriaList"), true));
+  el("btnDupSelectNone").addEventListener("click", ()=> setAllChecked(el("dupCriteriaList"), false));
+
+  el("btnDupCheck").addEventListener("click", ()=>{
+    const criteria = getCheckedColumns(el("dupCriteriaList"));
+    if(!criteria.length){ showToast("Hãy chọn ít nhất 1 tiêu chí để kiểm tra trùng.", true); return; }
+
+    // Nhóm theo key
+    const groups = new Map(); // key -> [{idx, entry}]
+    history.search.forEach((e, idx)=>{
+      const key = buildHistoryKey(e, criteria, false);
+      if(!key.replace(/\|\|/g,"").trim()) return;
+      if(!groups.has(key)) groups.set(key, []);
+      groups.get(key).push({ idx, entry: e });
+    });
+    const dupGroups = [];
+    groups.forEach((list, key)=>{
+      if(list.length > 1) dupGroups.push({ key, list });
+    });
+
+    const summary = el("dupSummary");
+    if(!dupGroups.length){
+      summary.classList.add("show");
+      summary.innerHTML = `<b>Không tìm thấy dòng trùng</b> theo tiêu chí đã chọn.`;
+      el("btnDupDelete").disabled = true;
+      dupModalChecked = false;
+      return;
+    }
+    // Đếm tổng dòng sẽ xóa (mỗi nhóm giữ 1 dòng mới nhất -> xóa length-1)
+    let totalDelete = 0;
+    let totalGroups = dupGroups.length;
+    let htmlList = "";
+    // Sắp xếp nhóm theo số dòng giảm dần
+    dupGroups.sort((a,b)=> b.list.length - a.list.length);
+    dupGroups.slice(0, 50).forEach(g=>{
+      // Sắp xếp theo thời gian mới nhất
+      g.list.sort((a,b)=> (b.entry.time||0) - (a.entry.time||0));
+      const keep = g.list[0];
+      const del = g.list.slice(1);
+      totalDelete += del.length;
+      const idsPreview = g.list.map(x=> "#" + (x.idx + 1)).join(", ");
+      const keepInfo = `Giữ #${keep.idx + 1} (${fmtTime(keep.entry.time)})`;
+      const keyPreview = g.key.length > 80 ? g.key.slice(0, 80) + "…" : g.key;
+      htmlList += `<div class="dup-group-item"><span class="dup-group-key">${escHtml(keyPreview)}</span> <span class="dup-group-ids">→ ${escHtml(keepInfo)} · ${idsPreview}</span></div>`;
+    });
+    if(dupGroups.length > 50){
+      htmlList += `<div class="dup-group-item">… và ${dupGroups.length - 50} nhóm khác</div>`;
+    }
+
+    summary.classList.add("show");
+    summary.innerHTML = `
+      Tìm thấy <b>${totalGroups}</b> nhóm trùng.<br>
+      Sẽ xóa <b>${totalDelete}</b> dòng, giữ lại <b>${totalGroups}</b> dòng (dòng quét sau cùng mỗi nhóm).
+      <div class="dup-group-list">${htmlList}</div>
+    `;
+    el("btnDupDelete").disabled = false;
+    dupModalChecked = true;
+  });
+
+  el("btnDupDelete").addEventListener("click", async ()=>{
+    if(!dupModalChecked){ showToast("Hãy kiểm tra trùng trước khi xóa.", true); return; }
+    const criteria = getCheckedColumns(el("dupCriteriaList"));
+    if(!criteria.length) return;
+
+    const groups = new Map();
+    const idToEntry = new Map();
+    history.search.forEach((e, idx)=>{
+      idToEntry.set(e.id, { idx, entry: e });
+      const key = buildHistoryKey(e, criteria, false);
+      if(!key.replace(/\|\|/g,"").trim()) return;
+      if(!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(e);
+    });
+
+    const toDeleteIds = new Set();
+    groups.forEach((list)=>{
+      if(list.length <= 1) return;
+      // Sắp xếp theo thời gian mới nhất
+      list.sort((a,b)=> (b.time||0) - (a.time||0));
+      const keep = list[0];
+      list.slice(1).forEach(e=>{
+        if(e.id !== keep.id) toDeleteIds.add(e.id);
+      });
+    });
+
+    if(!toDeleteIds.size){ showToast("Không có gì để xóa.", false); return; }
+    if(!confirm(`Xóa ${toDeleteIds.size} dòng trùng, giữ lại dòng quét sau cùng của mỗi nhóm?`)) return;
+
+    const before = history.search.length;
+    history.search = history.search.filter(e=> !toDeleteIds.has(e.id));
+    const removed = before - history.search.length;
+    // Bỏ các id đã xóa khỏi selected
+    toDeleteIds.forEach(id=> selectedSearchIds.delete(id));
+    await idbSaveHistory(history);
+    closeDupModal();
+    renderHistory();
+    showToast(`Đã xóa ${removed} dòng trùng.`, false);
+  });
 
   // ================= Drawer =================
   function openDrawer(rowid){
@@ -2337,7 +2676,7 @@
       extraHtml += `<div class="dgroup">
         <div class="dgroup-title">Lần tìm kiếm gần nhất</div>
         ${meta.searchStr ? `<div class="dfield"><span class="k">Chuỗi tìm kiếm</span><span class="v mono">${escHtml(meta.searchStr)}</span></div>` : ""}
-        ${meta.qrStr ? `<div class="dfield"><span class="k">QR / Mã vạch</span><span class="v mono">${escHtml(meta.qrStr)}</span></div>` : ""}
+        ${meta.qrStr ? `<div class="dfield"><span class="k">QR / Mã vạch (gốc)</span><span class="v mono">${escHtml(meta.qrStr)}</span></div>` : ""}
       </div>`;
     }
 
@@ -2354,7 +2693,7 @@
   function closeDrawer(){ el("overlay").classList.remove("show"); el("drawer").classList.remove("show"); }
   el("overlay").addEventListener("click", closeDrawer);
   el("drawerClose").addEventListener("click", closeDrawer);
-  document.addEventListener("keydown", e=>{ if(e.key==="Escape"){ closeDrawer(); closeExcelModal(); closeImportModal(); } });
+  document.addEventListener("keydown", e=>{ if(e.key==="Escape"){ closeDrawer(); closeExcelModal(); closeImportModal(); closeDupModal(); } });
 
   // ================= Export bảng chính =================
   function openExportModal(){
@@ -2421,7 +2760,7 @@
     }
   });
 
-  // ================= EXCEL MATCH — MULTI COLUMN =================
+  // ================= EXCEL MATCH =================
   let excelWorkbook = null;
   let excelSheetHeaders = [];
   let excelSheetRows = [];
@@ -2636,10 +2975,7 @@
 
       excelSheetRows.forEach(erow=>{
         const key = buildExcelKeyFromPairs(erow, validPairs);
-        if(!key.replace(/\|\|/g,"").trim()){
-          notFoundRows.push(erow);
-          return;
-        }
+        if(!key.replace(/\|\|/g,"").trim()){ notFoundRows.push(erow); return; }
         const hit = indexMap.get(key);
         if(hit && hit.length){
           hit.forEach(rid=>{ matchedPairs.push({ rowid: rid, excelRow: erow }); rowidSet.add(rid); });
