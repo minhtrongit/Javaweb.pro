@@ -399,6 +399,59 @@
             font-weight: 600; white-space: nowrap;
         }
 
+        /* ==== SEARCH INPUT GROUP ==== */
+        .group-header {
+            display: flex; justify-content: space-between; align-items: center;
+            gap: 0.5rem; margin-bottom: 0.6rem; flex-wrap: wrap;
+        }
+        .group-header .group-title {
+            display: flex; align-items: center; gap: 0.4rem;
+            font-size: 0.82rem; font-weight: 600; margin: 0;
+            flex-wrap: wrap;
+        }
+        .search-box {
+            position: relative; flex: 1; min-width: 140px; max-width: 280px;
+        }
+        .search-box input {
+            width: 100%; padding: 0.4rem 2rem 0.4rem 1.85rem;
+            background: #0F172A; border: 1px solid var(--border-color);
+            color: var(--text-primary); border-radius: 8px;
+            font-size: 0.78rem; transition: border-color 0.2s;
+        }
+        .search-box input:focus {
+            outline: none; border-color: var(--primary-blue);
+            box-shadow: 0 0 0 0.15rem rgba(59, 130, 246, 0.2);
+        }
+        .search-box input::placeholder { color: #64748B; }
+        .search-box .icon-search {
+            position: absolute; left: 0.6rem; top: 50%;
+            transform: translateY(-50%); color: #64748B;
+            font-size: 0.75rem; pointer-events: none;
+        }
+        .search-box .btn-clear-search {
+            position: absolute; right: 0.4rem; top: 50%;
+            transform: translateY(-50%);
+            background: transparent; border: none; color: #64748B;
+            cursor: pointer; padding: 0.15rem 0.3rem;
+            border-radius: 4px; font-size: 0.75rem; display: none;
+        }
+        .search-box .btn-clear-search:hover {
+            color: var(--danger-red); background: rgba(239, 68, 68, 0.1);
+        }
+        .search-box.has-value .btn-clear-search { display: block; }
+        .search-result-info {
+            font-size: 0.68rem; color: var(--text-muted);
+            white-space: nowrap; padding: 0 0.25rem;
+        }
+        .empty-search {
+            text-align: center; padding: 1.25rem 0.5rem;
+            color: var(--text-muted); font-size: 0.75rem;
+        }
+        .empty-search i {
+            font-size: 1.5rem; color: #334155;
+            display: block; margin-bottom: 0.4rem;
+        }
+
         .group-actions {
             display: flex; gap: 0.4rem; margin-bottom: 0.5rem;
             flex-wrap: wrap;
@@ -471,7 +524,7 @@
         }
         .export-bar .selection-info strong { color: var(--primary-blue); }
         .export-bar .export-actions {
-            display: flex; gap: 0.4rem; flex-wrap: wrap;
+            display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center;
         }
         .export-bar .btn {
             font-size: 0.75rem; padding: 0.4rem 0.7rem; border-radius: 6px;
@@ -539,24 +592,6 @@
         }
         .export-modal-actions .btn { flex: 1; }
 
-        .progress-modal-overlay {
-            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(0,0,0,0.8); backdrop-filter: blur(4px);
-            display: flex; align-items: center; justify-content: center;
-            z-index: 10002; padding: 1rem;
-        }
-        .progress-modal {
-            background: var(--bg-card); border: 1px solid var(--border-color);
-            border-radius: 16px; padding: 1.5rem;
-            max-width: 420px; width: 100%; text-align: center;
-        }
-        .progress-modal .progress {
-            height: 8px; background: #1E293B; border-radius: 4px; margin: 1rem 0;
-        }
-        .progress-modal .progress-bar {
-            background: linear-gradient(90deg, #3B82F6, #8B5CF6);
-        }
-
         @media (min-width: 768px) {
             .main-content { padding: 1.5rem; padding-bottom: 1.5rem; }
             .top-header { flex-direction: row; justify-content: space-between; align-items: center; }
@@ -589,6 +624,10 @@
             .kpi-card { padding: 0.7rem 0.6rem; gap: 0.5rem; }
             .chart-container { height: 220px; }
             .value-item { flex-wrap: wrap; }
+            .search-box { max-width: 100%; flex-basis: 100%; }
+            .group-header { gap: 0.35rem; }
+            .export-actions { width: 100%; }
+            .export-actions .btn { flex: 1; min-width: 0; font-size: 0.72rem; }
         }
     </style>
 </head>
@@ -661,7 +700,6 @@
 
             <div id="fileList" class="mb-3"></div>
 
-            <!-- KPI Cards -->
             <div class="row g-2 g-md-3 mb-3" id="kpiContainer">
                 <div class="col-6 col-md-3">
                     <div class="kpi-card">
@@ -828,28 +866,38 @@
                         </div>
                         
                         <div class="config-section">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <label class="form-label m-0">
-                                    Nhóm theo (Group by): 
+                            <div class="group-header">
+                                <label class="group-title">
+                                    <span>Nhóm theo (Group by):</span>
                                     <span class="selected-count-badge" id="groupSelectedCount">0</span>
                                 </label>
-                                <span id="savedIndicator" class="saved-indicator hidden">
-                                    <i class="fas fa-save"></i> Đã lưu
-                                </span>
+                                <div class="search-box" id="searchGroupBox">
+                                    <i class="fas fa-search icon-search"></i>
+                                    <input type="text" id="searchGroupInput" placeholder="Tìm cột nhóm..." autocomplete="off">
+                                    <button type="button" class="btn-clear-search" id="btnClearSearch" title="Xóa tìm kiếm">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
                             </div>
-                            <div class="group-actions">
-                                <button class="btn btn-outline-primary" onclick="toggleAllGroups(true)">
-                                    <i class="fas fa-check-double"></i> Chọn tất cả
-                                </button>
-                                <button class="btn btn-outline-secondary" onclick="toggleAllGroups(false)">
-                                    <i class="fas fa-xmark"></i> Bỏ chọn
-                                </button>
+                            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-1">
+                                <div class="group-actions mb-0">
+                                    <button class="btn btn-outline-primary" onclick="toggleAllGroups(true)">
+                                        <i class="fas fa-check-double"></i> Chọn tất cả
+                                    </button>
+                                    <button class="btn btn-outline-secondary" onclick="toggleAllGroups(false)">
+                                        <i class="fas fa-xmark"></i> Bỏ chọn
+                                    </button>
+                                </div>
+                                <span class="search-result-info" id="searchResultInfo"></span>
                             </div>
                             <div id="groupByCheckboxList" class="checkbox-list">
                                 <div class="text-muted text-center py-3" style="font-size:0.75rem;">
                                     Chọn nguồn dữ liệu trước
                                 </div>
                             </div>
+                            <span id="savedIndicator" class="saved-indicator hidden mt-2">
+                                <i class="fas fa-save"></i> Đã lưu
+                            </span>
                         </div>
                         
                         <div class="config-section">
@@ -902,20 +950,33 @@
                     </div>
                 </div>
 
-                <div class="export-bar">
-                    <div class="selection-info">
-                        Đã chọn <strong id="selectedRowsCount">0</strong> nhóm / <span id="totalRowsCount">0</span> nhóm
+                <!-- EXPORT BAR CÓ SEARCH NHÓM KẾT QUẢ -->
+                <div class="export-bar" style="flex-direction: column; align-items: stretch; gap: 0.6rem;">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div class="selection-info">
+                            Đã chọn <strong id="selectedRowsCount">0</strong> nhóm / <span id="totalRowsCount">0</span> nhóm
+                        </div>
+                        <div class="search-box" id="searchResultBox" style="max-width: 260px; width: 100%;">
+                            <i class="fas fa-search icon-search"></i>
+                            <input type="text" id="searchResultInput" placeholder="Tìm nhóm để tải..." autocomplete="off">
+                            <button type="button" class="btn-clear-search" id="btnClearResultSearch" title="Xóa tìm kiếm">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
                     </div>
-                    <div class="export-actions">
-                        <button class="btn btn-outline-primary" onclick="toggleAllResultRows(true)">
-                            <i class="fas fa-check-double"></i> Chọn tất cả
-                        </button>
-                        <button class="btn btn-outline-secondary" onclick="toggleAllResultRows(false)">
-                            <i class="fas fa-xmark"></i> Bỏ chọn
-                        </button>
-                        <button class="btn btn-custom" id="exportSelectedBtn">
-                            <i class="fas fa-download me-1"></i> Tải nhóm đã chọn
-                        </button>
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <span class="search-result-info" id="searchResultRowsInfo"></span>
+                        <div class="export-actions">
+                            <button class="btn btn-outline-primary" onclick="toggleAllResultRows(true)">
+                                <i class="fas fa-check-double"></i> Chọn tất cả
+                            </button>
+                            <button class="btn btn-outline-secondary" onclick="toggleAllResultRows(false)">
+                                <i class="fas fa-xmark"></i> Bỏ chọn
+                            </button>
+                            <button class="btn btn-custom" id="exportSelectedBtn">
+                                <i class="fas fa-download me-1"></i> Tải nhóm đã chọn
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -973,7 +1034,11 @@
         let valueConfigs = [];
         let valueConfigIdCounter = 0;
         let selectedResultKeys = new Set();
-        const MAX_ROWS_PER_SHEET = 500000; // Tách sheet nếu vượt
+        let searchGroupQuery = '';
+        let searchResultQuery = ''; // SEARCH NHÓM KẾT QUẢ
+        let allSourceHeaders = [];
+        let filteredResultIndices = []; // Chỉ số các nhóm đang hiển thị sau filter
+        const MAX_ROWS_PER_SHEET = 500000;
 
         const COLOR_PALETTE = ['#3B82F6', '#F59E0B', '#8B5CF6', '#10B981', '#EF4444', '#EC4899', '#14B8A6', '#F97316'];
 
@@ -1120,9 +1185,55 @@
             document.getElementById('addValueBtn').addEventListener('click', () => addValueConfig());
             document.getElementById('exportSelectedBtn').addEventListener('click', exportSelectedGroups);
 
+            // SEARCH GROUP
+            const searchInput = document.getElementById('searchGroupInput');
+            const searchBox = document.getElementById('searchGroupBox');
+            const btnClear = document.getElementById('btnClearSearch');
+            
+            searchInput.addEventListener('input', (e) => {
+                searchGroupQuery = e.target.value.toLowerCase().trim();
+                if (e.target.value.trim()) {
+                    searchBox.classList.add('has-value');
+                } else {
+                    searchBox.classList.remove('has-value');
+                }
+                renderGroupCheckboxes(allSourceHeaders, true);
+            });
+            
+            btnClear.addEventListener('click', () => {
+                searchInput.value = '';
+                searchGroupQuery = '';
+                searchBox.classList.remove('has-value');
+                renderGroupCheckboxes(allSourceHeaders, true);
+                searchInput.focus();
+            });
+
+            // SEARCH RESULT (TÌM NHÓM TRONG KẾT QUẢ)
+            const searchResultInput = document.getElementById('searchResultInput');
+            const searchResultBox = document.getElementById('searchResultBox');
+            const btnClearResult = document.getElementById('btnClearResultSearch');
+            
+            searchResultInput.addEventListener('input', (e) => {
+                searchResultQuery = e.target.value.toLowerCase().trim();
+                if (e.target.value.trim()) {
+                    searchResultBox.classList.add('has-value');
+                } else {
+                    searchResultBox.classList.remove('has-value');
+                }
+                renderResultTableWithFilter();
+            });
+            
+            btnClearResult.addEventListener('click', () => {
+                searchResultInput.value = '';
+                searchResultQuery = '';
+                searchResultBox.classList.remove('has-value');
+                renderResultTableWithFilter();
+                searchResultInput.focus();
+            });
+
             document.getElementById('mobileExportBtn').addEventListener('click', function() {
                 if (currentResult.length === 0) return showToast('Chưa có dữ liệu thống kê để xuất.', 'warning');
-                showExportOptionsModal(false); // xuất tất cả
+                showExportOptionsModal(false);
             });
 
             try {
@@ -1250,13 +1361,17 @@
             }
         }
 
-        // ==========================================
-        // SETUP STATS CONTROLS
-        // ==========================================
         function setupStatsControls(headers, preselectedGroups = null, preselectedValues = null) {
+            allSourceHeaders = headers || [];
             selectedGroupCols.clear();
             if (preselectedGroups && preselectedGroups.length > 0) {
                 preselectedGroups.forEach(g => selectedGroupCols.add(g));
+            }
+            searchGroupQuery = '';
+            const searchInput = document.getElementById('searchGroupInput');
+            if (searchInput) {
+                searchInput.value = '';
+                document.getElementById('searchGroupBox').classList.remove('has-value');
             }
             renderGroupCheckboxes(headers);
             
@@ -1268,14 +1383,42 @@
             renderValueList(headers);
         }
 
-        function renderGroupCheckboxes(headers) {
+        function renderGroupCheckboxes(headers, keepFilter = false) {
             const listContainer = document.getElementById('groupByCheckboxList');
+            const infoEl = document.getElementById('searchResultInfo');
             listContainer.innerHTML = '';
+            
             if (!headers || headers.length === 0) {
                 listContainer.innerHTML = '<div class="text-muted text-center py-3" style="font-size:0.75rem;">Chọn nguồn dữ liệu trước</div>';
+                if (infoEl) infoEl.textContent = '';
                 return;
             }
-            headers.forEach(h => {
+            
+            const query = searchGroupQuery;
+            const filtered = query 
+                ? headers.filter(h => h.toLowerCase().includes(query))
+                : headers;
+            
+            if (infoEl) {
+                if (query) {
+                    infoEl.innerHTML = `<i class="fas fa-filter me-1"></i>${filtered.length}/${headers.length} cột`;
+                } else {
+                    infoEl.textContent = `${headers.length} cột`;
+                }
+            }
+            
+            if (filtered.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="empty-search">
+                        <i class="fas fa-search"></i>
+                        Không tìm thấy cột nào khớp với "<strong>${query}</strong>"
+                    </div>
+                `;
+                updateGroupCountBadge();
+                return;
+            }
+            
+            filtered.forEach(h => {
                 const isChecked = selectedGroupCols.has(h);
                 const item = document.createElement('label');
                 item.className = 'checkbox-item' + (isChecked ? ' checked' : '');
@@ -1311,6 +1454,7 @@
                 }
                 listContainer.appendChild(item);
             });
+            
             updateGroupCountBadge();
         }
 
@@ -1320,11 +1464,24 @@
         }
 
         function toggleAllGroups(checked) {
+            const query = searchGroupQuery;
+            const visibleHeaders = query 
+                ? allSourceHeaders.filter(h => h.toLowerCase().includes(query))
+                : allSourceHeaders;
+            
+            if (visibleHeaders.length === 0) {
+                return showToast('Không có cột nào để chọn.', 'warning');
+            }
+            
             const checkboxes = document.querySelectorAll('#groupByCheckboxList input[type="checkbox"]');
             checkboxes.forEach(cb => {
                 cb.checked = checked;
                 cb.dispatchEvent(new Event('change'));
             });
+            
+            if (query) {
+                showToast(`Đã ${checked ? 'chọn' : 'bỏ chọn'} ${visibleHeaders.length} cột (đã lọc)`, 'info');
+            }
         }
 
         function renderValueList(headers) {
@@ -1416,9 +1573,6 @@
             onConfigChange();
         }
 
-        // ==========================================
-        // AUTO SAVE
-        // ==========================================
         let saveConfigTimeout = null;
         function onConfigChange() {
             const indicator = document.getElementById('savedIndicator');
@@ -1433,9 +1587,6 @@
             }, 500);
         }
 
-        // ==========================================
-        // UPLOAD
-        // ==========================================
         async function handleFileUpload(event) {
             const files = event.target.files;
             if (!files.length) return;
@@ -1503,9 +1654,6 @@
             });
         }
 
-        // ==========================================
-        // UI HELPERS
-        // ==========================================
         function updateFileListUI() {
             const container = document.getElementById('fileList');
             container.innerHTML = '';
@@ -1586,11 +1734,15 @@
         async function clearAllDataSilent() {
             filesData = {};
             activeSource = null;
+            allSourceHeaders = [];
             currentResult = [];
             currentGroupDetails = {};
             selectedGroupCols.clear();
             valueConfigs = [];
             selectedResultKeys.clear();
+            searchGroupQuery = '';
+            searchResultQuery = '';
+            filteredResultIndices = [];
             currentChart?.destroy();
             donutChart?.destroy();
             currentChart = null;
@@ -1614,6 +1766,12 @@
             document.getElementById('groupSelectedCount').textContent = '0';
             document.getElementById('valueList').innerHTML = '<div class="text-muted text-center py-3" style="font-size:0.75rem;">Chọn nguồn dữ liệu trước</div>';
             document.getElementById('valueCountBadge').textContent = '0';
+            document.getElementById('searchGroupInput').value = '';
+            document.getElementById('searchGroupBox').classList.remove('has-value');
+            document.getElementById('searchResultInfo').textContent = '';
+            document.getElementById('searchResultInput').value = '';
+            document.getElementById('searchResultBox').classList.remove('has-value');
+            document.getElementById('searchResultRowsInfo').textContent = '';
         }
 
         function updateTableSelects() {
@@ -1659,9 +1817,6 @@
             return { fileName, sheetName, ...filesData[fileName].sheets[sheetName] };
         }
 
-        // ==========================================
-        // MERGE
-        // ==========================================
         function onMergeTemplateChange() {
             const templateVal = document.getElementById('mergeTemplateSelect').value;
             const template = getTableByValue(templateVal);
@@ -1823,14 +1978,24 @@
 
         function resetSourceSelection() {
             activeSource = null;
+            allSourceHeaders = [];
             selectedGroupCols.clear();
             valueConfigs = [];
+            searchGroupQuery = '';
+            searchResultQuery = '';
+            filteredResultIndices = [];
             updateActiveSourceInfo();
             document.getElementById('activeSourceInfo').classList.add('hidden');
             document.getElementById('groupByCheckboxList').innerHTML = '<div class="text-muted text-center py-3" style="font-size:0.75rem;">Chọn nguồn dữ liệu trước</div>';
             document.getElementById('groupSelectedCount').textContent = '0';
             document.getElementById('valueList').innerHTML = '<div class="text-muted text-center py-3" style="font-size:0.75rem;">Chọn nguồn dữ liệu trước</div>';
             document.getElementById('valueCountBadge').textContent = '0';
+            document.getElementById('searchGroupInput').value = '';
+            document.getElementById('searchGroupBox').classList.remove('has-value');
+            document.getElementById('searchResultInfo').textContent = '';
+            document.getElementById('searchResultInput').value = '';
+            document.getElementById('searchResultBox').classList.remove('has-value');
+            document.getElementById('searchResultRowsInfo').textContent = '';
             showToast('Đã bỏ chọn nguồn.', 'info');
         }
 
@@ -1857,9 +2022,6 @@
             }
         }
 
-        // ==========================================
-        // JOIN
-        // ==========================================
         function performJoin(onProgress) {
             const primaryTable = getTableByValue(document.getElementById('primaryTableSelect').value);
             const secondaryTable = getTableByValue(document.getElementById('secondaryTableSelect').value);
@@ -1947,9 +2109,6 @@
             }
         }
 
-        // ==========================================
-        // THỐNG KÊ (MULTI VALUE)
-        // ==========================================
         async function runStatistics(silent = false) {
             if (!activeSource) {
                 if (!silent) showToast('Vui lòng chọn nguồn dữ liệu trước.', 'warning');
@@ -2016,6 +2175,12 @@
                 currentResult = results;
                 displayedRows = 0;
                 selectedResultKeys.clear();
+                // Reset tìm kiếm kết quả khi chạy thống kê mới
+                searchResultQuery = '';
+                document.getElementById('searchResultInput').value = '';
+                document.getElementById('searchResultBox').classList.remove('has-value');
+                filteredResultIndices = [];
+                
                 updateKPICards(results, aggColNames, groupByCols, aggregations);
                 renderResultTable(results, groupByCols, aggColNames);
                 await loadChartJS();
@@ -2068,18 +2233,72 @@
             document.getElementById('kpiMaxSub').textContent = `Tổng: ${formatNum(sum)}`;
         }
 
+        // ==========================================
+        // RENDER TABLE VỚI SEARCH NHÓM KẾT QUẢ
+        // ==========================================
+        
+        // Hàm tính index các nhóm thỏa mãn search
+        function computeFilteredIndices() {
+            const groupByCols = currentAggConfig.groupByCols || [];
+            if (!searchResultQuery) {
+                filteredResultIndices = currentResult.map((_, i) => i);
+                return;
+            }
+            filteredResultIndices = [];
+            currentResult.forEach((row, i) => {
+                // Search trong tất cả giá trị group, ghép lại
+                const groupStr = groupByCols.map(col => 
+                    row[col] !== undefined ? String(row[col]).toLowerCase() : ''
+                ).join(' | ');
+                if (groupStr.includes(searchResultQuery)) {
+                    filteredResultIndices.push(i);
+                }
+            });
+        }
+
+        function renderResultTableWithFilter() {
+            if (!currentResult || currentResult.length === 0) {
+                document.getElementById('resultTableHead').innerHTML = '';
+                document.getElementById('resultTableBody').innerHTML = '';
+                document.getElementById('showMoreContainer').innerHTML = '';
+                document.getElementById('searchResultRowsInfo').textContent = '';
+                return;
+            }
+            const groupByCols = currentAggConfig.groupByCols || [];
+            const aggColNames = currentAggConfig.aggregations.map(a => `${a.agg}(${a.col})`);
+            renderResultTable(currentResult, groupByCols, aggColNames);
+        }
+
         function renderResultTable(results, groupByCols, aggColNames) {
             const thead = document.getElementById('resultTableHead');
             const tbody = document.getElementById('resultTableBody');
             const showMoreContainer = document.getElementById('showMoreContainer');
+            const infoEl = document.getElementById('searchResultRowsInfo');
+            
             thead.innerHTML = '';
             tbody.innerHTML = '';
             showMoreContainer.innerHTML = '';
+            
             if (results.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="100" class="text-center text-muted py-4">Không có dữ liệu</td></tr>';
+                if (infoEl) infoEl.textContent = '';
                 updateSelectionInfo();
                 return;
             }
+            
+            // Tính indices theo filter
+            computeFilteredIndices();
+            
+            // Update info
+            if (infoEl) {
+                if (searchResultQuery) {
+                    infoEl.innerHTML = `<i class="fas fa-filter me-1"></i>${filteredResultIndices.length}/${results.length} nhóm`;
+                } else {
+                    infoEl.textContent = `${results.length} nhóm`;
+                }
+            }
+            
+            // Header
             let trHead = '<tr>';
             trHead += '<th style="width:36px;"><input type="checkbox" class="row-checkbox" id="selectAllHeader" onchange="toggleAllResultRows(this.checked)"></th>';
             groupByCols.forEach(h => trHead += `<th>${h}</th>`);
@@ -2087,19 +2306,37 @@
             trHead += '<th style="text-align:center; width:60px;">Chi tiết</th>';
             trHead += '</tr>';
             thead.innerHTML = trHead;
+            
+            // Không có kết quả
+            if (filteredResultIndices.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="${2 + groupByCols.length + aggColNames.length}" class="text-center py-4">
+                            <div class="empty-search">
+                                <i class="fas fa-search"></i>
+                                Không tìm thấy nhóm nào khớp với "<strong>${searchResultQuery}</strong>"
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                updateSelectionInfo();
+                return;
+            }
+            
             renderMoreRows(results, groupByCols, aggColNames, 0, RENDER_BATCH);
-            displayedRows = Math.min(RENDER_BATCH, results.length);
+            displayedRows = Math.min(RENDER_BATCH, filteredResultIndices.length);
             updateSelectionInfo();
-            if (results.length > RENDER_BATCH) {
+            
+            if (filteredResultIndices.length > RENDER_BATCH) {
                 const btn = document.createElement('button');
                 btn.className = 'show-more-btn';
-                btn.innerHTML = `<i class="fas fa-chevron-down me-1"></i> Xem thêm (còn ${(results.length - displayedRows).toLocaleString('vi-VN')} nhóm)`;
+                btn.innerHTML = `<i class="fas fa-chevron-down me-1"></i> Xem thêm (còn ${(filteredResultIndices.length - displayedRows).toLocaleString('vi-VN')} nhóm)`;
                 btn.onclick = () => {
-                    const nextBatch = Math.min(RENDER_BATCH, results.length - displayedRows);
+                    const nextBatch = Math.min(RENDER_BATCH, filteredResultIndices.length - displayedRows);
                     renderMoreRows(results, groupByCols, aggColNames, displayedRows, nextBatch);
                     displayedRows += nextBatch;
-                    if (displayedRows >= results.length) btn.remove();
-                    else btn.innerHTML = `<i class="fas fa-chevron-down me-1"></i> Xem thêm (còn ${(results.length - displayedRows).toLocaleString('vi-VN')} nhóm)`;
+                    if (displayedRows >= filteredResultIndices.length) btn.remove();
+                    else btn.innerHTML = `<i class="fas fa-chevron-down me-1"></i> Xem thêm (còn ${(filteredResultIndices.length - displayedRows).toLocaleString('vi-VN')} nhóm)`;
                 };
                 showMoreContainer.appendChild(btn);
             }
@@ -2108,8 +2345,12 @@
         function renderMoreRows(results, groupByCols, aggColNames, start, count) {
             const tbody = document.getElementById('resultTableBody');
             const fragment = document.createDocumentFragment();
-            for (let i = start; i < start + count && i < results.length; i++) {
-                const row = results[i];
+            // Chỉ render các indices nằm trong filteredResultIndices
+            for (let j = start; j < start + count && j < filteredResultIndices.length; j++) {
+                const idx = filteredResultIndices[j];
+                const row = results[idx];
+                if (!row) continue;
+                
                 const groupKey = groupByCols.map(col => row[col] !== undefined ? row[col] : '').join('|||');
                 const tr = document.createElement('tr');
                 tr.dataset.groupKey = groupKey;
@@ -2163,27 +2404,39 @@
             tbody.appendChild(fragment);
         }
 
+        // Toggle chọn tất cả CHỈ các nhóm đang hiển thị
         function toggleAllResultRows(checked) {
+            const groupByCols = currentAggConfig.groupByCols || [];
+            
+            // Nếu có search → chỉ áp dụng cho filtered
+            if (searchResultQuery && filteredResultIndices.length > 0) {
+                filteredResultIndices.forEach(idx => {
+                    const row = currentResult[idx];
+                    const key = groupByCols.map(col => row[col] !== undefined ? row[col] : '').join('|||');
+                    if (checked) selectedResultKeys.add(key);
+                    else selectedResultKeys.delete(key);
+                });
+                showToast(`Đã ${checked ? 'chọn' : 'bỏ chọn'} ${filteredResultIndices.length} nhóm (đã lọc)`, 'info');
+            } else {
+                // Không search → áp dụng tất cả
+                if (checked) {
+                    currentResult.forEach(r => {
+                        const key = currentConfigGroupKey(r);
+                        selectedResultKeys.add(key);
+                    });
+                } else {
+                    selectedResultKeys.clear();
+                }
+            }
+            
+            // Update UI
             document.querySelectorAll('#resultTableBody input.row-checkbox').forEach(cb => {
                 cb.checked = checked;
                 const tr = cb.closest('tr');
-                const key = tr.dataset.groupKey;
-                if (checked) {
-                    selectedResultKeys.add(key);
-                    tr.classList.add('selected-row');
-                } else {
-                    selectedResultKeys.delete(key);
-                    tr.classList.remove('selected-row');
-                }
+                if (checked) tr.classList.add('selected-row');
+                else tr.classList.remove('selected-row');
             });
-            if (checked) {
-                currentResult.forEach(r => {
-                    const key = currentConfigGroupKey(r);
-                    selectedResultKeys.add(key);
-                });
-            } else {
-                selectedResultKeys.clear();
-            }
+            
             updateSelectionInfo();
             const selectAllHeader = document.getElementById('selectAllHeader');
             if (selectAllHeader) selectAllHeader.checked = checked;
@@ -2199,9 +2452,6 @@
             document.getElementById('totalRowsCount').textContent = currentResult.length.toLocaleString('vi-VN');
         }
 
-        // ==========================================
-        // CHART
-        // ==========================================
         function loadChartJS() {
             return new Promise((resolve) => {
                 if (ChartJS) return resolve(ChartJS);
@@ -2276,9 +2526,6 @@
             });
         }
 
-        // ==========================================
-        // XUẤT CƠ BẢN
-        // ==========================================
         function exportToExcel() {
             if (currentResult.length === 0) return showToast('Chưa có dữ liệu thống kê.', 'warning');
             try {
@@ -2337,9 +2584,6 @@
             } catch (err) { showToast('Lỗi: ' + err.message, 'error'); }
         }
 
-        // ==========================================
-        // MODAL CHỌN KIỂU XUẤT NHÓM
-        // ==========================================
         let pendingExportKeys = [];
         let pendingExportIsAll = false;
 
@@ -2425,49 +2669,32 @@
             if (overlay) overlay.remove();
         }
 
-        // ==========================================
-        // XỬ LÝ XUẤT THEO 3 KIỂU
-        // ==========================================
         async function doExport(mode) {
             closeExportModal();
-            
             const keys = pendingExportKeys;
             if (keys.length === 0) return showToast('Không có nhóm nào để xuất.', 'warning');
-            
-            if (mode === 'sheets') {
-                await exportAsSheets(keys);
-            } else if (mode === 'files') {
-                await exportAsSeparateFiles(keys);
-            } else if (mode === 'single') {
-                await exportAsSingleSheet(keys);
-            }
+            if (mode === 'sheets') await exportAsSheets(keys);
+            else if (mode === 'files') await exportAsSeparateFiles(keys);
+            else if (mode === 'single') await exportAsSingleSheet(keys);
         }
 
-        // === MODE 1: Mỗi nhóm 1 sheet (tự tách sheet nếu > 500k dòng) ===
         async function exportAsSheets(keys) {
             showLoading(true, 'Đang chuẩn bị xuất...', 0);
             try {
                 const wb = XLSX.utils.book_new();
-                
                 if (keys.length > 30) {
-                    // Gộp thành 1 sheet chi tiết (vì quá nhiều nhóm)
                     showToast(`Có ${keys.length} nhóm (>30), sẽ gộp thành 1 sheet`, 'info');
                     await exportAsSingleSheet(keys);
                     return;
                 }
-                
-                // Mỗi nhóm 1 sheet
                 for (let i = 0; i < keys.length; i++) {
                     const key = keys[i];
                     const detail = currentGroupDetails[key];
                     if (!detail) continue;
-                    
                     updateLoading(`Đang tạo sheet ${i+1}/${keys.length}...`, 
                         Math.round((i+1) / keys.length * 100), 
                         `${detail.displayKey} (${detail.rows.length.toLocaleString('vi-VN')} dòng)`);
                     await new Promise(r => setTimeout(r, 10));
-                    
-                    // Kiểm tra nếu nhóm lớn hơn MAX_ROWS_PER_SHEET → tách sheet
                     if (detail.rows.length > MAX_ROWS_PER_SHEET) {
                         const numChunks = Math.ceil(detail.rows.length / MAX_ROWS_PER_SHEET);
                         for (let c = 0; c < numChunks; c++) {
@@ -2496,7 +2723,6 @@
                         XLSX.utils.book_append_sheet(wb, ws, finalName);
                     }
                 }
-                
                 updateLoading('Đang tạo file...', 100, '');
                 await new Promise(r => setTimeout(r, 100));
                 XLSX.writeFile(wb, `chi_tiet_${keys.length}_nhom_${new Date().getTime()}.xlsx`);
@@ -2509,35 +2735,27 @@
             }
         }
 
-        // === MODE 2: Mỗi nhóm 1 file (dùng File System Access API) ===
         async function exportAsSeparateFiles(keys) {
             const fileSystemSupported = 'showDirectoryPicker' in window;
-            
             if (fileSystemSupported) {
-                // Hiện gợi ý chọn thư mục
                 try {
                     showLoading(false);
                     showToast('Vui lòng chọn thư mục lưu file', 'info');
                     await new Promise(r => setTimeout(r, 500));
-                    
                     const dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
-                    
                     showLoading(true, 'Đang xuất file...', 0);
                     let successCount = 0;
                     let errorCount = 0;
-                    
                     for (let i = 0; i < keys.length; i++) {
                         const key = keys[i];
                         const detail = currentGroupDetails[key];
                         if (!detail) continue;
-                        
                         updateLoading(
                             `Đang xuất file ${i+1}/${keys.length}...`,
                             Math.round((i+1) / keys.length * 100),
                             `${detail.displayKey} (${detail.rows.length.toLocaleString('vi-VN')} dòng)`
                         );
                         await new Promise(r => setTimeout(r, 5));
-                        
                         try {
                             await saveOneGroupAsFile(dirHandle, detail, i);
                             successCount++;
@@ -2546,7 +2764,6 @@
                             errorCount++;
                         }
                     }
-                    
                     showLoading(false);
                     showToast(`Đã xuất ${successCount} file${errorCount > 0 ? ` (${errorCount} lỗi)` : ''}`, 'success');
                 } catch (err) {
@@ -2556,20 +2773,17 @@
                         return;
                     }
                     console.error(err);
-                    // Fallback tải lần lượt
                     showToast('Lỗi chọn thư mục, chuyển sang tải lần lượt...', 'warning');
                     await new Promise(r => setTimeout(r, 800));
                     await exportAsSeparateFilesFallback(keys);
                 }
             } else {
-                // Fallback: tải lần lượt bằng download
                 await exportAsSeparateFilesFallback(keys);
             }
         }
 
         async function saveOneGroupAsFile(dirHandle, detail, idx) {
             const wb = XLSX.utils.book_new();
-            
             if (detail.rows.length > MAX_ROWS_PER_SHEET) {
                 const numChunks = Math.ceil(detail.rows.length / MAX_ROWS_PER_SHEET);
                 for (let c = 0; c < numChunks; c++) {
@@ -2591,10 +2805,8 @@
                 let sheetName = detail.displayKey.replace(/[\\\/\?\*\[\]:]/g, '_').substring(0, 31) || 'ChiTiet';
                 XLSX.utils.book_append_sheet(wb, ws, sheetName);
             }
-            
             const safeName = detail.displayKey.replace(/[\\\/\?\*\[\]:|]/g, '_').substring(0, 80) || `Nhom_${idx+1}`;
             const fileName = `${String(idx+1).padStart(3, '0')}_${safeName}.xlsx`;
-            
             const fileData = XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
             const fileHandle = await dirHandle.getFileHandle(fileName, { create: true });
             const writable = await fileHandle.createWritable();
@@ -2605,19 +2817,16 @@
         async function exportAsSeparateFilesFallback(keys) {
             showLoading(true, 'Đang tải lần lượt từng file...', 0);
             showToast(`Sẽ tải ${keys.length} file lần lượt. Vui lòng cho phép tải nhiều file.`, 'info');
-            
             for (let i = 0; i < keys.length; i++) {
                 const key = keys[i];
                 const detail = currentGroupDetails[key];
                 if (!detail) continue;
-                
                 updateLoading(
                     `Đang tải file ${i+1}/${keys.length}...`,
                     Math.round((i+1) / keys.length * 100),
                     `${detail.displayKey} (${detail.rows.length.toLocaleString('vi-VN')} dòng)`
                 );
                 await new Promise(r => setTimeout(r, 5));
-                
                 const wb = XLSX.utils.book_new();
                 if (detail.rows.length > MAX_ROWS_PER_SHEET) {
                     const numChunks = Math.ceil(detail.rows.length / MAX_ROWS_PER_SHEET);
@@ -2634,19 +2843,15 @@
                     let sheetName = detail.displayKey.replace(/[\\\/\?\*\[\]:]/g, '_').substring(0, 31) || 'ChiTiet';
                     XLSX.utils.book_append_sheet(wb, ws, sheetName);
                 }
-                
                 const safeName = detail.displayKey.replace(/[\\\/\?\*\[\]:|]/g, '_').substring(0, 80) || `Nhom_${i+1}`;
                 const fileName = `${String(i+1).padStart(3, '0')}_${safeName}.xlsx`;
-                
                 XLSX.writeFile(wb, fileName);
-                await new Promise(r => setTimeout(r, 300)); // Delay để browser kịp xử lý
+                await new Promise(r => setTimeout(r, 300));
             }
-            
             showLoading(false);
             showToast(`Đã tải ${keys.length} file`, 'success');
         }
 
-        // === MODE 3: Tất cả nhóm vào 1 sheet (tự tách nếu > 500k) ===
         async function exportAsSingleSheet(keys) {
             showLoading(true, 'Đang gộp dữ liệu...', 0);
             try {
@@ -2656,14 +2861,10 @@
                     if (!detail) return;
                     detail.rows.forEach(r => allRows.push({ 'Nhóm': detail.displayKey, ...r }));
                 });
-                
                 updateLoading('Đang tạo file Excel...', 30, `${allRows.length.toLocaleString('vi-VN')} dòng`);
                 await new Promise(r => setTimeout(r, 100));
-                
                 const wb = XLSX.utils.book_new();
-                
                 if (allRows.length > MAX_ROWS_PER_SHEET) {
-                    // Tự động tách sheet
                     const numChunks = Math.ceil(allRows.length / MAX_ROWS_PER_SHEET);
                     for (let c = 0; c < numChunks; c++) {
                         const start = c * MAX_ROWS_PER_SHEET;
@@ -2678,7 +2879,6 @@
                     const ws = XLSX.utils.json_to_sheet(allRows);
                     XLSX.utils.book_append_sheet(wb, ws, 'Chi tiết tất cả nhóm');
                 }
-                
                 updateLoading('Đang xuất file...', 100, '');
                 await new Promise(r => setTimeout(r, 100));
                 XLSX.writeFile(wb, `chi_tiet_${keys.length}_nhom_1sheet_${new Date().getTime()}.xlsx`);
@@ -2691,9 +2891,6 @@
             }
         }
 
-        // ==========================================
-        // UI
-        // ==========================================
         function showLoading(show, text = 'Đang xử lý...', pct = 0, detail = '') {
             const overlay = document.getElementById('loadingOverlay');
             if (show) {
