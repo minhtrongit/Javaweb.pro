@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quản lý thư mục</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f6;--card:#fff;--ink:#14213d;--mute:#5d6b82;--line:#d3dbe6;--folder:#f5b820;--folder-d:#d99a00;--teal:#0f766e;--teal-d:#0b5a54;--err:#b42318;--errbg:#fdecea;--okbg:#e3f4f1}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1626;--card:#16213a;--ink:#e8edf6;--mute:#93a1ba;--line:#2a3a5a;--teal:#2bb3a6;--teal-d:#4fd1c4;--err:#ff8a7a;--errbg:#3a1d1d;--okbg:#12332f}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;padding:20px 16px 48px}
+.wrap{max-width:920px;margin:0 auto}
+header{display:flex;align-items:center;gap:14px;margin:8px 0 22px}
+.logo{width:52px;height:42px;position:relative;flex:none}
+.logo::before{content:"";position:absolute;left:0;top:0;width:22px;height:9px;background:var(--folder-d);border-radius:5px 5px 0 0}
+.logo::after{content:"";position:absolute;left:0;top:7px;right:0;bottom:0;background:var(--folder);border-radius:4px 8px 8px 8px}
+h1{font-size:clamp(1.35rem,4.5vw,1.9rem);margin:0;font-weight:700;letter-spacing:-.01em}
+header p{margin:2px 0 0;color:var(--mute);font-size:.93rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
+.card h2{font-size:1.02rem;margin:0 0 12px;font-weight:600}
+textarea{width:100%;font:inherit;font-size:.92rem;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);resize:vertical;tab-size:4;min-height:120px}
+textarea:focus{outline:2px solid var(--teal);border-color:transparent}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:30px 16px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+.drop:hover,.drop.over,.drop:focus-visible{border-color:var(--teal);background:var(--okbg);outline:none}
+.drop b{display:block;font-size:1.02rem;margin-bottom:4px}
+.drop span{color:var(--mute);font-size:.9rem}
+.hint{margin-top:14px;font-size:.9rem;color:var(--mute)}
+code{background:var(--bg);border:1px solid var(--line);padding:1px 6px;border-radius:5px;font-size:.85em}
+.btn{font:inherit;font-weight:600;border:0;border-radius:10px;padding:11px 18px;cursor:pointer;transition:transform .08s,background .15s}
+.btn:active{transform:scale(.98)}
+.btn:focus-visible{outline:3px solid var(--folder);outline-offset:2px}
+.btn.main{background:var(--teal);color:#fff}.btn.main:hover{background:var(--teal-d)}
+.btn.main:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}.btn.ghost:hover{background:var(--bg)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.opts{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:14px;font-size:.92rem}
+.opts label{display:flex;gap:8px;align-items:center;cursor:pointer}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--bg);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-size:1.4rem;line-height:1.2}
+.stat span{font-size:.82rem;color:var(--mute)}
+.tree{max-height:380px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:.93rem}
+.tree .n{display:flex;gap:8px;align-items:center;padding:2px 0}
+.tree .n.p{font-weight:600;padding-top:4px}
+.tree .n.s{border-left:2px solid var(--line);padding-left:12px}
+.ic{width:16px;height:12px;background:var(--folder);border-radius:2px 4px 4px 4px;flex:none}
+.name{overflow-wrap:anywhere}
+.msg{border-radius:10px;padding:10px 14px;font-size:.92rem;margin-top:12px}
+.msg.err{background:var(--errbg);color:var(--err)}
+.msg.ok{background:var(--okbg);color:var(--teal-d)}
+.warn{margin:10px 0 0;padding-left:18px;color:var(--mute);font-size:.86rem;max-height:90px;overflow:auto}
+.hide{display:none}
+.tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:5px;margin-bottom:16px}
+.tabs button{flex:1;font:inherit;font-weight:600;border:0;background:transparent;color:var(--mute);padding:10px 8px;border-radius:8px;cursor:pointer}
+.tabs button.on{background:var(--teal);color:#fff}
+.tabs button:focus-visible{outline:3px solid var(--folder)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:12px}
+.grid label{display:flex;flex-direction:column;gap:4px;font-size:.88rem;color:var(--mute)}
+.grid input,.grid select,#pRule input,select{font:inherit;font-size:.93rem;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:100%}
+.mute{color:var(--mute);font-size:.92rem}
+.tblwrap{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th{position:sticky;top:0;background:var(--bg)}
+tr.dup td,tr.bad td{color:var(--err)}
+td.new{font-weight:600}
+@media(max-width:520px){.card{padding:16px}.btn{width:100%}.stat b{font-size:1.15rem}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo" aria-hidden="true"></div>
+    <div>
+      <h1>Quản lý thư mục</h1>
+      <p>Tạo cây thư mục từ Excel và đổi tên hàng loạt tập tin, thư mục ngay trên máy tính.</p>
+    </div>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button type="button" class="on" data-tab="make">Tạo thư mục từ Excel</button>
+    <button type="button" data-tab="ren">Đổi tên hàng loạt</button>
+  </div>
+
+  <div id="tab-make">
+  <section class="card">
+    <h2>1. Dán dữ liệu hoặc chọn file Excel</h2>
+    <textarea id="paste" rows="8" spellcheck="false" placeholder="Copy các ô trong Excel rồi dán vào đây (Ctrl+V). Ví dụ:&#10;cap1&#9;cap2&#9;cap3&#10;Trường tiểu học&#9;Tiểu học Cái Tàu Hạ 1&#9;Lớp 1&#10;Trường THCS&#9;THCS Cái Tàu Hạ 1&#9;Lớp 6"></textarea>
+    <div class="row" style="margin:10px 0 16px">
+      <button class="btn ghost" id="example" type="button">Điền dữ liệu ví dụ</button>
+      <button class="btn ghost" id="clear" type="button">Xóa</button>
+    </div>
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Chọn file Excel">
+      <b id="dropTitle">Hoặc kéo thả file vào đây, bấm để chọn</b>
+      <span>Hỗ trợ .xlsx, .xls, .csv</span>
+    </div>
+    <input type="file" id="file" accept=".xlsx,.xls,.csv" class="hide">
+    <p class="hint">Mỗi cột là một cấp thư mục: <code>cap1</code> (ngoài cùng), <code>cap2</code>, <code>cap3</code>, <code>cap4</code>... không giới hạn số cấp (tối đa 30). Dòng tiêu đề có thể có hoặc không; nếu không có, cột đầu là cấp 1, các cột sau lần lượt là cấp tiếp theo. Vẫn nhận tên cột cũ <code>tenthumuccha</code>, <code>tenthumuccon</code>, <code>thumucchau</code>. Ô cấp dưới để trống thì chỉ tạo đến cấp trên nó. Ô bên trái để trống thì lấy theo dòng trên.</p>
+    <div class="row" style="margin-top:10px">
+      <button class="btn ghost" id="sample" type="button">Tải file Excel mẫu</button>
+    </div>
+    <div id="error" class="msg err hide" role="alert"></div>
+  </section>
+
+  <section class="card hide" id="result">
+    <h2>2. Kiểm tra cấu trúc thư mục</h2>
+    <div class="stats">
+      <div class="stat"><b id="nLv">0</b><span>Số cấp thư mục</span></div>
+      <div class="stat"><b id="nTot">0</b><span>Tổng số thư mục</span></div>
+      <div class="stat"><b id="nRow">0</b><span>Dòng đã đọc</span></div>
+    </div>
+    <div class="tree" id="tree"></div>
+    <ul class="warn hide" id="warn"></ul>
+    <div class="opts">
+      <label><input type="checkbox" id="optRoot" checked> Gói trong một thư mục gốc</label>
+      <label>Tên ZIP: <input type="text" id="zipName" value="thu-muc" style="font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:150px"></label>
+    </div>
+    <div class="row" style="margin-top:16px">
+      <button class="btn main" id="make" type="button">Tạo thư mục và tải ZIP</button>
+      <button class="btn ghost" id="direct" type="button">Tạo trực tiếp vào thư mục trên máy</button>
+    </div>
+    <div id="done" class="msg ok hide" role="status"></div>
+  </section>
+  </div>
+
+  <div id="tab-ren" class="hide">
+    <section class="card">
+      <h2>1. Chọn thư mục trên máy</h2>
+      <div id="nosupport" class="msg err hide">Chức năng này cần trình duyệt Chrome hoặc Edge trên máy tính, và trang phải mở qua https hoặc localhost. Trên điện thoại, hãy dùng tab "Tạo thư mục từ Excel" để tải file ZIP.</div>
+      <div class="row"><button class="btn main" id="pick" type="button">Chọn thư mục</button><span id="rootName" class="mute"></span></div>
+      <p class="hint">Trình duyệt sẽ xin quyền chỉnh sửa thư mục bạn chọn. Nên sao lưu trước khi đổi tên số lượng lớn.</p>
+      <div id="rErr" class="msg err hide" role="alert"></div>
+    </section>
+
+    <div id="rBody" class="hide">
+      <section class="card">
+        <h2>2. Chọn cách đổi tên</h2>
+        <div class="grid">
+          <label>Áp dụng cho
+            <select id="rScope"><option value="files">Tập tin</option><option value="dirs">Thư mục</option><option value="both">Cả tập tin và thư mục</option></select></label>
+          <label>Cách đổi
+            <select id="rMode"><option value="rule">Theo quy tắc</option><option value="map">Theo bảng tên cũ và tên mới</option></select></label>
+        </div>
+        <div class="opts">
+          <label><input type="checkbox" id="rRec"> Gồm cả thư mục con</label>
+          <label><input type="checkbox" id="rExt" checked> Giữ nguyên đuôi file (.pdf, .xlsx...)</label>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <button class="btn ghost" id="rExport" type="button">Xuất danh sách tên ra Excel</button>
+          <span class="mute">Lấy tên hiện tại để điền tên mới rồi dán lại ở cách "Theo bảng tên cũ và tên mới".</span>
+        </div>
+        <div id="pRule" class="grid">
+          <label>Tìm<input type="text" id="rFind" placeholder="Không phân biệt hoa thường"></label>
+          <label>Thay bằng<input type="text" id="rRep"></label>
+          <label>Thêm vào đầu tên<input type="text" id="rPre"></label>
+          <label>Thêm vào cuối tên<input type="text" id="rSuf"></label>
+          <label>Kiểu chữ
+            <select id="rCase"><option value="">Giữ nguyên</option><option value="l">chữ thường</option><option value="u">CHỮ HOA</option><option value="t">Viết Hoa Đầu Từ</option></select></label>
+          <label>Khoảng trắng
+            <select id="rSp"><option value="">Giữ nguyên</option><option value="-">Đổi thành dấu -</option><option value="_">Đổi thành dấu _</option></select></label>
+          <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="rAcc" style="width:auto"> Bỏ dấu tiếng Việt</label>
+          <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="rNum" style="width:auto"> Đánh số thứ tự</label>
+          <label>Số bắt đầu<input type="number" id="rStart" value="1" min="0"></label>
+          <label>Số chữ số<input type="number" id="rPad" value="3" min="1" max="8"></label>
+          <label>Vị trí số
+            <select id="rNumPos"><option value="f">Đầu tên</option><option value="e">Cuối tên</option></select></label>
+        </div>
+        <div id="pMap" class="hide" style="margin-top:12px">
+          <textarea id="rMap" rows="6" spellcheck="false" placeholder="Mỗi dòng gồm tên cũ, một dấu Tab, rồi tên mới. Copy 2 cột từ Excel và dán vào đây.&#10;anh1.jpg&#9;Ho so 01.jpg"></textarea>
+          <p class="hint">Cách làm nhanh: bấm "Xuất danh sách tên ra Excel", điền cột <code>tenmoi</code>, rồi copy hai cột <code>tencu</code> và <code>tenmoi</code> dán vào ô trên. Khớp theo tên đầy đủ hoặc tên không có đuôi. Nếu tên mới không ghi đuôi file, đuôi cũ được giữ lại.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>3. Xem trước và đổi tên</h2>
+        <div class="hint" id="rSum"></div>
+        <div class="tblwrap"><table><thead><tr><th style="width:36px"></th><th>Tên hiện tại</th><th>Tên mới</th><th>Trạng thái</th></tr></thead><tbody id="rRows"></tbody></table></div>
+        <div class="row">
+          <button class="btn main" id="rGo" type="button">Đổi tên</button>
+          <button class="btn ghost" id="rUndo" type="button" disabled>Hoàn tác lần vừa rồi</button>
+        </div>
+        <div id="rMsg" class="msg ok hide" role="status"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var drop=$('drop'),fileIn=$('file'),errBox=$('error'),result=$('result');
+  var data=null,paste=null; // cây: [{name, children:[...]}]
+
+  function showErr(t){errBox.textContent=t;errBox.classList.remove('hide')}
+  function clearErr(){errBox.classList.add('hide')}
+
+  // Bỏ ký tự không hợp lệ trong tên thư mục
+  function clean(s){
+    s=String(s==null?'':s).replace(/[\\\/:*?"<>|\u0000-\u001f]/g,'-').replace(/\s+/g,' ').trim();
+    s=s.replace(/[. ]+$/,'');
+    return s;
+  }
+  function norm(h){
+    return String(h).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]/g,'');
+  }
+
+  function parse(rows){
+    if(!rows.length) throw new Error('File không có dữ liệu.');
+    var head=rows[0].map(norm),cols=[],start=0;
+    var isHead=head.some(function(h){return /^cap\d+$/.test(h)})||/^(ten)?thumuc/.test(head[0]||'')||/^(ten)?thumuc/.test(head[1]||'');
+    if(isHead){
+      start=1;
+      var lv=[];
+      head.forEach(function(h,i){
+        var m=h.match(/^cap(\d+)$/),L=-1;
+        if(m) L=+m[1]-1;
+        else if(/^(ten)?thumuc.*cha$/.test(h)) L=0;
+        else if(/^(ten)?thumuc.*con$/.test(h)) L=1;
+        else if(/^(ten)?thumuc.*chau$/.test(h)) L=2;
+        if(L>=0&&L<30&&!lv.some(function(x){return x.L===L})) lv.push({L:L,i:i});
+      });
+      if(!lv.length) throw new Error('Không tìm thấy các cột cap1, cap2, cap3... ở dòng đầu tiên.');
+      lv.sort(function(a,b){return a.L-b.L});
+      cols=lv.map(function(x){return x.i});
+    }else{
+      var w=0;rows.forEach(function(r){w=Math.max(w,r.length)});
+      for(var i=0;i<Math.min(w,30);i++) cols.push(i);
+    }
+    var top={children:[],cmap:new Map()},warns=[],count=0,last=[];
+    for(var r=start;r<rows.length;r++){
+      var row=rows[r]||[];
+      var cells=cols.map(function(ci){return clean(row[ci])});
+      var n=cells.length;while(n>0&&!cells[n-1]) n--;
+      if(!n) continue;
+      count++;
+      var path=[],ok=true;
+      for(var i=0;i<n;i++){
+        var v=cells[i];
+        if(!v){ // ô trống: lấy theo dòng trên nếu các cấp phía trước giống nhau
+          var same=last.length>i;
+          for(var j=0;j<i&&same;j++) if(!last[j]||last[j].toLowerCase()!==path[j].toLowerCase()) same=false;
+          if(same) v=last[i];
+          else{warns.push('Dòng '+(r+1)+': thiếu tên thư mục cấp '+(i+1)+', đã bỏ qua.');ok=false;break}
+        }
+        path.push(v);
+      }
+      if(!ok) continue;
+      last=path;
+      var node=top,existed=true;
+      path.forEach(function(nm){
+        var k=nm.toLowerCase(),ch=node.cmap.get(k);
+        if(!ch){existed=false;ch={name:nm,children:[],cmap:new Map()};node.cmap.set(k,ch);node.children.push(ch)}
+        node=ch;
+      });
+      if(existed) warns.push('Dòng '+(r+1)+': "'+path.join(' / ')+'" bị trùng, chỉ tạo một lần.');
+    }
+    if(!top.children.length) throw new Error('Không có tên thư mục nào hợp lệ trong file.');
+    return {list:top.children,warns:warns,rows:count};
+  }
+
+  function esc(s){return s.replace(/[&<>]/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[m]})}
+
+  function render(res){
+    var tot=0,depth=0,html='',CAP=3000;
+    (function walk(list,d){
+      list.forEach(function(n){
+        tot++;if(d+1>depth) depth=d+1;
+        if(tot<=CAP) html+='<div class="n '+(d?'s':'p')+'" style="margin-left:'+(d?d*18-9:0)+'px"><i class="ic" style="opacity:'+Math.max(.4,1-d*.15)+'"></i><span class="name">'+esc(n.name)+'</span></div>';
+        walk(n.children,d+1);
+      });
+    })(res.list,0);
+    if(tot>CAP) html+='<div class="mute" style="padding:8px 0">... và '+(tot-CAP)+' thư mục nữa (không hiển thị hết ở đây).</div>';
+    $('tree').innerHTML=html;
+    $('nLv').textContent=depth;
+    $('nTot').textContent=tot;
+    $('nRow').textContent=res.rows;
+    var w=$('warn');
+    if(res.warns.length){w.innerHTML=res.warns.map(function(t){return'<li>'+esc(t)+'</li>'}).join('');w.classList.remove('hide')}
+    else w.classList.add('hide');
+    $('done').classList.add('hide');
+    result.classList.remove('hide');
+  }
+
+  function handle(f){
+    clearErr();result.classList.add('hide');data=null;
+    if(!f) return;
+    if(typeof XLSX==='undefined'){showErr('Không tải được thư viện đọc Excel. Hãy kiểm tra kết nối mạng rồi thử lại.');return}
+    var rd=new FileReader();
+    rd.onerror=function(){showErr('Không đọc được file. Hãy thử file khác.')};
+    rd.onload=function(e){
+      try{
+        var wb=XLSX.read(e.target.result,{type:'array'});
+        var ws=wb.Sheets[wb.SheetNames[0]];
+        var rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false});
+        paste.value='';data=parse(rows);
+        $('dropTitle').textContent=f.name;
+        $('zipName').value=f.name.replace(/\.[^.]+$/,'')||'thu-muc';
+        render(data);
+      }catch(err){showErr(err.message||'File không đúng định dạng.')}
+    };
+    rd.readAsArrayBuffer(f);
+  }
+
+  function save(blob,name){
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download=name;
+    document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);
+  }
+
+  function fromText(t){
+    clearErr();result.classList.add('hide');data=null;
+    if(!t.trim()) return;
+    var lines=t.replace(/\r/g,'').split('\n').filter(function(l){return l.trim()});
+    var sep=t.indexOf('\t')>=0?'\t':(t.indexOf(';')>=0?';':',');
+    var rows=lines.map(function(l){return l.split(sep).map(function(x){return x.trim()})});
+    try{
+      data=parse(rows);
+      render(data);
+    }catch(err){showErr(err.message)}
+  }
+  paste=$('paste');var timer;
+  paste.addEventListener('input',function(){clearTimeout(timer);timer=setTimeout(function(){fromText(paste.value)},250)});
+  $('example').addEventListener('click',function(){
+    paste.value=['cap1\tcap2\tcap3\tcap4',
+      'Trường tiểu học\tTiểu học Cái Tàu Hạ 1\tLớp 1\tHồ sơ','Trường tiểu học\tTiểu học Cái Tàu Hạ 1\tLớp 1\tĐiểm','Trường tiểu học\tTiểu học Cái Tàu Hạ 1\tLớp 2\t',
+      'Trường tiểu học\tTiểu học Cái Tàu Hạ 2\t\t','Trường tiểu học\tTiểu học Cái Tàu Hạ 3\t\t',
+      'Trường THCS\tTHCS Cái Tàu Hạ 1\tLớp 6\t','Trường THCS\tTHCS Cái Tàu Hạ 2\t\t','Trường THCS\tTHCS Cái Tàu Hạ 3\t\t','Trường THCS\tTHCS Cái Tàu Hạ 4\t\t'].join('\n');
+    fromText(paste.value);
+  });
+  $('clear').addEventListener('click',function(){paste.value='';clearErr();result.classList.add('hide');data=null});
+
+  drop.addEventListener('click',function(){fileIn.click()});
+  drop.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();fileIn.click()}});
+  fileIn.addEventListener('change',function(){handle(fileIn.files[0]);fileIn.value=''});
+  ['dragover','dragenter'].forEach(function(t){drop.addEventListener(t,function(e){e.preventDefault();drop.classList.add('over')})});
+  ['dragleave','drop'].forEach(function(t){drop.addEventListener(t,function(e){e.preventDefault();drop.classList.remove('over')})});
+  drop.addEventListener('drop',function(e){handle(e.dataTransfer.files[0])});
+
+  $('sample').addEventListener('click',function(){
+    if(typeof XLSX==='undefined'){showErr('Không tải được thư viện Excel.');return}
+    var ws=XLSX.utils.aoa_to_sheet([
+      ['cap1','cap2','cap3','cap4'],
+      ['Hồ sơ nhân sự','Hợp đồng','2025','Bản scan'],['Hồ sơ nhân sự','Hợp đồng','2026',''],['Hồ sơ nhân sự','Bằng cấp','',''],
+      ['Kế toán','Hóa đơn','Quý 1',''],['Kế toán','Hóa đơn','Quý 2',''],['Kế toán','Báo cáo thuế','',''],['Tài liệu chung','','','']
+    ]);
+    ws['!cols']=[{wch:24},{wch:24},{wch:16},{wch:16}];
+    var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Sheet1');
+    XLSX.writeFile(wb,'mau-tao-thu-muc.xlsx');
+  });
+
+  $('make').addEventListener('click',function(){
+    if(!data) return;
+    if(typeof JSZip==='undefined'){showErr('Không tải được thư viện nén ZIP. Hãy kiểm tra kết nối mạng.');return}
+    var btn=$('make');btn.disabled=true;btn.textContent='Đang tạo...';
+    try{
+      var zip=new JSZip();
+      var base=clean($('zipName').value)||'thu-muc';
+      var root=$('optRoot').checked?zip.folder(base):zip;
+      (function addZ(f,list){list.forEach(function(n){addZ(f.folder(n.name),n.children)})})(root,data.list);
+      zip.generateAsync({type:'blob',compression:'DEFLATE'}).then(function(blob){
+        save(blob,base+'.zip');
+        var d=$('done');
+        d.textContent='Đã tạo '+$('nTot').textContent+' thư mục ('+$('nLv').textContent+' cấp). File '+base+'.zip đang được tải về.';
+        d.classList.remove('hide');
+        btn.disabled=false;btn.textContent='Tạo thư mục và tải ZIP';
+      });
+    }catch(err){
+      showErr('Không tạo được file ZIP: '+err.message);
+      btn.disabled=false;btn.textContent='Tạo thư mục và tải ZIP';
+    }
+  });
+
+  // ================= Chuyển tab =================
+  var tabBtns=document.querySelectorAll('.tabs button');
+  tabBtns.forEach(function(b){b.addEventListener('click',function(){
+    tabBtns.forEach(function(x){x.classList.toggle('on',x===b)});
+    $('tab-make').classList.toggle('hide',b.dataset.tab!=='make');
+    $('tab-ren').classList.toggle('hide',b.dataset.tab!=='ren');
+  })});
+
+  var FS=('showDirectoryPicker' in window);
+  if(!FS){$('direct').classList.add('hide');$('nosupport').classList.remove('hide');$('pick').disabled=true}
+  function fsMsg(e){return(e&&e.name==='AbortError')?'':(e&&e.message)||String(e)}
+
+  // ================= Tạo thư mục trực tiếp trên máy =================
+  $('direct').addEventListener('click',async function(){
+    if(!data) return;
+    clearErr();
+    try{
+      var dir=await window.showDirectoryPicker({mode:'readwrite'});
+      var top=dir;
+      if($('optRoot').checked) top=await dir.getDirectoryHandle(clean($('zipName').value)||'thu-muc',{create:true});
+      var n=0;
+      var mk=async function(h,list){for(var nd of list){var sub=await h.getDirectoryHandle(nd.name,{create:true});n++;await mk(sub,nd.children)}};
+      await mk(top,data.list);
+      var d=$('done');d.textContent='Đã tạo '+n+' thư mục trong "'+dir.name+'". Thư mục đã có sẵn được giữ nguyên.';d.classList.remove('hide');
+    }catch(e){var m=fsMsg(e);if(m)showErr(m)}
+  });
+
+  // ================= Đổi tên hàng loạt =================
+  var root=null,items=[],plan=[],undoLog=[];
+  function rErr(t){var b=$('rErr');b.textContent=t||'';b.classList.toggle('hide',!t)}
+
+  async function scan(dirH,path,rec,out){
+    for await(var e of dirH.entries()){
+      out.push({parent:dirH,dir:path,name:e[0],kind:e[1].kind==='directory'?'dir':'file'});
+      if(e[1].kind==='directory'&&rec) await scan(e[1],path+e[0]+'/',rec,out);
+    }
+  }
+  async function load(){
+    if(!root) return;
+    items=[];
+    try{await scan(root,'',$('rRec').checked,items)}catch(e){rErr(e.message)}
+    items.sort(function(a,b){return(a.dir+a.name).localeCompare(b.dir+b.name,'vi',{numeric:true})});
+    preview();
+  }
+  $('pick').addEventListener('click',async function(){
+    rErr('');
+    try{
+      root=await window.showDirectoryPicker({mode:'readwrite'});
+      $('rootName').textContent=root.name;
+      $('rBody').classList.remove('hide');
+      await load();
+    }catch(e){var m=fsMsg(e);if(m)rErr(m)}
+  });
+
+  function stripAcc(t){return t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D')}
+  function titleCase(t){return t.toLowerCase().replace(/(^|\s)(\S)/g,function(m,a,b){return a+b.toUpperCase()})}
+  function splitExt(it){
+    if(it.kind==='file'&&$('rExt').checked){var i=it.name.lastIndexOf('.');if(i>0)return[it.name.slice(0,i),it.name.slice(i)]}
+    return[it.name,''];
+  }
+  function badName(n){return !n||/[\\\/:*?"<>|]/.test(n)||/[. ]$/.test(n)}
+  function readMap(){
+    var m=new Map();
+    $('rMap').value.split('\n').forEach(function(l){
+      l=l.replace('\r','');
+      var a=l.indexOf('\t')>=0?l.split('\t'):l.split(';');
+      if(a.length>=2&&a[0].trim()&&a[1].trim()) m.set(a[0].trim().toLowerCase(),a[1].trim());
+    });
+    return m;
+  }
+
+  function compute(){
+    var scope=$('rScope').value,mapMode=$('rMode').value==='map',map=mapMode?readMap():null,count={};
+    var f=$('rFind').value,rep=$('rRep').value;
+    var re=f?new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'):null;
+    plan=[];
+    items.forEach(function(it){
+      if(scope==='files'&&it.kind!=='file') return;
+      if(scope==='dirs'&&it.kind!=='dir') return;
+      var pe=splitExt(it),base=pe[0],ext=pe[1],nn;
+      if(map){
+        var k1=it.name.toLowerCase(),k2=base.toLowerCase();
+        if(map.has(k1)) nn=map.get(k1);
+        else if(map.has(k2)) nn=map.get(k2)+ext;
+        else return;
+      }else{
+        var idx=count[it.dir]=(count[it.dir]||0)+1;
+        if(re) base=base.replace(re,rep);
+        if($('rAcc').checked) base=stripAcc(base);
+        var sp=$('rSp').value;if(sp) base=base.replace(/\s+/g,sp);
+        var cs=$('rCase').value;
+        if(cs==='l') base=base.toLowerCase();else if(cs==='u') base=base.toUpperCase();else if(cs==='t') base=titleCase(base);
+        base=$('rPre').value+base+$('rSuf').value;
+        if($('rNum').checked){
+          var num=String((+$('rStart').value||0)+idx-1).padStart(+$('rPad').value||1,'0');
+          base=$('rNumPos').value==='f'?num+'_'+base:base+'_'+num;
+        }
+        nn=base+ext;
+      }
+      var st=nn===it.name?'same':(badName(nn)?'bad':'ok');
+      plan.push({id:plan.length,it:it,nn:nn,st:st,on:st==='ok'});
+    });
+    // phát hiện trùng tên trong cùng thư mục
+    var by=new Map(),fin={};
+    plan.forEach(function(p){by.set(p.it,p)});
+    items.forEach(function(it){
+      var p=by.get(it),n=(p&&p.st==='ok'?p.nn:it.name).toLowerCase(),k=it.dir+'\u0000'+n;
+      fin[k]=(fin[k]||0)+1;
+    });
+    plan.forEach(function(p){
+      if(p.st==='ok'&&fin[p.it.dir+'\u0000'+p.nn.toLowerCase()]>1){p.st='dup';p.on=false}
+    });
+  }
+
+  function preview(){
+    compute();
+    var lab={ok:'Sẵn sàng',dup:'Trùng tên',bad:'Tên không hợp lệ'};
+    var ch=plan.filter(function(p){return p.st!=='same'}),h='';
+    ch.slice(0,500).forEach(function(p){
+      h+='<tr class="'+p.st+'"><td><input type="checkbox" data-i="'+p.id+'"'+(p.on?' checked':'')+(p.st==='ok'?'':' disabled')+'></td><td>'+esc(p.it.dir+p.it.name)+'</td><td class="new">'+esc(p.nn)+'</td><td>'+lab[p.st]+'</td></tr>';
+    });
+    $('rRows').innerHTML=h||'<tr><td colspan="4" class="mute">Chưa có mục nào thay đổi. Hãy nhập quy tắc ở trên.</td></tr>';
+    var bad=ch.filter(function(p){return p.st!=='ok'}).length;
+    $('rSum').textContent=items.length+' mục trong thư mục, '+ch.length+' mục sẽ đổi tên'+(bad?', '+bad+' mục có lỗi bị bỏ qua':'')+(ch.length>500?'. Chỉ hiển thị 500 dòng đầu.':'.');
+    $('rGo').disabled=!ch.some(function(p){return p.on});
+  }
+
+  $('rBody').addEventListener('input',function(e){
+    var t=e.target;
+    if(t.dataset&&t.dataset.i!==undefined){plan[+t.dataset.i].on=t.checked;$('rGo').disabled=!plan.some(function(p){return p.on&&p.st==='ok'});return}
+    if(t.id==='rMode'){$('pRule').classList.toggle('hide',t.value==='map');$('pMap').classList.toggle('hide',t.value!=='map')}
+    if(t.id==='rRec') load();else preview();
+  });
+
+  async function exists(parent,name){
+    try{await parent.getFileHandle(name);return true}catch(e){}
+    try{await parent.getDirectoryHandle(name);return true}catch(e){}
+    return false;
+  }
+  async function copyDir(src,dst){
+    for await(var e of src.entries()){
+      if(e[1].kind==='file'){
+        var nf=await dst.getFileHandle(e[0],{create:true}),w=await nf.createWritable();
+        await w.write(await e[1].getFile());await w.close();
+      }else await copyDir(e[1],await dst.getDirectoryHandle(e[0],{create:true}));
+    }
+  }
+  async function rn1(parent,kind,a,b){
+    if(await exists(parent,b)) throw new Error('Đã có mục tên "'+b+'"');
+    var h=kind==='file'?await parent.getFileHandle(a):await parent.getDirectoryHandle(a);
+    if(typeof h.move==='function'){try{await h.move(b);return}catch(e){}}
+    // Cách dự phòng: sao chép sang tên mới rồi xóa bản cũ
+    if(kind==='file'){
+      var nf=await parent.getFileHandle(b,{create:true}),w=await nf.createWritable();
+      await w.write(await h.getFile());await w.close();
+    }else await copyDir(h,await parent.getDirectoryHandle(b,{create:true}));
+    await parent.removeEntry(a,{recursive:true});
+  }
+  async function rn(parent,kind,a,b){
+    if(a.toLowerCase()===b.toLowerCase()){ // chỉ đổi hoa/thường
+      var tmp=a+'.tmp-'+Date.now();
+      await rn1(parent,kind,a,tmp);await rn1(parent,kind,tmp,b);
+    }else await rn1(parent,kind,a,b);
+  }
+
+  function rMsg(t,err){var m=$('rMsg');m.textContent=t;m.className='msg '+(err?'err':'ok');}
+
+  $('rGo').addEventListener('click',async function(){
+    var sel=plan.filter(function(p){return p.st==='ok'&&p.on});
+    if(!sel.length) return;
+    if(!confirm('Đổi tên '+sel.length+' mục trong "'+root.name+'"?\nBạn có thể bấm Hoàn tác ngay sau đó.')) return;
+    sel.sort(function(a,b){ // mục nằm sâu nhất đổi trước, tập tin trước thư mục
+      var d=b.it.dir.split('/').length-a.it.dir.split('/').length;
+      return d||(a.it.kind===b.it.kind?0:(a.it.kind==='file'?-1:1));
+    });
+    var btn=$('rGo'),ok=0,fail=[],log=[];
+    btn.disabled=true;
+    for(var p of sel){
+      try{await rn(p.it.parent,p.it.kind,p.it.name,p.nn);log.push({parent:p.it.parent,kind:p.it.kind,from:p.nn,to:p.it.name});ok++}
+      catch(e){fail.push(p.it.name+': '+(e.message||e))}
+      btn.textContent='Đang đổi '+ok+'/'+sel.length+'...';
+    }
+    btn.textContent='Đổi tên';
+    undoLog=log.reverse();
+    $('rUndo').disabled=!undoLog.length;
+    rMsg('Đã đổi tên '+ok+' mục.'+(fail.length?' Lỗi '+fail.length+' mục: '+fail.slice(0,3).join('; '):''),fail.length>0);
+    await load();
+  });
+
+  $('rUndo').addEventListener('click',async function(){
+    var ok=0,fail=0;
+    for(var u of undoLog){try{await rn(u.parent,u.kind,u.from,u.to);ok++}catch(e){fail++}}
+    undoLog=[];$('rUndo').disabled=true;
+    rMsg('Đã hoàn tác '+ok+' mục.'+(fail?' Không hoàn tác được '+fail+' mục.':''),fail>0);
+    await load();
+  });
+
+  $('rExport').addEventListener('click',function(){
+    if(typeof XLSX==='undefined'){rErr('Không tải được thư viện Excel. Hãy kiểm tra kết nối mạng.');return}
+    rErr('');
+    var scope=$('rScope').value,by=new Map();
+    plan.forEach(function(p){by.set(p.it,p)});
+    var rows=[['tencu','tenmoi','duongdan','loai']];
+    items.forEach(function(it){
+      if(scope==='files'&&it.kind!=='file') return;
+      if(scope==='dirs'&&it.kind!=='dir') return;
+      var p=by.get(it);
+      rows.push([it.name,p&&p.st==='ok'?p.nn:'',root.name+'/'+it.dir,it.kind==='file'?'Tập tin':'Thư mục']);
+    });
+    if(rows.length===1){rErr('Không có mục nào để xuất.');return}
+    var ws=XLSX.utils.aoa_to_sheet(rows);
+    ws['!cols']=[{wch:40},{wch:40},{wch:36},{wch:10}];
+    var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'DanhSach');
+    XLSX.writeFile(wb,'danh-sach-ten-'+(clean(root.name)||'thu-muc')+'.xlsx');
+  });
+})();
+</script>
+</body>
+</html>
