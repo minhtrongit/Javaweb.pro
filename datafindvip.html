@@ -1640,31 +1640,24 @@
   }
 
   // ================= Thống kê =================
-  function fillStatColOptions(selectEl, cols){
-    if(!selectEl) return;
-    const prev = selectEl.value;
-    selectEl.innerHTML = '<option value="">— Không dùng —</option>' +
-      cols.map(c=>`<option value="${escAttr(c)}">${escHtml(colLabel(c))}</option>`).join("");
-    if(prev && cols.includes(prev)) selectEl.value = prev;
-  }
-
-  // Điền select cột cho thống kê bảng chính — luôn set cột đầu tiên nếu chưa chọn
+  // Điền select cột thống kê bảng chính và LUÔN đảm bảo mainStatCol hợp lệ
   function fillMainStatColSelect(){
     const cols = displayCols.filter(c=>dbColumns.includes(c));
     const sel = el("mainStatCol");
-    const prev = mainStatCol;
     sel.innerHTML = '<option value="">— Không dùng —</option>' +
       cols.map(c=>`<option value="${escAttr(c)}">${escHtml(colLabel(c))}</option>`).join("");
-    if(prev && cols.includes(prev)){
-      mainStatCol = prev;
+
+    if(mainStatCol && cols.includes(mainStatCol)){
+      sel.value = mainStatCol;
     } else if(cols.length){
       // Mặc định chọn cột đầu tiên
       mainStatCol = cols[0];
+      sel.value = mainStatCol;
     } else {
       mainStatCol = "";
+      sel.value = "";
     }
-    sel.value = mainStatCol;
-    el("mainStatFunc").value = mainStatFunc;
+    el("mainStatFunc").value = mainStatFunc || "count";
   }
 
   function fillHistoryStatColSelect(){
@@ -1679,7 +1672,7 @@
     sel.innerHTML = '<option value="">— Không dùng —</option>' +
       cols.map(c=>`<option value="${escAttr(c)}">${escHtml(colLabel(c))}</option>`).join("");
     if(prev && cols.includes(prev)) sel.value = prev;
-    else if(!prev && cols.length) sel.value = cols[0];
+    else if(cols.length) sel.value = cols[0];
     const funcSel = el("histSearchStatFunc");
     if(funcSel) funcSel.value = (history.searchStat && history.searchStat.func) || "count";
   }
@@ -1696,7 +1689,6 @@
     return `COUNT(*)`;
   }
 
-  // Thống kê bảng chính — LUÔN tự tính lại kể cả khi chưa đổi dropdown
   function computeMainStat(){
     const valEl = el("mainStatValue");
     if(!db || !tableName){
@@ -1706,7 +1698,7 @@
     const func = el("mainStatFunc").value || mainStatFunc || "count";
     let col = el("mainStatCol").value || mainStatCol || "";
 
-    // Nếu chưa có cột chọn (lần đầu) → tự chọn cột đầu tiên
+    // Nếu chưa có cột → tự động lấy cột đầu tiên
     if(!col){
       const cols = displayCols.filter(c=>dbColumns.includes(c));
       if(cols.length){
@@ -1717,7 +1709,6 @@
     }
 
     if(func === "count"){
-      // COUNT(*) đếm tổng số dòng khớp điều kiện hiện tại (không cần cột)
       try{
         const r = runSQL(`SELECT COUNT(*) FROM "${tableName}" ${currentWhere.clause}`, currentWhere.params);
         const val = r.values[0][0] || 0;
@@ -1848,11 +1839,12 @@
     }
     buildDisplayTableHeader();
     buildDbColSelect();
-    // Reset mainStatCol nếu cột cũ không còn hiển thị
+    // Nếu cột thống kê cũ không còn hiển thị → chọn cột đầu tiên
     if(mainStatCol && !displayCols.includes(mainStatCol)) mainStatCol = "";
     fillMainStatColSelect();
     currentPage = 1;
     await executeSearch(true);
+    saveMainStatPrefs();
   }
 
   async function finishLoadingWithColumns(chosenCols, statCol1, statCol2){
@@ -1888,7 +1880,6 @@
     buildDisplayTableHeader();
     buildDbColSelect();
 
-    // Mặc định thống kê chính: COUNT theo cột đầu tiên
     mainStatFunc = "count";
     if(!mainStatCol && displayCols.length) mainStatCol = displayCols[0];
     fillMainStatColSelect();
@@ -2003,13 +1994,16 @@
     pageSize = (Number(meta.pageSize) > 0) ? Math.floor(Number(meta.pageSize)) : DEFAULT_PAGE_SIZE;
     syncPageSizeUI();
 
-    // Khôi phục thống kê chính
+    // Khôi phục thống kê chính TRƯỚC khi fill select
     mainStatFunc = "count";
     mainStatCol = "";
     if(meta.mainStat && typeof meta.mainStat === "object"){
       mainStatFunc = meta.mainStat.func || "count";
-      mainStatCol = meta.mainStat.col && dbColumns.includes(meta.mainStat.col) ? meta.mainStat.col : "";
+      if(meta.mainStat.col && displayCols.includes(meta.mainStat.col)){
+        mainStatCol = meta.mainStat.col;
+      }
     }
+    // Nếu không có / không hợp lệ → chọn cột đầu tiên
     if(!mainStatCol && displayCols.length) mainStatCol = displayCols[0];
 
     currentSort = (meta.sort && displayCols.includes(meta.sort.col))
@@ -2029,9 +2023,21 @@
     buildDisplayTableHeader();
     buildDbColSelect();
     fillMainStatColSelect();
+
+    // Đảm bảo dropdown phản ánh đúng giá trị đã khôi phục
+    el("mainStatFunc").value = mainStatFunc;
+    el("mainStatCol").value = mainStatCol;
+
     setSource(stagingLabel, true);
 
+    // Render bảng + LUÔN tính thống kê
     renderPage();
+    computeMainStat();
+
+    // Lưu lại snapshot đảm bảo mainStat được lưu đầy đủ
+    // (tránh trường hợp dữ liệu cũ chưa có mainStat)
+    saveMainStatPrefs();
+
     loadingScreen.style.display = "none";
     showToast(`Đã khôi phục: "${stagingLabel}" — ${currentTotal.toLocaleString('vi-VN')} bản ghi.`, false);
     return true;
@@ -2461,7 +2467,6 @@
       }
     }
 
-    // Đảm bảo dropdown thống kê chính có cột mặc định
     if(!mainStatCol){
       const cols = displayCols.filter(c=>dbColumns.includes(c));
       if(cols.length){
@@ -2471,7 +2476,7 @@
     }
 
     renderPage();
-    computeMainStat();  // Luôn tự tính ngay sau khi tìm kiếm
+    computeMainStat();
     if(!silent) showToast(`Tìm thấy ${currentTotal.toLocaleString('vi-VN')} kết quả.`, false);
   }
 
