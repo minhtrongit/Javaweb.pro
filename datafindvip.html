@@ -398,7 +398,6 @@
     flex-wrap:wrap;
     align-items:center;
     gap:10px;
-    margin-bottom:10px;
   }
   .stat-controls label{
     display:flex;
@@ -429,28 +428,6 @@
     font-weight:400;
     margin-right:6px;
     font-size:12px;
-  }
-  .stat-multi{
-    display:flex;
-    flex-wrap:wrap;
-    gap:8px;
-  }
-  .stat-chip{
-    display:inline-flex;
-    align-items:center;
-    gap:8px;
-    padding:6px 12px;
-    border:1px solid var(--border);
-    border-radius:999px;
-    background:var(--surface);
-    font-size:12.5px;
-    color:var(--text-muted);
-  }
-  .stat-chip b{
-    color:var(--accent);
-    font-family:var(--font-mono);
-    font-size:14px;
-    font-weight:700;
   }
 
   /* ===== Tối ưu giao diện ĐIỆN THOẠI ===== */
@@ -532,8 +509,6 @@
     .stat-controls label{ font-size:11.5px; }
     .stat-controls select{ font-size:11.5px; padding:5px 8px; min-width:110px; }
     .stat-controls .stat-value{ margin-left:0; width:100%; text-align:center; font-size:14px; }
-    .stat-chip{ font-size:11.5px; padding:5px 10px; }
-    .stat-chip b{ font-size:13px; }
   }
   @media (max-width:380px){
     .brand-text h1{ font-size:13px; }
@@ -1296,7 +1271,6 @@
   let selectedSearchIds = new Set();
   let selectedNotFoundIds = new Set();
 
-  // Thống kê bảng chính
   let mainStatFunc = "count";
   let mainStatCol = "";
 
@@ -1665,7 +1639,7 @@
     if(!db) setSource("Chưa có Data", false);
   }
 
-  // ================= Thống kê chung =================
+  // ================= Thống kê =================
   function fillStatColOptions(selectEl, cols){
     if(!selectEl) return;
     const prev = selectEl.value;
@@ -1674,20 +1648,28 @@
     if(prev && cols.includes(prev)) selectEl.value = prev;
   }
 
+  // Điền select cột cho thống kê bảng chính — luôn set cột đầu tiên nếu chưa chọn
   function fillMainStatColSelect(){
-    fillStatColOptions(el("mainStatCol"), displayCols.filter(c=>dbColumns.includes(c)));
-    if(!mainStatCol && dbColumns.length && displayCols.length){
-      mainStatCol = displayCols.find(c=>dbColumns.includes(c)) || "";
+    const cols = displayCols.filter(c=>dbColumns.includes(c));
+    const sel = el("mainStatCol");
+    const prev = mainStatCol;
+    sel.innerHTML = '<option value="">— Không dùng —</option>' +
+      cols.map(c=>`<option value="${escAttr(c)}">${escHtml(colLabel(c))}</option>`).join("");
+    if(prev && cols.includes(prev)){
+      mainStatCol = prev;
+    } else if(cols.length){
+      // Mặc định chọn cột đầu tiên
+      mainStatCol = cols[0];
+    } else {
+      mainStatCol = "";
     }
-    if(mainStatCol && !displayCols.includes(mainStatCol)) mainStatCol = "";
-    el("mainStatCol").value = mainStatCol;
+    sel.value = mainStatCol;
     el("mainStatFunc").value = mainStatFunc;
   }
 
   function fillHistoryStatColSelect(){
     const sel = el("histSearchStatCol");
     if(!sel) return;
-    // Cột dùng để thống kê lịch sử: các cột data đã lưu trong các bản ghi lịch sử (hợp nhất từ tất cả bản ghi)
     const colSet = new Set();
     history.search.forEach(e=>{
       if(e.data) Object.keys(e.data).forEach(k=>colSet.add(k));
@@ -1714,21 +1696,39 @@
     return `COUNT(*)`;
   }
 
+  // Thống kê bảng chính — LUÔN tự tính lại kể cả khi chưa đổi dropdown
   function computeMainStat(){
     const valEl = el("mainStatValue");
-    if(!db){ valEl.innerHTML = '<span class="lbl">Kết quả:</span>—'; return; }
-    const func = el("mainStatFunc").value;
-    const col = el("mainStatCol").value || mainStatCol;
-
-    if(func === "count" && !col){
-      valEl.innerHTML = '<span class="lbl">COUNT(*):</span>' + fmtNumber(currentTotal);
-      return;
-    }
-    if(!col){
+    if(!db || !tableName){
       valEl.innerHTML = '<span class="lbl">Kết quả:</span>—';
       return;
     }
-    if(!dbColumns.includes(col)){
+    const func = el("mainStatFunc").value || mainStatFunc || "count";
+    let col = el("mainStatCol").value || mainStatCol || "";
+
+    // Nếu chưa có cột chọn (lần đầu) → tự chọn cột đầu tiên
+    if(!col){
+      const cols = displayCols.filter(c=>dbColumns.includes(c));
+      if(cols.length){
+        col = cols[0];
+        mainStatCol = col;
+        el("mainStatCol").value = col;
+      }
+    }
+
+    if(func === "count"){
+      // COUNT(*) đếm tổng số dòng khớp điều kiện hiện tại (không cần cột)
+      try{
+        const r = runSQL(`SELECT COUNT(*) FROM "${tableName}" ${currentWhere.clause}`, currentWhere.params);
+        const val = r.values[0][0] || 0;
+        valEl.innerHTML = `<span class="lbl">COUNT(*):</span>${escHtml(fmtNumber(val))}`;
+      }catch(e){
+        valEl.innerHTML = '<span class="lbl">Kết quả:</span>—';
+      }
+      return;
+    }
+
+    if(!col || !dbColumns.includes(col)){
       valEl.innerHTML = '<span class="lbl">Kết quả:</span>—';
       return;
     }
@@ -1744,34 +1744,28 @@
     }
   }
 
+  function saveMainStatPrefs(){
+    if(!db) return;
+    saveIndexedSnapshot({
+      table: tableName, dbColumns: dbColumns.slice(), columns: displayCols.slice(),
+      stat1: statColumn1, stat2: statColumn2, label: stagingLabel,
+      sort: { col: currentSort.col, dir: currentSort.dir },
+      showSearchStrCol, showQrCol, pageSize,
+      mainStat: { func: mainStatFunc, col: mainStatCol }
+    }).catch(()=>{});
+  }
+
   el("mainStatFunc").addEventListener("change", ()=>{
     mainStatFunc = el("mainStatFunc").value;
     computeMainStat();
-    if(db){
-      saveIndexedSnapshot({
-        table: tableName, dbColumns: dbColumns.slice(), columns: displayCols.slice(),
-        stat1: statColumn1, stat2: statColumn2, label: stagingLabel,
-        sort: { col: currentSort.col, dir: currentSort.dir },
-        showSearchStrCol, showQrCol, pageSize,
-        mainStat: { func: mainStatFunc, col: mainStatCol }
-      }).catch(()=>{});
-    }
+    saveMainStatPrefs();
   });
   el("mainStatCol").addEventListener("change", ()=>{
     mainStatCol = el("mainStatCol").value;
     computeMainStat();
-    if(db){
-      saveIndexedSnapshot({
-        table: tableName, dbColumns: dbColumns.slice(), columns: displayCols.slice(),
-        stat1: statColumn1, stat2: statColumn2, label: stagingLabel,
-        sort: { col: currentSort.col, dir: currentSort.dir },
-        showSearchStrCol, showQrCol, pageSize,
-        mainStat: { func: mainStatFunc, col: mainStatCol }
-      }).catch(()=>{});
-    }
+    saveMainStatPrefs();
   });
 
-  // Thống kê lịch sử tìm kiếm — tính trên toàn bộ history.search
   function computeHistorySearchStat(){
     const valEl = el("histSearchStatValue");
     if(!valEl) return;
@@ -1789,13 +1783,11 @@
     }
     const nums = [];
     const distinct = new Set();
-    let countNonNull = 0;
     for(const e of list){
       const v = e.data ? e.data[col] : undefined;
       if(v === undefined || v === null) continue;
       const s = String(v).trim();
       if(s === "") continue;
-      countNonNull++;
       distinct.add(s);
       const num = Number(s.replace(/,/g, "."));
       if(!isNaN(num) && isFinite(num)) nums.push(num);
@@ -1856,28 +1848,11 @@
     }
     buildDisplayTableHeader();
     buildDbColSelect();
+    // Reset mainStatCol nếu cột cũ không còn hiển thị
+    if(mainStatCol && !displayCols.includes(mainStatCol)) mainStatCol = "";
     fillMainStatColSelect();
     currentPage = 1;
     await executeSearch(true);
-
-    const saveMeta = {
-      table: tableName,
-      dbColumns: dbColumns.slice(),
-      columns: displayCols.slice(),
-      stat1: statColumn1,
-      stat2: statColumn2,
-      label: stagingLabel,
-      sort: { col: currentSort.col, dir: currentSort.dir },
-      showSearchStrCol, showQrCol,
-      pageSize,
-      mainStat: { func: mainStatFunc, col: mainStatCol }
-    };
-    if(stagingLabel.includes('— sheet "')){
-      const m = stagingLabel.match(/— sheet "(.*)"$/);
-      if(m) saveMeta.sheet = m[1];
-    }
-    await saveIndexedSnapshot(saveMeta);
-    showToast(`Đã cập nhật: ${displayCols.length} cột hiển thị.`, false);
   }
 
   async function finishLoadingWithColumns(chosenCols, statCol1, statCol2){
@@ -1914,9 +1889,8 @@
     buildDbColSelect();
 
     // Mặc định thống kê chính: COUNT theo cột đầu tiên
-    if(!mainStatCol && displayCols.length){
-      mainStatCol = displayCols[0];
-    }
+    mainStatFunc = "count";
+    if(!mainStatCol && displayCols.length) mainStatCol = displayCols[0];
     fillMainStatColSelect();
 
     _allCountCache = null;
@@ -1925,24 +1899,6 @@
     currentWhere = { clause:"", params:[] };
     currentPage = 1;
     await executeSearch(true);
-
-    const saveMeta = {
-      table: tableName,
-      dbColumns: dbColumns.slice(),
-      columns: displayCols.slice(),
-      stat1: statColumn1,
-      stat2: statColumn2,
-      label: stagingLabel,
-      sort: { col: currentSort.col, dir: currentSort.dir },
-      showSearchStrCol, showQrCol,
-      pageSize,
-      mainStat: { func: mainStatFunc, col: mainStatCol }
-    };
-    if(stagingLabel.includes('— sheet "')){
-      const m = stagingLabel.match(/— sheet "(.*)"$/);
-      if(m) saveMeta.sheet = m[1];
-    }
-    await saveIndexedSnapshot(saveMeta);
 
     loadingScreen.style.display = "none";
     showToast(`Đã tải "${stagingLabel}" — bảng "${tableName}" — ${currentTotal.toLocaleString('vi-VN')} bản ghi, ${displayCols.length} cột hiển thị.`, false);
@@ -2048,6 +2004,8 @@
     syncPageSizeUI();
 
     // Khôi phục thống kê chính
+    mainStatFunc = "count";
+    mainStatCol = "";
     if(meta.mainStat && typeof meta.mainStat === "object"){
       mainStatFunc = meta.mainStat.func || "count";
       mainStatCol = meta.mainStat.col && dbColumns.includes(meta.mainStat.col) ? meta.mainStat.col : "";
@@ -2318,20 +2276,7 @@
       el("importFileInput").value = "";
       el("importFileName").textContent = "";
 
-      try{
-        await saveIndexedSnapshot({
-          table: tableName,
-          dbColumns: dbColumns.slice(),
-          columns: displayCols.slice(),
-          stat1: statColumn1,
-          stat2: statColumn2,
-          label: stagingLabel,
-          sort: { col: currentSort.col, dir: currentSort.dir },
-          showSearchStrCol, showQrCol,
-          pageSize,
-          mainStat: { func: mainStatFunc, col: mainStatCol }
-        });
-      }catch(e){ console.warn("Không lưu được sau import:", e); }
+      saveMainStatPrefs();
     }catch(err){
       if(importDb){ try{ importDb.close(); }catch(e){} }
       showToast("Lỗi khi import: " + err.message, true);
@@ -2423,7 +2368,6 @@
     else askDuplicateAction(entry, kind, onChoose);
   }
 
-  // Lưu kèm snapshot danh sách cột hiển thị lúc quét để render lịch sử sau này
   function addHistorySearch(term, qrTermRaw, qrTermTrimmed, rowid, rowData){
     const colsSnapshot = displayCols.filter(c=>dbColumns.includes(c)).slice();
     const entry = {
@@ -2450,7 +2394,6 @@
       }
       history.search.unshift(entry);
       historySearchPage = 1;
-      // Đảm bảo lịch sử thống kê có cột mặc định là cột đầu tiên
       if(!history.searchStat) history.searchStat = { func:"count", col:"" };
       if(!history.searchStat.col && colsSnapshot.length) history.searchStat.col = colsSnapshot[0];
       idbSaveHistory(history).catch(()=>{});
@@ -2518,8 +2461,17 @@
       }
     }
 
+    // Đảm bảo dropdown thống kê chính có cột mặc định
+    if(!mainStatCol){
+      const cols = displayCols.filter(c=>dbColumns.includes(c));
+      if(cols.length){
+        mainStatCol = cols[0];
+        el("mainStatCol").value = mainStatCol;
+      }
+    }
+
     renderPage();
-    computeMainStat();
+    computeMainStat();  // Luôn tự tính ngay sau khi tìm kiếm
     if(!silent) showToast(`Tìm thấy ${currentTotal.toLocaleString('vi-VN')} kết quả.`, false);
   }
 
@@ -2748,7 +2700,7 @@
   el("pgNext").addEventListener("click", ()=>{ currentPage++; renderPage(); });
   el("pgLast").addEventListener("click", ()=>{ currentPage=Math.ceil(currentTotal/pageSize)||1; renderPage(); });
 
-  // ================= Lịch sử — render =================
+  // ================= Lịch sử =================
   function updateSelBadges(){
     const s = selectedSearchIds.size;
     const n = selectedNotFoundIds.size;
@@ -2760,10 +2712,6 @@
     el("btnDeleteSelectedNotFound").style.display = n ? "" : "none";
   }
 
-  // Trả về danh sách cột để render lịch sử tìm kiếm:
-  //  - Ưu tiên cột đã lưu trong từng entry (entry.cols)
-  //  - Gộp các cột xuất hiện trong bất kỳ entry nào
-  //  - Nếu entry cũ chưa có cols, fallback lấy từ entry.data keys
   function getHistorySearchCols(){
     const set = new Set();
     history.search.forEach(e=>{
@@ -2773,7 +2721,6 @@
         Object.keys(e.data).forEach(c=> set.add(c));
       }
     });
-    // Ưu tiên thứ tự cột trong entry mới nhất
     const first = history.search.find(e=> Array.isArray(e.cols) && e.cols.length);
     if(first){
       const ordered = [];
@@ -2789,10 +2736,8 @@
     el("historySearchCount").textContent = searchTotal.toLocaleString('vi-VN');
     el("historySearchEmpty").style.display = searchTotal ? "none" : "block";
 
-    // Dùng cột đã lưu trong từng entry (không phụ thuộc displayCols hiện tại)
     const cols = getHistorySearchCols();
 
-    // Header lịch sử tìm kiếm
     const searchHeadHtml = [
       `<th style="width:34px;text-align:center;"><input type="checkbox" class="hist-check-all" data-kind="search" title="Chọn tất cả trang này"></th>`
     ]
@@ -2832,7 +2777,6 @@
 
     renderHistoryPagination("search", historySearchPage, searchTotalPages, searchTotal, sStart, sEnd, searchPageSize);
 
-    // Lịch sử không tìm thấy
     const nfTotal = history.notFound.length;
     el("historyNotFoundCount").textContent = nfTotal.toLocaleString('vi-VN');
     el("historyNotFoundEmpty").style.display = nfTotal ? "none" : "block";
@@ -2868,11 +2812,9 @@
 
     renderHistoryPagination("notFound", historyNotFoundPage, nfTotalPages, nfTotal, nStart, nEnd, nfPageSize);
 
-    // Cập nhật trạng thái checkbox chọn tất cả
     updateCheckAllState("search", sSlice);
     updateCheckAllState("notFound", nSlice);
 
-    // Gắn sự kiện checkbox từng dòng
     document.querySelectorAll(".hist-check-item").forEach(cb=>{
       cb.addEventListener("change", ()=>{
         const kind = cb.dataset.kind;
@@ -2890,7 +2832,6 @@
       });
     });
 
-    // Gắn sự kiện checkbox chọn tất cả đầu bảng
     document.querySelectorAll(".hist-check-all").forEach(master=>{
       master.addEventListener("change", ()=>{
         const kind = master.dataset.kind;
@@ -2905,7 +2846,6 @@
       });
     });
 
-    // Điền lại dropdown thống kê lịch sử theo cột khả dụng
     fillHistoryStatColSelect();
     computeHistorySearchStat();
     updateSelBadges();
@@ -3053,7 +2993,6 @@
     try{
       let data, fileName;
       if(isSearch){
-        // Dùng cột đã lưu của từng entry (gộp toàn bộ)
         const cols = getHistorySearchCols();
         const colSet = new Set(cols);
         list.forEach(e=>{ if(e.data) Object.keys(e.data).forEach(k=>colSet.add(k)); });
