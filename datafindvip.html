@@ -1,0 +1,3739 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quản lý dữ liệu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B1220;
+    --surface:#111A2E;
+    --surface-2:#152036;
+    --border:#223049;
+    --border-soft:#1A2740;
+    --accent:#2DD4BF;
+    --accent-dim:#17332F;
+    --accent-2:#F5A623;
+    --danger:#F0596B;
+    --text:#E6EDF7;
+    --text-muted:#8B98B1;
+    --text-faint:#5C6A85;
+    --radius:10px;
+    --font-display:'Be Vietnam Pro', sans-serif;
+    --font-body:'Inter', sans-serif;
+    --font-mono:'JetBrains Mono', monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1200px 500px at 90% -10%, rgba(45,212,191,0.08), transparent 60%),
+      radial-gradient(900px 500px at 5% 0%, rgba(245,166,35,0.05), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--font-body);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{ background:var(--accent); color:#04211D; }
+  a{color:var(--accent);}
+  ::-webkit-scrollbar{width:10px;height:10px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background:#2A3856;border-radius:8px;}
+  ::-webkit-scrollbar-thumb:hover{background:#354369;}
+
+  header{
+    position:sticky; top:0; z-index:60;
+    background:rgba(11,18,32,0.92);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--border-soft);
+  }
+  .header-inner{
+    max-width:1440px; margin:0 auto;
+    padding:12px 24px;
+    display:grid;
+    grid-template-columns:1fr auto;
+    grid-template-areas:
+      "top   menu"
+      "chip  chip"
+      "acts  acts";
+    column-gap:12px;
+    row-gap:10px;
+    align-items:center;
+  }
+  .header-top{ grid-area:top; display:flex; align-items:center; gap:12px; min-width:0; }
+  .brand{ display:flex; align-items:center; gap:12px; min-width:0; }
+  .brand-mark{
+    width:38px;height:38px;border-radius:9px;
+    background:linear-gradient(135deg, var(--accent), #14877a);
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--font-display); font-weight:800; color:#04211D; font-size:15px;
+    flex-shrink:0;
+    box-shadow:0 0 0 1px rgba(45,212,191,0.35), 0 6px 18px -6px rgba(45,212,191,0.5);
+  }
+  .brand-text h1{ font-family:var(--font-display); font-size:16.5px; font-weight:700; margin:0; letter-spacing:.1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .brand-text p{ margin:1px 0 0; font-size:12px; color:var(--text-muted); }
+
+  .source-chip{
+    grid-area:chip;
+    display:flex; align-items:center; gap:8px;
+    background:var(--surface); border:1px solid var(--border);
+    padding:7px 12px 7px 10px; border-radius:999px; font-size:12.5px; color:var(--text-muted);
+    min-width:0; width:100%;
+  }
+  .source-chip .dot{ width:7px;height:7px;border-radius:50%; background:var(--text-faint); flex-shrink:0; }
+  .source-chip.ok .dot{ background:var(--accent); box-shadow:0 0 8px var(--accent); }
+  .source-chip.err .dot{ background:var(--danger); box-shadow:0 0 8px var(--danger); }
+  .source-chip .fname{ color:var(--text); font-family:var(--font-mono); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+  .header-actions{ grid-area:acts; display:flex; gap:10px; flex-wrap:wrap; }
+
+  .btn{
+    font-family:var(--font-body); font-weight:600; font-size:13px;
+    border-radius:8px; border:1px solid var(--border); background:var(--surface);
+    color:var(--text); padding:9px 14px; cursor:pointer; display:inline-flex; align-items:center; gap:7px;
+    transition:.15s border-color, .15s background;
+    white-space:nowrap;
+  }
+  .btn:hover{ border-color:#33456B; background:var(--surface-2); }
+  .btn:disabled{ opacity:.4; cursor:not-allowed; }
+  .btn-accent{ background:var(--accent); color:#04211D; border-color:var(--accent); }
+  .btn-accent:hover{ filter:brightness(1.06); background:var(--accent); }
+  .btn-ghost{ background:transparent; }
+  .btn-sm{ padding:6px 10px; font-size:12px; }
+  .btn svg{ width:14px; height:14px; flex-shrink:0; }
+  input[type=file]{ display:none; }
+
+  .menu-wrap{ grid-area:menu; position:relative; justify-self:end; flex-shrink:0; }
+  .menu-btn{
+    width:40px; height:40px; border-radius:9px;
+    border:1px solid var(--border); background:var(--surface);
+    color:var(--text); cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    transition:.15s border-color, .15s background;
+    padding:0;
+  }
+  .menu-btn:hover{ border-color:#33456B; background:var(--surface-2); }
+  .menu-btn svg{ width:20px; height:20px; }
+  .menu-dropdown{
+    position:absolute; top:calc(100% + 8px); right:0;
+    min-width:240px;
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:12px; padding:6px;
+    box-shadow:0 20px 50px -12px rgba(0,0,0,0.7), 0 0 0 1px rgba(45,212,191,0.06);
+    display:none; flex-direction:column; gap:2px;
+    z-index:70;
+  }
+  .menu-dropdown.show{ display:flex; }
+  .menu-item{
+    display:flex; align-items:center; gap:10px;
+    padding:10px 12px; border-radius:8px;
+    background:transparent; border:none; color:var(--text);
+    font-family:var(--font-body); font-size:13px; font-weight:500;
+    cursor:pointer; text-align:left; width:100%;
+    transition:.12s background;
+  }
+  .menu-item:hover{ background:var(--surface-2); }
+  .menu-item.accent{ color:var(--accent); }
+  .menu-item svg{ width:16px; height:16px; flex-shrink:0; }
+
+  .table-pick-list{ display:flex; flex-direction:column; gap:8px; max-height:340px; overflow-y:auto; margin-bottom:4px; }
+  .table-pick-item{ display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--border); border-radius:9px; background:var(--bg); cursor:pointer; transition:border-color .12s; }
+  .table-pick-item:hover{ border-color:var(--accent); }
+  .table-pick-item input{ accent-color:var(--accent); width:15px; height:15px; flex-shrink:0; }
+  .table-pick-item .tbl-name{ font-family:var(--font-mono); font-size:13px; color:var(--text); flex:1; }
+  .table-pick-item .tbl-count{ font-size:11.5px; color:var(--text-faint); white-space:nowrap; }
+
+  .col-check-actions{ display:flex; gap:8px; margin-bottom:10px; }
+  .col-check-list{ display:flex; flex-direction:column; gap:2px; max-height:320px; overflow-y:auto; border:1px solid var(--border); border-radius:9px; padding:6px; background:var(--bg); margin-bottom:4px; }
+  .col-check{ display:flex; align-items:center; gap:9px; padding:7px 8px; border-radius:6px; cursor:pointer; font-size:13px; }
+  .col-check:hover{ background:var(--surface); }
+  .col-check input{ accent-color:var(--accent); width:15px; height:15px; flex-shrink:0; }
+  .col-check span:not(.col-check-key){ flex:1; color:var(--text); }
+  .col-check-key{ font-family:var(--font-mono); font-size:11px; color:var(--text-faint); white-space:nowrap; }
+  .stat-select-row{ display:flex; gap:10px; }
+  .stat-select-row select{ flex:1; }
+
+  .wrap{ max-width:1440px; margin:0 auto; padding:22px 24px 60px; }
+
+  .stat-row{ display:none; }
+
+  .panel{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); margin-bottom:16px; }
+  .toolbar{ padding:16px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; border-bottom:1px solid var(--border-soft); }
+  .search-box{ flex:1 1 260px; position:relative; min-width:220px; display:flex; gap:8px; }
+  .search-box .input-wrap{ position:relative; flex:1; }
+  .search-box svg{ position:absolute; left:11px; top:50%; transform:translateY(-50%); width:15px;height:15px; color:var(--text-faint); }
+  .search-box input{
+    width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text);
+    padding:9px 46px 9px 32px; border-radius:8px; font-size:13.5px; font-family:var(--font-body);
+  }
+  .search-box input:focus{ outline:none; border-color:var(--accent); }
+
+  .qr-btn{
+    position:absolute; right:3px; top:50%; transform:translateY(-50%);
+    width:38px; height:38px; border-radius:7px; border:1px solid transparent;
+    background:transparent; color:var(--text-faint); cursor:pointer;
+    display:flex; align-items:center; justify-content:center; padding:0;
+    transition:.15s; -webkit-tap-highlight-color:transparent; touch-action:manipulation;
+  }
+  .qr-btn svg{ width:19px; height:19px; pointer-events:none; }
+  .qr-btn:hover{ color:var(--accent); background:var(--accent-dim); border-color:rgba(45,212,191,0.3); }
+  .qr-btn:active{ background:var(--accent-dim); color:var(--accent); }
+
+  .qr-extract-range{
+    display:flex; align-items:center; gap:5px; font-size:12.5px; color:var(--text-muted);
+    white-space:nowrap; flex:0 0 auto;
+  }
+  .qr-extract-range input{
+    width:36px; background:var(--bg); border:1px solid var(--border); color:var(--text);
+    padding:8px 2px; border-radius:8px; font-size:12.5px; font-family:var(--font-mono); text-align:center;
+  }
+  .qr-extract-range input:focus{ outline:none; border-color:var(--accent); }
+
+  .qr-modal-card{ width:min(460px, 100%); }
+  .qr-video-wrap{
+    position:relative; width:100%; aspect-ratio:4/3; background:#000; border-radius:10px;
+    overflow:hidden; border:1px solid var(--border);
+  }
+  .qr-video-wrap video{ width:100%; height:100%; object-fit:cover; display:block; }
+  .qr-video-frame{
+    position:absolute; inset:14%; border:2px solid var(--accent); border-radius:12px;
+    box-shadow:0 0 0 2000px rgba(0,0,0,0.35); pointer-events:none;
+  }
+  .qr-zoom-row{ display:flex; align-items:center; gap:10px; margin-top:14px; font-size:12.5px; color:var(--text-muted); }
+  .qr-zoom-row input[type=range]{ flex:1; accent-color:var(--accent); }
+  .qr-zoom-val{ font-family:var(--font-mono); color:var(--text); min-width:28px; text-align:right; }
+  select{
+    background:var(--bg); border:1px solid var(--border); color:var(--text);
+    padding:9px 10px; border-radius:8px; font-size:13px; font-family:var(--font-body);
+    min-width:150px;
+  }
+  select:disabled{ opacity:.45; }
+  select:focus{ outline:none; border-color:var(--accent); }
+  .toolbar .count{ font-size:12.5px; color:var(--text-muted); margin-left:auto; padding-left:8px; white-space:nowrap; }
+  .hint{ font-size:12px; color:var(--text-faint); padding:0 16px 14px; margin-top:-4px; }
+
+  .exact-toggle{ display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--text-muted); cursor:pointer; user-select:none; white-space:nowrap; }
+  .exact-toggle input{ accent-color:var(--accent); width:14px; height:14px; cursor:pointer; }
+  .exact-toggle:hover{ color:var(--text); }
+
+  .col-filter-row th{ position:static; padding:8px 10px 10px; background:var(--surface); border-bottom:1px solid var(--border-soft); cursor:default; text-transform:none; letter-spacing:normal; }
+  .col-filter-row input{
+    width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text);
+    padding:6px 8px; border-radius:6px; font-size:12px; font-family:var(--font-body); font-weight:400;
+    text-transform:none; letter-spacing:normal;
+  }
+  .col-filter-row input::placeholder{ color:var(--text-faint); }
+  .col-filter-row input:focus{ outline:none; border-color:var(--accent); }
+
+  .table-scroll{ overflow-x:auto; }
+  table{ width:100%; border-collapse:collapse; font-size:13px; min-width:820px; }
+  thead th{
+    text-align:left; font-family:var(--font-display); font-weight:600; font-size:11.5px;
+    text-transform:uppercase; letter-spacing:.04em; color:var(--text-muted);
+    padding:11px 14px; border-bottom:1px solid var(--border); position:sticky; top:0; background:var(--surface);
+    cursor:pointer; user-select:none; white-space:nowrap;
+  }
+  thead th:hover{ color:var(--text); }
+  thead th .arrow{ font-size:10px; margin-left:4px; opacity:.6; }
+  tbody td{ padding:11px 14px; border-bottom:1px solid var(--border-soft); vertical-align:top; }
+  tbody tr{ cursor:pointer; transition:.12s background; }
+  tbody tr:hover{ background:var(--surface-2); }
+  tbody tr:last-child td{ border-bottom:none; }
+  .name-cell{ font-weight:600; }
+  .mono{ font-family:var(--font-mono); font-size:12px; color:var(--text-muted); }
+  .badge{ display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; background:var(--accent-dim); color:var(--accent); border:1px solid rgba(45,212,191,0.28); white-space:nowrap; }
+
+  .empty-state{ padding:60px 20px; text-align:center; color:var(--text-muted); }
+  .empty-state svg{ width:40px;height:40px; color:var(--text-faint); margin-bottom:10px; }
+
+  .pagination{ display:flex; align-items:center; gap:6px; padding:14px 16px; justify-content:flex-end; flex-wrap:wrap; }
+  .pagination .pg-info{ font-size:12.5px; color:var(--text-muted); margin-right:auto; }
+  .pg-btn{ width:30px;height:30px; border-radius:7px; border:1px solid var(--border); background:var(--bg); color:var(--text-muted); font-size:12.5px; cursor:pointer; display:flex;align-items:center;justify-content:center; font-family:var(--font-mono); }
+  .pg-btn:hover:not(:disabled){ border-color:var(--accent); color:var(--text); }
+  .pg-btn:disabled{ opacity:.35; cursor:not-allowed; }
+  .pg-btn.active{ background:var(--accent); color:#04211D; border-color:var(--accent); font-weight:700; }
+
+  .pg-size-wrap{ display:flex; align-items:center; gap:5px; font-size:12px; color:var(--text-muted); margin-right:8px; white-space:nowrap; }
+  .pg-size-select{
+    background:var(--bg); border:1px solid var(--border); color:var(--text);
+    padding:5px 6px; border-radius:6px; font-size:12px; font-family:var(--font-mono);
+    min-width:70px;
+  }
+  .pg-size-select:focus{ outline:none; border-color:var(--accent); }
+  .pg-size-input{
+    width:60px; background:var(--bg); border:1px solid var(--border); color:var(--text);
+    padding:5px 6px; border-radius:6px; font-size:12px; font-family:var(--font-mono);
+    text-align:center;
+  }
+  .pg-size-input:focus{ outline:none; border-color:var(--accent); }
+
+  .overlay{ position:fixed; inset:0; background:rgba(4,8,16,0.6); backdrop-filter:blur(2px); opacity:0; pointer-events:none; transition:.2s opacity; z-index:50; }
+  .overlay.show{ opacity:1; pointer-events:auto; }
+
+  .drawer{ position:fixed; top:0; right:0; height:100%; width:min(460px, 100%); background:var(--surface); border-left:1px solid var(--border); transform:translateX(100%); transition:.28s cubic-bezier(.22,.9,.32,1); z-index:51; display:flex; flex-direction:column; }
+  .drawer.show{ transform:translateX(0); }
+  .drawer-head{ padding:20px 22px 16px; border-bottom:1px solid var(--border-soft); position:relative; }
+  .drawer-head .stt{ font-family:var(--font-mono); font-size:11px; color:var(--text-faint); text-transform:uppercase; letter-spacing:.06em; }
+  .drawer-head h2{ font-family:var(--font-display); font-size:19px; margin:6px 0 0; line-height:1.3; }
+  .drawer-close{ position:absolute; top:16px; right:18px; width:30px;height:30px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text-muted); cursor:pointer; display:flex;align-items:center;justify-content:center; }
+  .drawer-close:hover{ color:var(--text); border-color:#33456B; }
+  .drawer-body{ padding:18px 22px 40px; overflow-y:auto; flex:1; }
+  .dgroup{ margin-bottom:22px; }
+  .dgroup-title{ font-family:var(--font-display); font-size:11.5px; text-transform:uppercase; letter-spacing:.07em; color:var(--accent); font-weight:700; margin-bottom:10px; display:flex; align-items:center; gap:8px; }
+  .dgroup-title::after{ content:''; flex:1; height:1px; background:var(--border-soft); }
+  .dfield{ display:flex; justify-content:space-between; gap:14px; padding:8px 0; border-bottom:1px solid var(--border-soft); font-size:13px; }
+  .dfield:last-child{ border-bottom:none; }
+  .dfield .k{ color:var(--text-muted); flex-shrink:0; }
+  .dfield .v{ text-align:right; font-weight:500; word-break:break-word; }
+  .dfield .v.mono{ font-family:var(--font-mono); font-weight:400; }
+
+  .modal{
+    position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center;
+    opacity:0; pointer-events:none; transition:.2s opacity; padding:20px;
+  }
+  .modal.show{ opacity:1; pointer-events:auto; }
+  .modal-backdrop{ position:absolute; inset:0; background:rgba(4,8,16,0.7); backdrop-filter:blur(3px); }
+  .modal-card{
+    position:relative; background:var(--surface); border:1px solid var(--border); border-radius:14px;
+    width:min(600px, 100%); max-height:88vh; overflow-y:auto; box-shadow:0 30px 70px -20px rgba(0,0,0,0.6);
+  }
+  .modal-head{ padding:20px 24px 14px; border-bottom:1px solid var(--border-soft); display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+  .modal-head h3{ font-family:var(--font-display); font-size:17px; margin:0 0 4px; }
+  .modal-head p{ margin:0; font-size:12.5px; color:var(--text-muted); }
+  .modal-close{ width:30px;height:30px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text-muted); cursor:pointer; display:flex;align-items:center;justify-content:center; flex-shrink:0; }
+  .modal-close:hover{ color:var(--text); border-color:#33456B; }
+  .modal-body{ padding:20px 24px 24px; }
+  .step{ margin-bottom:18px; }
+  .step-label{ display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:600; color:var(--text); margin-bottom:8px; }
+  .step-num{ width:20px;height:20px; border-radius:50%; background:var(--accent-dim); color:var(--accent); font-size:11px; font-weight:700; display:flex;align-items:center;justify-content:center; font-family:var(--font-mono); flex-shrink:0; }
+  .step select, .step .file-btn{ width:100%; }
+  .file-drop{
+    border:1.5px dashed var(--border); border-radius:9px; padding:16px; text-align:center; cursor:pointer;
+    font-size:12.5px; color:var(--text-muted); transition:.15s;
+  }
+  .file-drop:hover{ border-color:var(--accent); color:var(--text); }
+  .file-drop .fn{ color:var(--accent); font-family:var(--font-mono); font-size:12px; margin-top:4px; word-break:break-all; }
+  .progress-wrap{ margin-top:14px; display:none; }
+  .progress-wrap.show{ display:block; }
+  .progress-bar-bg{ height:7px; border-radius:5px; background:var(--bg); border:1px solid var(--border); overflow:hidden; }
+  .progress-bar-fill{ height:100%; width:0%; background:linear-gradient(90deg, var(--accent), #14877a); transition:width .15s; }
+  .progress-text{ font-size:12px; color:var(--text-muted); margin-top:6px; }
+  .modal-actions{ display:flex; gap:10px; margin-top:6px; }
+  .result-summary{ margin-top:14px; padding:12px 14px; background:var(--bg); border:1px solid var(--border); border-radius:9px; font-size:13px; display:none; }
+  .result-summary.show{ display:block; }
+  .result-summary b{ color:var(--accent); }
+
+  .loading-screen{ position:fixed; inset:0; background:var(--bg); z-index:100; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:14px; }
+  .spinner{ width:34px;height:34px; border-radius:50%; border:3px solid var(--border); border-top-color:var(--accent); animation:spin .8s linear infinite; }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  .loading-screen p{ color:var(--text-muted); font-size:13px; }
+
+  .toast{ position:fixed; bottom:22px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--surface-2); border:1px solid var(--border); color:var(--text); padding:12px 18px; border-radius:10px; font-size:13px; z-index:80; opacity:0; pointer-events:none; transition:.25s; box-shadow:0 12px 30px -8px rgba(0,0,0,0.5); max-width:460px; }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .toast.err{ border-color:rgba(240,89,107,0.4); }
+
+  footer{ text-align:center; padding:30px 20px 40px; color:var(--text-faint); font-size:12px; }
+
+  .match-pair-row{ display:flex; gap:8px; align-items:center; padding:8px; border:1px solid var(--border); border-radius:9px; background:var(--bg); }
+  .match-pair-row .pair-idx{ font-family:var(--font-mono); font-size:11px; color:var(--text-faint); min-width:18px; text-align:center; }
+  .match-pair-row select{ flex:1; min-width:0; padding:7px 8px; font-size:12.5px; }
+  .match-pair-row .pair-arrow{ color:var(--text-muted); font-size:12px; flex-shrink:0; }
+  .match-pair-row .mp-remove{ padding:6px 9px; color:var(--danger); flex-shrink:0; }
+
+  /* ===== Lịch sử ===== */
+  .history-panel{ margin-top:6px; }
+  .history-panel .panel-head{ display:flex; align-items:center; gap:10px; padding:14px 16px 10px; border-bottom:1px solid var(--border-soft); flex-wrap:wrap; }
+  .history-panel .panel-head h3{ font-family:var(--font-display); font-size:14px; margin:0; font-weight:700; }
+  .history-panel .panel-head .count-badge{ font-size:11.5px; color:var(--text-muted); background:var(--bg); border:1px solid var(--border); padding:2px 9px; border-radius:999px; font-family:var(--font-mono); }
+  .history-panel .panel-head .sel-badge{ font-size:11.5px; color:#04211D; background:var(--accent-2); border:1px solid var(--accent-2); padding:2px 9px; border-radius:999px; font-family:var(--font-mono); font-weight:700; }
+  .history-panel .panel-head .spacer{ flex:1; }
+  .history-scroll{ overflow-x:auto; max-height:520px; overflow-y:auto; }
+  .history-scroll table{ min-width:520px; font-size:12.5px; }
+  .history-scroll thead th{ position:sticky; top:0; z-index:1; font-size:10.5px; padding:9px 12px; }
+  .history-scroll tbody td{ padding:8px 12px; vertical-align:top; }
+  .history-scroll tbody tr{ cursor:default; }
+  .history-scroll tbody tr:hover{ background:var(--surface-2); }
+  .history-scroll tbody tr.selected{ background:rgba(245,166,35,0.08); }
+  .history-empty{ padding:20px 16px; color:var(--text-faint); font-size:12.5px; text-align:center; }
+  .history-chip{ display:inline-block; font-family:var(--font-mono); font-size:11.5px; padding:2px 8px; border-radius:6px; background:var(--bg); border:1px solid var(--border); color:var(--text); max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; vertical-align:middle; }
+  .history-chip.hl{ color:#04211D; background:var(--accent); border-color:var(--accent); }
+  .history-time{ font-family:var(--font-mono); font-size:11px; color:var(--text-faint); white-space:nowrap; }
+  .btn-danger-ghost{ color:var(--danger); border-color:rgba(240,89,107,0.3); }
+  .btn-danger-ghost:hover{ background:rgba(240,89,107,0.1); border-color:var(--danger); }
+  .btn-warn-ghost{ color:var(--accent-2); border-color:rgba(245,166,35,0.3); }
+  .btn-warn-ghost:hover{ background:rgba(245,166,35,0.1); border-color:var(--accent-2); }
+
+  td.col-search-str{ font-size:11.5px; color:var(--accent); max-width:180px; }
+  td.col-qr{ font-size:11.5px; color:var(--accent-2); max-width:180px; }
+  th.col-search-str{ color:var(--accent); }
+  th.col-qr{ color:var(--accent-2); }
+
+  .hist-check-cell{ width:34px; text-align:center; }
+  .hist-check-cell input{ accent-color:var(--accent); width:15px; height:15px; cursor:pointer; }
+
+  .dup-criteria-list{ display:flex; flex-direction:column; gap:2px; max-height:320px; overflow-y:auto; border:1px solid var(--border); border-radius:9px; padding:6px; background:var(--bg); margin-bottom:10px; }
+  .dup-summary{ padding:12px 14px; background:var(--bg); border:1px solid var(--border); border-radius:9px; font-size:13px; margin-top:10px; display:none; }
+  .dup-summary.show{ display:block; }
+  .dup-summary b{ color:var(--accent); }
+  .dup-summary .dup-group-list{ max-height:220px; overflow-y:auto; margin-top:8px; padding:6px; background:var(--surface); border:1px solid var(--border); border-radius:6px; font-family:var(--font-mono); font-size:11.5px; }
+  .dup-summary .dup-group-item{ padding:4px 0; border-bottom:1px solid var(--border-soft); }
+  .dup-summary .dup-group-item:last-child{ border-bottom:none; }
+  .dup-summary .dup-group-key{ color:var(--accent-2); font-weight:600; }
+  .dup-summary .dup-group-ids{ color:var(--text-muted); margin-left:6px; }
+
+  /* ===== THỐNG KÊ ===== */
+  .stat-panel{
+    margin-top:10px;
+    border:1px solid var(--border);
+    border-radius:10px;
+    background:var(--bg);
+    padding:12px 14px;
+  }
+  .stat-controls{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:10px;
+    margin-bottom:10px;
+  }
+  .stat-controls label{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    font-size:12.5px;
+    color:var(--text-muted);
+    white-space:nowrap;
+  }
+  .stat-controls select{
+    padding:6px 10px;
+    font-size:12.5px;
+    min-width:140px;
+  }
+  .stat-controls .stat-value{
+    margin-left:auto;
+    font-family:var(--font-mono);
+    font-size:15px;
+    font-weight:600;
+    color:var(--accent);
+    padding:5px 12px;
+    border-radius:8px;
+    background:var(--accent-dim);
+    border:1px solid rgba(45,212,191,0.3);
+  }
+  .stat-controls .stat-value .lbl{
+    color:var(--text-muted);
+    font-weight:400;
+    margin-right:6px;
+    font-size:12px;
+  }
+  .stat-multi{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  .stat-chip{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    padding:6px 12px;
+    border:1px solid var(--border);
+    border-radius:999px;
+    background:var(--surface);
+    font-size:12.5px;
+    color:var(--text-muted);
+  }
+  .stat-chip b{
+    color:var(--accent);
+    font-family:var(--font-mono);
+    font-size:14px;
+    font-weight:700;
+  }
+
+  /* ===== Tối ưu giao diện ĐIỆN THOẠI ===== */
+  @media (max-width:720px){
+    .header-inner{ padding:10px 12px; column-gap:8px; row-gap:8px; }
+    .brand{ gap:8px; }
+    .brand-mark{ width:30px; height:30px; font-size:12px; border-radius:7px; }
+    .brand-text h1{ font-size:14px; }
+    .menu-btn{ width:36px; height:36px; border-radius:8px; }
+    .menu-btn svg{ width:18px; height:18px; }
+    .menu-dropdown{ min-width:220px; top:calc(100% + 6px); right:0; left:auto; }
+    .menu-item{ padding:9px 10px; font-size:12.5px; }
+    .menu-item svg{ width:15px; height:15px; }
+    .source-chip{ padding:6px 10px 6px 8px; font-size:11.5px; }
+    .source-chip .fname{ font-size:11px; }
+    .header-actions > .btn{
+      flex:1 1 calc(50% - 5px);
+      min-width:0;
+      padding:8px 8px;
+      font-size:12px;
+      gap:6px;
+      justify-content:center;
+      border-radius:7px;
+    }
+    .header-actions > .btn svg{ width:13px; height:13px; }
+    .wrap{ padding:10px 10px 40px; }
+    .panel{ border-radius:9px; margin-bottom:12px; }
+    .toolbar{ padding:10px; gap:8px; }
+    .search-box{ flex:1 1 100%; min-width:0; gap:6px; }
+    .search-box input{ font-size:13px; padding:8px 42px 8px 30px; }
+    .search-box svg{ left:9px; width:14px; height:14px; }
+    .qr-btn{ width:36px; height:36px; }
+    .qr-btn svg{ width:18px; height:18px; }
+    .search-box #btnSearch{ padding:8px 12px; font-size:12px; flex-shrink:0; }
+    .qr-extract-range{ font-size:11.5px; gap:4px; }
+    .qr-extract-range input{ width:32px; padding:6px 2px; font-size:11.5px; }
+    .exact-toggle{ font-size:11.5px; }
+    .toolbar #btnReset{ padding:7px 10px; font-size:11.5px; }
+    .toolbar .count{ font-size:11.5px; width:100%; margin-left:0; text-align:right; }
+    .hint{ font-size:11px; padding:0 10px 10px; }
+    thead th, tbody td{ padding:8px 8px; font-size:12.5px; }
+    thead th{ font-size:10.5px; }
+    .pagination{ padding:10px; gap:5px; }
+    .pagination .pg-info{ font-size:11.5px; }
+    .pg-size-wrap{ margin-right:0; font-size:11px; }
+    .pg-size-select{ padding:4px 5px; font-size:11px; min-width:58px; }
+    .pg-size-input{ width:50px; padding:4px 5px; font-size:11px; }
+    .pg-btn{ width:28px; height:28px; font-size:11.5px; }
+    .history-panel .panel-head{ padding:10px 10px 8px; gap:6px; }
+    .history-panel .panel-head h3{ font-size:13px; }
+    .history-panel .panel-head .btn{ padding:5px 8px; font-size:11px; }
+    .history-panel .panel-head .btn svg{ width:12px; height:12px; }
+    .history-panel .panel-head .count-badge,
+    .history-panel .panel-head .sel-badge{ font-size:10.5px; padding:1px 7px; }
+    .history-scroll table{ font-size:12px; }
+    .history-scroll thead th{ padding:7px 9px; font-size:10px; }
+    .history-scroll tbody td{ padding:7px 9px; }
+    .history-chip{ font-size:11px; padding:1px 6px; max-width:180px; }
+    .modal{ padding:10px; }
+    .modal-card{ border-radius:12px; }
+    .modal-head{ padding:14px 14px 10px; }
+    .modal-head h3{ font-size:15px; }
+    .modal-head p{ font-size:11.5px; }
+    .modal-body{ padding:14px 14px 16px; }
+    .step-label{ font-size:11.5px; }
+    .step-num{ width:18px; height:18px; font-size:10.5px; }
+    .modal-actions{ flex-direction:column; }
+    .modal-actions .btn{ width:100%; justify-content:center; }
+    .drawer{ width:100%; }
+    .drawer-head{ padding:16px 16px 12px; }
+    .drawer-head h2{ font-size:17px; }
+    .drawer-body{ padding:14px 16px 30px; }
+    .match-pair-row{ flex-wrap:wrap; }
+    .match-pair-row select{ flex-basis:100%; }
+    .match-pair-row .pair-arrow{ display:none; }
+    footer{ padding:20px 12px 30px; font-size:11px; }
+    .stat-panel{ padding:10px 10px; }
+    .stat-controls{ gap:8px; }
+    .stat-controls label{ font-size:11.5px; }
+    .stat-controls select{ font-size:11.5px; padding:5px 8px; min-width:110px; }
+    .stat-controls .stat-value{ margin-left:0; width:100%; text-align:center; font-size:14px; }
+    .stat-chip{ font-size:11.5px; padding:5px 10px; }
+    .stat-chip b{ font-size:13px; }
+  }
+  @media (max-width:380px){
+    .brand-text h1{ font-size:13px; }
+    .header-actions > .btn{ font-size:11.5px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="loading-screen" id="loadingScreen">
+  <div class="spinner"></div>
+  <p id="loadingText">Đang khởi tạo công cụ đọc dữ liệu…</p>
+</div>
+
+<header>
+  <div class="header-inner">
+    <div class="header-top">
+      <div class="brand">
+        <div class="brand-mark">DATA</div>
+        <div class="brand-text">
+          <h1>Quản lý dữ liệu</h1>
+        </div>
+      </div>
+    </div>
+
+    <div class="menu-wrap">
+      <button class="menu-btn" id="btnMenuToggle" title="Menu chức năng" aria-label="Menu chức năng">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <div class="menu-dropdown" id="menuDropdown">
+        <button class="menu-item" id="btnChooseCols">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+          Chọn cột hiển thị
+        </button>
+        <button class="menu-item" id="btnImportData">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+          Import thêm (.db)
+        </button>
+        <button class="menu-item" id="btnExcelSearch">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+          Search Excel
+        </button>
+        <button class="menu-item accent" id="btnExport">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M6 15v4a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-4"/><path d="M9 10l3 3 3-3"/></svg>
+          Xuất Excel kết quả
+        </button>
+        <button class="menu-item" id="btnExportRemaining" title="Xuất Excel các dòng KHÔNG có trong lịch sử tìm kiếm">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M6 15v4a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-4"/><path d="M9 10l3 3 3-3"/><line x1="3" y1="3" x2="7" y2="7"/></svg>
+          Excel còn lại
+        </button>
+      </div>
+    </div>
+
+    <div class="source-chip" id="sourceChip">
+      <span class="dot"></span>
+      <span class="fname" id="sourceFname">Hãy chọn</span>
+    </div>
+
+    <div class="header-actions">
+      <button class="btn" id="btnPickFile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Chọn file
+      </button>
+      <input type="file" id="filePicker" accept=".db,.sqlite,.sqlite3,.xlsx,.xls">
+      <button class="btn" id="btnClearStorage" title="Xóa dữ liệu đã lưu trên trình duyệt">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+        Xóa lưu
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="stat-row" id="statRow">
+    <div class="stat-card"><div class="num" id="statTotal">0</div><div class="lbl">Tổng số</div></div>
+    <div class="stat-card"><div class="num" id="statCustom1">—</div><div class="lbl" id="statCustom1Lbl">Số Group</div></div>
+    <div class="stat-card"><div class="num" id="statCustom2">—</div><div class="lbl" id="statCustom2Lbl">Số Group</div></div>
+    <div class="stat-card"><div class="num" id="statFiltered">0</div><div class="lbl">Đang hiển thị</div></div>
+  </div>
+
+  <div class="panel">
+    <div class="toolbar">
+      <div class="search-box">
+        <div class="input-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="searchInput" placeholder="Nhập từ khoá">
+          <button type="button" class="qr-btn" id="btnQrScan" title="Quét mã QR / mã vạch">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><line x1="14" y1="14" x2="14" y2="14.01"/><line x1="18" y1="14" x2="18" y2="21"/><line x1="21" y1="14" x2="21" y2="14.01"/><line x1="14" y1="18" x2="17" y2="18"/><line x1="14" y1="21" x2="14" y2="21.01"/><line x1="21" y1="18" x2="21" y2="21"/></svg>
+          </button>
+        </div>
+        <button class="btn btn-accent" id="btnSearch">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          Tìm kiếm
+        </button>
+      </div>
+      <div class="qr-extract-range" title="Vị trí ký tự cần lấy từ mã QR/mã vạch quét được">
+        <span>Lấy ký tự</span>
+        <input type="number" id="qrFromPos" min="1" step="1" value="1">
+        <span>đến</span>
+        <input type="number" id="qrToPos" min="1" step="1" value="12">
+      </div>
+      <label class="exact-toggle" for="exactMatch">
+        <input type="checkbox" id="exactMatch">
+        Tìm chính xác
+      </label>
+      <button class="btn btn-ghost" id="btnReset">Đặt lại</button>
+      <span class="count" id="resultCount">0 kết quả</span>
+    </div>
+    <div class="hint">Nhập điều kiện rồi bấm <b>Tìm kiếm</b></div>
+    <div class="table-scroll">
+      <table>
+        <thead id="tableHead"></thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+      <div class="empty-state" id="emptyState" style="display:none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <div>Không tìm thấy kết quả phù hợp.</div>
+      </div>
+    </div>
+
+    <!-- ===== THỐNG KÊ BẢNG CHÍNH ===== -->
+    <div class="stat-panel" id="mainStatPanel">
+      <div class="stat-controls">
+        <label>Hàm:
+          <select id="mainStatFunc">
+            <option value="count">COUNT (đếm dòng)</option>
+            <option value="countDistinct">COUNT DISTINCT (đếm khác nhau)</option>
+            <option value="sum">SUM (tổng)</option>
+            <option value="avg">AVG (trung bình)</option>
+            <option value="min">MIN (nhỏ nhất)</option>
+            <option value="max">MAX (lớn nhất)</option>
+          </select>
+        </label>
+        <label>Cột:
+          <select id="mainStatCol"><option value="">— Không dùng —</option></select>
+        </label>
+        <span class="stat-value" id="mainStatValue"><span class="lbl">Kết quả:</span>—</span>
+      </div>
+    </div>
+
+    <div class="pagination" id="mainPagination">
+      <div class="pg-size-wrap">
+        <span>Số dòng/trang</span>
+        <select class="pg-size-select" id="pageSizeSelect">
+          <option value="10">10</option>
+          <option value="20">20</option>
+          <option value="50">50</option>
+          <option value="100">100</option>
+          <option value="200">200</option>
+          <option value="500">500</option>
+          <option value="1000">1000</option>
+          <option value="custom">Tùy chỉnh…</option>
+        </select>
+        <input type="number" class="pg-size-input" id="pageSizeInput" min="1" max="100000" step="1" style="display:none;" placeholder="Số dòng">
+      </div>
+      <span class="pg-info" id="pgInfo"></span>
+      <button class="pg-btn" id="pgFirst">«</button>
+      <button class="pg-btn" id="pgPrev">‹</button>
+      <span id="pgNumbers" style="display:flex;gap:6px;"></span>
+      <button class="pg-btn" id="pgNext">›</button>
+      <button class="pg-btn" id="pgLast">»</button>
+    </div>
+  </div>
+
+  <!-- ===== Lịch sử tìm kiếm ===== -->
+  <div class="panel history-panel">
+    <div class="panel-head">
+      <h3>Lịch sử tìm kiếm</h3>
+      <span class="count-badge" id="historySearchCount">0</span>
+      <span class="sel-badge" id="historySearchSelBadge" style="display:none;">Đã chọn: 0</span>
+      <span class="spacer"></span>
+      <button class="btn btn-ghost btn-sm btn-warn-ghost" id="btnFindDup" title="Tìm & xóa dòng trùng theo tiêu chí">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M21 3l-7 7"/><path d="M8 21H3v-5"/><path d="M3 21l7-7"/><circle cx="12" cy="12" r="3"/></svg>
+        Xóa trùng
+      </button>
+      <button class="btn btn-ghost btn-sm" id="btnExportHistorySearch" title="Xuất lịch sử tìm kiếm ra Excel">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M6 15v4a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-4"/><path d="M9 10l3 3 3-3"/></svg>
+        Xuất Excel
+      </button>
+      <button class="btn btn-ghost btn-sm btn-danger-ghost" id="btnDeleteSelectedSearch" style="display:none;" title="Xóa các dòng đã chọn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        Xóa đã chọn
+      </button>
+      <button class="btn btn-ghost btn-sm btn-danger-ghost" id="btnClearHistorySearch">Xóa lịch sử</button>
+    </div>
+    <div class="history-scroll">
+      <table>
+        <thead id="historySearchHead"></thead>
+        <tbody id="historySearchBody"></tbody>
+      </table>
+      <div class="history-empty" id="historySearchEmpty">Chưa có lịch sử. Lịch sử chỉ lưu khi tìm kiếm trả về đúng 1 kết quả.</div>
+    </div>
+
+    <!-- ===== THỐNG KÊ LỊCH SỬ TÌM KIẾM ===== -->
+    <div class="stat-panel" id="historySearchStatPanel">
+      <div class="stat-controls">
+        <label>Hàm:
+          <select id="histSearchStatFunc">
+            <option value="count">COUNT (đếm dòng)</option>
+            <option value="countDistinct">COUNT DISTINCT</option>
+            <option value="sum">SUM (tổng)</option>
+            <option value="avg">AVG (trung bình)</option>
+            <option value="min">MIN (nhỏ nhất)</option>
+            <option value="max">MAX (lớn nhất)</option>
+          </select>
+        </label>
+        <label>Cột:
+          <select id="histSearchStatCol"><option value="">— Không dùng —</option></select>
+        </label>
+        <span class="stat-value" id="histSearchStatValue"><span class="lbl">Kết quả:</span>—</span>
+      </div>
+    </div>
+
+    <div class="pagination" id="historySearchPagination"></div>
+  </div>
+
+  <!-- ===== Lịch sử KHÔNG tìm thấy ===== -->
+  <div class="panel history-panel">
+    <div class="panel-head">
+      <h3>Lịch sử không tìm thấy</h3>
+      <span class="count-badge" id="historyNotFoundCount">0</span>
+      <span class="sel-badge" id="historyNotFoundSelBadge" style="display:none;">Đã chọn: 0</span>
+      <span class="spacer"></span>
+      <button class="btn btn-ghost btn-sm" id="btnExportHistoryNotFound" title="Xuất lịch sử không tìm thấy ra Excel">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M6 15v4a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-4"/><path d="M9 10l3 3 3-3"/></svg>
+        Xuất Excel
+      </button>
+      <button class="btn btn-ghost btn-sm btn-danger-ghost" id="btnDeleteSelectedNotFound" style="display:none;" title="Xóa các dòng đã chọn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        Xóa đã chọn
+      </button>
+      <button class="btn btn-ghost btn-sm btn-danger-ghost" id="btnClearHistoryNotFound">Xóa lịch sử</button>
+    </div>
+    <div class="history-scroll">
+      <table>
+        <thead id="historyNotFoundHead"></thead>
+        <tbody id="historyNotFoundBody"></tbody>
+      </table>
+      <div class="history-empty" id="historyNotFoundEmpty">Chưa có lịch sử không tìm thấy.</div>
+    </div>
+    <div class="pagination" id="historyNotFoundPagination"></div>
+  </div>
+
+  <footer>Dữ liệu được đọc và xử lý trực tiếp trên trình duyệt (không tải lên máy chủ nào) · Định dạng: SQLite (.db)</footer>
+</div>
+
+<div class="overlay" id="overlay"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-head">
+    <div class="stt" id="drawerStt">HỒ SƠ #—</div>
+    <h2 id="drawerName">—</h2>
+    <button class="drawer-close" id="drawerClose">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</div>
+
+<!-- Modal Excel Match -->
+<div class="modal" id="excelModal">
+  <div class="modal-backdrop" id="excelModalBackdrop"></div>
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <h3>Tìm kiếm đối chiếu từ file Excel</h3>
+        <p>Ghép nhiều cặp cột Excel ↔ cột dữ liệu để đối chiếu. Xuất kết quả gồm 2 sheet: tìm thấy &amp; không tìm thấy.</p>
+      </div>
+      <button class="modal-close" id="excelModalClose">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="step">
+        <div class="step-label"><span class="step-num">1</span> Chọn file Excel</div>
+        <div class="file-drop" id="excelDrop">
+          <div id="excelDropText">Bấm để chọn file Excel (.xlsx, .xls, .csv)</div>
+          <div class="fn" id="excelFileName"></div>
+        </div>
+        <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv">
+      </div>
+      <div class="step">
+        <div class="step-label"><span class="step-num">2</span> Chọn sheet trong file Excel</div>
+        <select id="excelSheetSelect" disabled><option value="">— Chọn file trước —</option></select>
+      </div>
+      <div class="step">
+        <div class="step-label"><span class="step-num">3</span> Ghép cặp cột cần đối chiếu (Excel ↔ Dữ liệu .db)</div>
+        <div class="hint" style="padding:0 0 8px;margin:0;">
+          Mỗi dòng là 1 cặp cột sẽ được ghép lại thành 1 khóa để so khớp.
+          Ví dụ: ghép <b>Họ tên</b> với <b>Họ tên</b>, ghép <b>Ngày sinh</b> với <b>Ngày sinh</b> → chỉ khớp khi cả 2 cùng trùng.
+        </div>
+        <div id="excelMatchPairs" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnAddExcelPair" style="margin-top:10px;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Thêm cặp cột
+        </button>
+      </div>
+      <div class="step">
+        <div class="step-label"><span class="step-num">4</span> Chọn cột dữ liệu (.db) muốn có trong file kết quả (không chọn = xuất tất cả cột)</div>
+        <div class="col-check-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="btnExcelExportSelectAll">Chọn tất cả</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnExcelExportSelectNone">Bỏ chọn tất cả</button>
+        </div>
+        <div class="col-check-list" id="excelExportColList"></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-accent" id="btnRunExcelMatch" style="flex:1;" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          Bắt đầu đối chiếu &amp; xuất Excel
+        </button>
+      </div>
+      <div class="progress-wrap" id="excelProgressWrap">
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="excelProgressFill"></div></div>
+        <div class="progress-text" id="excelProgressText">Đang xử lý…</div>
+      </div>
+      <div class="result-summary" id="excelResultSummary"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal chọn bảng -->
+<div class="modal" id="tableSelectModal">
+  <div class="modal-backdrop"></div>
+  <div class="modal-card" style="max-width:540px;">
+    <div class="modal-head">
+      <div>
+        <h3 id="tableSelectModalTitle">Chọn bảng dữ liệu</h3>
+        <p id="tableSelectModalDesc">File .db này có nhiều bảng — hãy chọn bảng bạn muốn làm việc.</p>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="table-pick-list" id="tablePickList"></div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="btnCancelTablePick">Hủy</button>
+        <button class="btn btn-accent" id="btnConfirmTable" style="flex:1;" disabled>Tiếp tục</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal chọn cột -->
+<div class="modal" id="columnSelectModal">
+  <div class="modal-backdrop"></div>
+  <div class="modal-card" style="max-width:560px;">
+    <div class="modal-head">
+      <div>
+        <h3>Chọn cột hiển thị</h3>
+        <p id="colSelectSubtitle">Thiết lập cách hiển thị dữ liệu.</p>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="step-label" style="margin-bottom:8px;"><span class="step-num">1</span> Chọn cột hiển thị trong bảng kết quả &amp; dùng để tìm kiếm</div>
+      <div class="col-check-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="btnColSelectAll">Chọn tất cả</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnColSelectNone">Bỏ chọn tất cả</button>
+      </div>
+      <div class="col-check-list" id="colSelectList"></div>
+      <div class="step" style="margin-top:16px;">
+        <div class="step-label"><span class="step-num">2</span> Chọn cột thống kê (2 ô số ở trên cùng — đếm số giá trị khác nhau)</div>
+        <div class="stat-select-row">
+          <select id="statCol1Select"><option value="">— Không dùng —</option></select>
+          <select id="statCol2Select"><option value="">— Không dùng —</option></select>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="btnCancelColSelect">Hủy</button>
+        <button class="btn btn-accent" id="btnConfirmColumns" style="flex:1;" disabled>Xác nhận &amp; hiển thị dữ liệu</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal export -->
+<div class="modal" id="exportModal">
+  <div class="modal-backdrop" id="exportModalBackdrop"></div>
+  <div class="modal-card" style="max-width:560px;">
+    <div class="modal-head">
+      <div>
+        <h3>Xuất Excel kết quả</h3>
+        <p>Chọn các cột muốn xuất. Nếu không chọn cột nào, toàn bộ cột trong bảng sẽ được xuất.</p>
+      </div>
+      <button class="modal-close" id="exportModalClose">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="col-check-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="btnExportSelectAll">Chọn tất cả</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnExportSelectNone">Bỏ chọn tất cả</button>
+      </div>
+      <div class="col-check-list" id="exportColList"></div>
+      <div class="modal-actions">
+        <button class="btn btn-accent" id="btnRunExport" style="flex:1;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M6 15v4a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-4"/><path d="M9 10l3 3 3-3"/></svg>
+          Xuất Excel
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal export remaining -->
+<div class="modal" id="exportRemainingModal">
+  <div class="modal-backdrop" id="exportRemainingBackdrop"></div>
+  <div class="modal-card" style="max-width:600px;">
+    <div class="modal-head">
+      <div>
+        <h3>Xuất Excel dữ liệu còn lại</h3>
+        <p>Xuất toàn bộ các dòng trong bảng dữ liệu <b>KHÔNG</b> có trong lịch sử tìm kiếm (đã lưu).</p>
+      </div>
+      <button class="modal-close" id="exportRemainingClose">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="step">
+        <div class="step-label"><span class="step-num">1</span> Cột dùng để xác định "đã tìm thấy" (so khớp với dòng trong lịch sử)</div>
+        <select id="remainingMatchCol" style="width:100%;"><option value="">— Chọn cột —</option></select>
+        <div class="hint" style="padding:6px 0 0;">Khuyến nghị chọn cột định danh duy nhất (Mã số BHXH, CCCD…). Lịch sử tìm kiếm sẽ được quét để lấy giá trị của cột này và loại khỏi file xuất.</div>
+      </div>
+      <div class="step">
+        <div class="step-label"><span class="step-num">2</span> Chọn cột muốn xuất (không chọn = xuất tất cả cột)</div>
+        <div class="col-check-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="btnRemainingSelectAll">Chọn tất cả</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnRemainingSelectNone">Bỏ chọn tất cả</button>
+        </div>
+        <div class="col-check-list" id="remainingColList"></div>
+      </div>
+      <div class="result-summary" id="remainingPreview"></div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="btnRemainingPreview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          Xem trước
+        </button>
+        <button class="btn btn-accent" id="btnRemainingExport" style="flex:1;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M6 15v4a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-4"/><path d="M9 10l3 3 3-3"/></svg>
+          Xuất Excel dữ liệu còn lại
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal import -->
+<div class="modal" id="importModal">
+  <div class="modal-backdrop" id="importModalBackdrop"></div>
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <h3>Import thêm dữ liệu (.db)</h3>
+        <p>Nạp thêm dữ liệu từ một file .db khác (cùng cấu trúc cột) vào dữ liệu đang xem.</p>
+      </div>
+      <button class="modal-close" id="importModalClose">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="step">
+        <div class="step-label"><span class="step-num">1</span> Chọn file .db cần import (cùng cấu trúc dữ liệu)</div>
+        <div class="file-drop" id="importDrop">
+          <div id="importDropText">Bấm để chọn file .db, .sqlite, .sqlite3</div>
+          <div class="fn" id="importFileName"></div>
+        </div>
+        <input type="file" id="importFileInput" accept=".db,.sqlite,.sqlite3">
+      </div>
+      <div class="step">
+        <div class="step-label"><span class="step-num">2</span> Cách xử lý dữ liệu trùng</div>
+        <label class="exact-toggle" for="importDedupe" style="margin-bottom:4px;">
+          <input type="checkbox" id="importDedupe">
+          Xóa dữ liệu cũ nếu trùng Mã số BHXH (ghi đè bằng dữ liệu mới import)
+        </label>
+        <div class="hint" style="padding:6px 0 0;">Nếu <b>không tích</b>: dữ liệu mới sẽ được thêm vào, giữ nguyên toàn bộ dữ liệu cũ dù có trùng Mã số BHXH.<br>Nếu <b>tích chọn</b>: các bản ghi cũ có Mã số BHXH trùng với dữ liệu import sẽ bị xóa trước, sau đó thêm dữ liệu mới vào.</div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-accent" id="btnRunImport" style="flex:1;" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+          Bắt đầu import
+        </button>
+      </div>
+      <div class="progress-wrap" id="importProgressWrap">
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="importProgressFill"></div></div>
+        <div class="progress-text" id="importProgressText">Đang xử lý…</div>
+      </div>
+      <div class="result-summary" id="importResultSummary"></div>
+    </div>
+  </div>
+</div>
+
+<!-- QR -->
+<div class="modal" id="qrModal">
+  <div class="modal-backdrop" id="qrModalBackdrop"></div>
+  <div class="modal-card qr-modal-card">
+    <div class="modal-head">
+      <div>
+        <h3>Quét mã QR / mã vạch</h3>
+        <p>Đưa mã QR hoặc mã vạch vào giữa khung hình để quét.</p>
+      </div>
+      <button class="modal-close" id="qrModalClose">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="qr-video-wrap">
+        <video id="qrVideo" autoplay muted playsinline></video>
+        <div class="qr-video-frame"></div>
+      </div>
+      <div class="qr-zoom-row">
+        <span>Zoom</span>
+        <input type="range" id="qrZoomSlider" min="1" max="5" step="0.1" value="3" disabled>
+        <span class="qr-zoom-val" id="qrZoomVal">3x</span>
+      </div>
+      <div class="hint" style="padding:0;margin-top:8px;" id="qrStatusText">Đang khởi động camera…</div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal xử lý trùng lịch sử -->
+<div class="modal" id="dupModal">
+  <div class="modal-backdrop" id="dupModalBackdrop"></div>
+  <div class="modal-card" style="max-width:640px;">
+    <div class="modal-head">
+      <div>
+        <h3>Xóa dòng trùng trong lịch sử tìm kiếm</h3>
+        <p>Chọn tiêu chí để xác định trùng. Hệ thống sẽ tìm các nhóm trùng và chỉ giữ lại dòng có thời gian quét sau cùng trong mỗi nhóm.</p>
+      </div>
+      <button class="modal-close" id="dupModalClose">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="step-label" style="margin-bottom:8px;"><span class="step-num">1</span> Chọn tiêu chí xác định trùng</div>
+      <div class="col-check-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="btnDupSelectAll">Chọn tất cả</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnDupSelectNone">Bỏ chọn tất cả</button>
+      </div>
+      <div class="dup-criteria-list" id="dupCriteriaList"></div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="btnDupCheck">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          Kiểm tra trùng
+        </button>
+        <button class="btn btn-accent" id="btnDupDelete" style="flex:1;" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          Xóa trùng (giữ dòng quét sau cùng)
+        </button>
+      </div>
+      <div class="dup-summary" id="dupSummary"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  const DEFAULT_FILENAME = "DLHGDCV93.db";
+  const DEFAULT_PAGE_SIZE = 10;
+  const HISTORY_PAGE_SIZE_DEFAULT = 100;
+  const PAGE_SIZE_PRESETS = [10, 20, 50, 100, 200, 500, 1000];
+  const LARGE_EXPORT_WARN = 200000;
+  const SCAN_CHUNK = 20000;
+  const FETCH_BATCH = 500;
+
+  const VIRTUAL_SEARCH_COL = "__search_str";
+  const VIRTUAL_QR_COL = "__qr_str";
+  const VIRTUAL_COL_LABELS = { [VIRTUAL_SEARCH_COL]:"Chuỗi tìm kiếm", [VIRTUAL_QR_COL]:"QR" };
+
+  const COLUMN_LABELS = {
+    STT:"STT", MaSoBHXH:"Mã hộ (Mã số BHXH hộ)", TenChuHo:"Thông tin chủ hộ",
+    Col5:"STT trong hộ", Col6:"Họ và tên", Col7:"Mã số BHXH", Col8:"Ngày sinh",
+    Col9:"Giới tính", Col10:"Địa chỉ (dữ liệu gốc)", Col11:"Quan hệ với chủ hộ",
+    Col12:"Số CCCD/CMND", Col13:"Mã đối tượng (ĐT)", Col14:"Giá trị thẻ (thời hạn BHYT)",
+    Col16:"Col16", Col17:"Mã cơ quan quản lý", Col18:"Ghi chú 1", Col19:"Ghi chú 2",
+    Thon:"Thôn/Bản/Tổ dân phố", XaPhuong:"Xã/Phường/Thị trấn", Huyen:"Huyện/Thị xã", TenFile:"File nguồn"
+  };
+  const el = (id) => document.getElementById(id);
+  const loadingScreen = el("loadingScreen");
+  const loadingText = el("loadingText");
+  const toastEl = el("toast");
+
+  function isMonoCol(col){ return /(stt|ma|bhxh|cccd|code|^id$|_id$)/i.test(col || ""); }
+
+  function showToast(msg, isErr){
+    toastEl.textContent = msg;
+    toastEl.className = "toast show" + (isErr ? " err" : "");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(()=>{ toastEl.classList.remove("show"); }, 4200);
+  }
+  function sleep(ms){ return new Promise(r=>setTimeout(r, ms)); }
+  function escHtml(s){ return (s===undefined||s===null?"":s.toString()).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+  function escAttr(s){ return escHtml(s).replace(/"/g,"&quot;"); }
+  function norm(s){ return (s||"").toString().trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d"); }
+  function fmtTime(ts){
+    const d = new Date(ts);
+    const pad = n=> String(n).padStart(2,"0");
+    return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+  function fmtNumber(n){
+    if(n === null || n === undefined) return "—";
+    if(typeof n === "number" && isFinite(n)){
+      if(Number.isInteger(n)) return n.toLocaleString('vi-VN');
+      return n.toLocaleString('vi-VN', {maximumFractionDigits: 4});
+    }
+    return String(n);
+  }
+  function colLabel(c){
+    return VIRTUAL_COL_LABELS[c] || COLUMN_LABELS[c] || c;
+  }
+
+  // ================= MENU =================
+  const menuToggleBtn = el("btnMenuToggle");
+  const menuDropdown = el("menuDropdown");
+  menuToggleBtn.addEventListener("click", (e)=>{
+    e.stopPropagation();
+    menuDropdown.classList.toggle("show");
+  });
+  document.addEventListener("click", (e)=>{
+    if(!menuDropdown.classList.contains("show")) return;
+    if(menuDropdown.contains(e.target) || menuToggleBtn.contains(e.target)) return;
+    menuDropdown.classList.remove("show");
+  });
+  menuDropdown.querySelectorAll(".menu-item").forEach(item=>{
+    item.addEventListener("click", ()=>{
+      menuDropdown.classList.remove("show");
+    });
+  });
+  document.addEventListener("keydown", (e)=>{
+    if(e.key === "Escape") menuDropdown.classList.remove("show");
+  });
+
+  // ================= IndexedDB =================
+  const IDB_NAME = "dataViewerDB";
+  const IDB_STORE = "files";
+  const IDB_KEY = "currentFile";
+  const IDB_HISTORY_KEY = "history";
+
+  function idbOpen(){
+    return new Promise((resolve, reject)=>{
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = (e)=>{
+        const d = e.target.result;
+        if(!d.objectStoreNames.contains(IDB_STORE)) d.createObjectStore(IDB_STORE);
+      };
+      req.onsuccess = ()=> resolve(req.result);
+      req.onerror = ()=> reject(req.error);
+    });
+  }
+  async function idbSaveFile(payload){
+    const d = await idbOpen();
+    return new Promise((resolve, reject)=>{
+      const tx = d.transaction(IDB_STORE, "readwrite");
+      tx.objectStore(IDB_STORE).put(payload, IDB_KEY);
+      tx.oncomplete = ()=>{ d.close(); resolve(); };
+      tx.onerror = ()=>{ d.close(); reject(tx.error); };
+    });
+  }
+  async function idbLoadFile(){
+    const d = await idbOpen();
+    return new Promise((resolve, reject)=>{
+      const tx = d.transaction(IDB_STORE, "readonly");
+      const req = tx.objectStore(IDB_STORE).get(IDB_KEY);
+      req.onsuccess = ()=>{ d.close(); resolve(req.result || null); };
+      req.onerror = ()=>{ d.close(); reject(req.error); };
+    });
+  }
+  async function idbClearFile(){
+    const d = await idbOpen();
+    return new Promise((resolve, reject)=>{
+      const tx = d.transaction(IDB_STORE, "readwrite");
+      tx.objectStore(IDB_STORE).delete(IDB_KEY);
+      tx.objectStore(IDB_STORE).delete(IDB_HISTORY_KEY);
+      tx.oncomplete = ()=>{ d.close(); resolve(); };
+      tx.onerror = ()=>{ d.close(); reject(tx.error); };
+    });
+  }
+  async function saveIndexedSnapshot(meta){
+    try{
+      const exported = db.export();
+      const bytes = exported.buffer.slice(exported.byteOffset, exported.byteOffset + exported.byteLength);
+      const saved = await idbLoadFile();
+      if(!saved) return;
+      saved.bytes = bytes;
+      saved.indexed = true;
+      saved.meta = Object.assign({}, saved.meta || {}, meta);
+      saved.savedAt = Date.now();
+      await idbSaveFile(saved);
+    }catch(e){ console.warn("Không lưu được snapshot:", e); }
+  }
+
+  async function idbLoadHistory(){
+    try{
+      const d = await idbOpen();
+      return await new Promise((resolve, reject)=>{
+        const tx = d.transaction(IDB_STORE, "readonly");
+        const req = tx.objectStore(IDB_STORE).get(IDB_HISTORY_KEY);
+        req.onsuccess = ()=>{
+          d.close();
+          const h = req.result || {};
+          resolve({
+            search: Array.isArray(h.search) ? h.search : [],
+            notFound: Array.isArray(h.notFound) ? h.notFound : [],
+            searchPageSize: h.searchPageSize || HISTORY_PAGE_SIZE_DEFAULT,
+            notFoundPageSize: h.notFoundPageSize || HISTORY_PAGE_SIZE_DEFAULT,
+            searchStat: h.searchStat || { func:"count", col:"" }
+          });
+        };
+        req.onerror = ()=>{ d.close(); reject(req.error); };
+      });
+    }catch(e){
+      return { search:[], notFound:[], searchPageSize: HISTORY_PAGE_SIZE_DEFAULT, notFoundPageSize: HISTORY_PAGE_SIZE_DEFAULT, searchStat:{func:"count",col:""} };
+    }
+  }
+  async function idbSaveHistory(history){
+    const d = await idbOpen();
+    return new Promise((resolve, reject)=>{
+      const tx = d.transaction(IDB_STORE, "readwrite");
+      tx.objectStore(IDB_STORE).put(history, IDB_HISTORY_KEY);
+      tx.oncomplete = ()=>{ d.close(); resolve(); };
+      tx.onerror = ()=>{ d.close(); reject(tx.error); };
+    });
+  }
+
+  // ================= State =================
+  let SQLModule = null;
+  let db = null;
+  let tableName = "";
+  let dbColumns = [];
+  let displayCols = [];
+  let statColumn1 = "";
+  let statColumn2 = "";
+  let currentSort = { col: "", dir: 1 };
+  let currentPage = 1;
+  let currentTotal = 0;
+  let currentWhere = { clause: "", params: [] };
+  let colFilterInputs = [];
+
+  let pageSize = DEFAULT_PAGE_SIZE;
+
+  let showSearchStrCol = true;
+  let showQrCol = true;
+
+  let rowMetaMap = new Map();
+  let lastSearch = { term:"", qrTerm:"", qrTermRaw:"", singleRowid: null };
+
+  let history = {
+    search:[],
+    notFound:[],
+    searchPageSize: HISTORY_PAGE_SIZE_DEFAULT,
+    notFoundPageSize: HISTORY_PAGE_SIZE_DEFAULT,
+    searchStat: { func:"count", col:"" }
+  };
+  let historySearchPage = 1;
+  let historyNotFoundPage = 1;
+
+  let selectedSearchIds = new Set();
+  let selectedNotFoundIds = new Set();
+
+  // Thống kê bảng chính
+  let mainStatFunc = "count";
+  let mainStatCol = "";
+
+  let stagingDb = null;
+  let stagingTables = [];
+  let stagingTableName = "";
+  let stagingDbColumns = [];
+  let stagingLabel = "";
+
+  let restoreMeta = null;
+  let columnModalMode = "new";
+
+  function setSource(name, ok){
+    const chip = el("sourceChip");
+    chip.className = "source-chip " + (ok ? "ok" : "err");
+    el("sourceFname").textContent = name;
+  }
+
+  function runSQLOn(dbInst, sql, params){
+    const stmt = dbInst.prepare(sql);
+    if(params && params.length) stmt.bind(params);
+    const cols = stmt.getColumnNames();
+    const rows = [];
+    while(stmt.step()){ rows.push(stmt.get()); }
+    stmt.free();
+    return { columns: cols, values: rows };
+  }
+  function runSQL(sql, params){ return runSQLOn(db, sql, params); }
+  function runExec(sql, params){
+    if(params && params.length){ runSQL(sql, params); return; }
+    db.run(sql);
+  }
+  async function initSql(){
+    return await initSqlJs({ locateFile: f => `https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/${f}` });
+  }
+
+  function buildColumnChecklist(container, columns, checkedCols){
+    const checkedSet = new Set(checkedCols || []);
+    container.innerHTML = columns.map(c=>{
+      const label = COLUMN_LABELS[c] || c;
+      const checked = checkedSet.has(c) ? "checked" : "";
+      return `<label class="col-check">
+        <input type="checkbox" value="${escAttr(c)}" ${checked}>
+        <span>${escHtml(label)}</span>
+        <span class="col-check-key">${escHtml(c)}</span>
+      </label>`;
+    }).join("");
+  }
+  function getCheckedColumns(container){
+    return Array.from(container.querySelectorAll('input[type="checkbox"]:checked')).map(cb=>cb.value);
+  }
+  function setAllChecked(container, checked){
+    container.querySelectorAll('input[type="checkbox"]').forEach(cb=> cb.checked = checked);
+  }
+
+  // ================= Page-size UI =================
+  function syncPageSizeUI(){
+    const sel = el("pageSizeSelect");
+    const inp = el("pageSizeInput");
+    if(PAGE_SIZE_PRESETS.includes(pageSize)){
+      sel.value = String(pageSize);
+      inp.style.display = "none";
+    } else {
+      sel.value = "custom";
+      inp.style.display = "";
+      inp.value = String(pageSize);
+    }
+  }
+  function applyPageSize(newSize){
+    const n = Math.max(1, Math.floor(Number(newSize) || DEFAULT_PAGE_SIZE));
+    pageSize = n;
+    currentPage = 1;
+    syncPageSizeUI();
+    renderPage();
+    if(db){
+      saveIndexedSnapshot({
+        table: tableName,
+        dbColumns: dbColumns.slice(),
+        columns: displayCols.slice(),
+        stat1: statColumn1,
+        stat2: statColumn2,
+        label: stagingLabel,
+        sort: { col: currentSort.col, dir: currentSort.dir },
+        showSearchStrCol, showQrCol,
+        pageSize,
+        mainStat: { func: mainStatFunc, col: mainStatCol }
+      }).catch(()=>{});
+    }
+  }
+  el("pageSizeSelect").addEventListener("change", (e)=>{
+    const v = e.target.value;
+    if(v === "custom"){
+      el("pageSizeInput").style.display = "";
+      el("pageSizeInput").value = String(pageSize);
+      el("pageSizeInput").focus();
+      el("pageSizeInput").select();
+    } else {
+      el("pageSizeInput").style.display = "none";
+      applyPageSize(Number(v));
+    }
+  });
+  el("pageSizeInput").addEventListener("keydown", (e)=>{
+    if(e.key === "Enter"){ e.preventDefault(); applyPageSize(el("pageSizeInput").value); }
+  });
+  el("pageSizeInput").addEventListener("blur", ()=>{
+    if(el("pageSizeInput").style.display === "none") return;
+    const v = Number(el("pageSizeInput").value);
+    if(!v || v < 1) return;
+    applyPageSize(v);
+  });
+
+  // ================= Load DB =================
+  let pendingPickMode = "db";
+  let pendingExcelWorkbook = null;
+
+  async function openDatabaseBytesAndPickTable(bytes, label, meta){
+    if(!SQLModule){ loadingText.textContent = "Đang khởi tạo công cụ đọc SQLite…"; SQLModule = await initSql(); }
+    loadingText.textContent = "Đang mở tệp dữ liệu…";
+    await sleep(10);
+
+    if(stagingDb){ try{ stagingDb.close(); }catch(e){} stagingDb = null; }
+    stagingDb = new SQLModule.Database(new Uint8Array(bytes));
+    stagingLabel = label;
+
+    const tblRes = runSQLOn(stagingDb, "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
+    if(!tblRes.values.length){
+      try{ stagingDb.close(); }catch(e){}
+      stagingDb = null;
+      throw new Error("Không tìm thấy bảng dữ liệu nào trong file.");
+    }
+    stagingTables = tblRes.values.map(v=>v[0]);
+
+    loadingScreen.style.display = "none";
+
+    if(meta && meta.table && stagingTables.includes(meta.table)){
+      chooseStagingTable(meta.table, meta);
+      return;
+    }
+    if(stagingTables.length === 1){
+      chooseStagingTable(stagingTables[0], meta);
+    }else{
+      openTableSelectModal(stagingTables, "db");
+    }
+  }
+
+  async function openExcelAsDataSource(bytes, label, meta){
+    loadingText.textContent = "Đang đọc file Excel…";
+    await sleep(10);
+    let wb;
+    try{ wb = XLSX.read(new Uint8Array(bytes), {type:"array"}); }
+    catch(err){ throw new Error("Không đọc được file Excel: " + err.message); }
+    const sheetNames = (wb.SheetNames||[]).filter(n=>wb.Sheets[n]);
+    if(!sheetNames.length) throw new Error("File Excel không có sheet dữ liệu nào.");
+
+    pendingExcelWorkbook = wb;
+    stagingLabel = label;
+    loadingScreen.style.display = "none";
+
+    if(meta && meta.sheet && sheetNames.includes(meta.sheet)){
+      await buildStagingDbFromExcelSheet(wb, meta.sheet, label, meta);
+      return;
+    }
+    if(sheetNames.length === 1){
+      await buildStagingDbFromExcelSheet(wb, sheetNames[0], label, meta);
+    }else{
+      openTableSelectModal(sheetNames, "excel");
+    }
+  }
+
+  function sanitizeColumnNames(rawHeaders){
+    const used = new Set();
+    return rawHeaders.map((h,i)=>{
+      let name = (h===undefined||h===null?"":String(h)).trim().replace(/[^\p{L}\p{N}_]+/gu, "_").replace(/^_+|_+$/g,"");
+      if(!name) name = "Cot" + (i+1);
+      let finalName = name, n=2;
+      while(used.has(finalName)){ finalName = name + "_" + n; n++; }
+      used.add(finalName);
+      return finalName;
+    });
+  }
+
+  async function buildStagingDbFromExcelSheet(wb, sheetName, label, meta){
+    loadingScreen.style.display = "flex";
+    loadingText.textContent = `Đang chuyển sheet "${sheetName}" sang cơ sở dữ liệu…`;
+    await sleep(10);
+    try{
+      if(!SQLModule){ SQLModule = await initSql(); }
+      const ws = wb.Sheets[sheetName];
+      const rows = XLSX.utils.sheet_to_json(ws, {header:1, raw:false, defval:""});
+      if(!rows.length) throw new Error(`Sheet "${sheetName}" không có dữ liệu.`);
+      const headers = sanitizeColumnNames(rows[0]);
+      const dataRows = rows.slice(1).filter(r=> r.some(v=> v!==undefined && v!==null && String(v).trim()!==""));
+
+      if(stagingDb){ try{ stagingDb.close(); }catch(e){} }
+      stagingDb = new SQLModule.Database();
+      const tblName = "data";
+      stagingDb.run(`CREATE TABLE "${tblName}" (${headers.map(h=>`"${h}" TEXT`).join(",")})`);
+
+      const insertSql = `INSERT INTO "${tblName}" (${headers.map(h=>`"${h}"`).join(",")}) VALUES (${headers.map(()=>"?").join(",")})`;
+      stagingDb.run("BEGIN TRANSACTION");
+      const stmt = stagingDb.prepare(insertSql);
+      for(let i=0;i<dataRows.length;i++){
+        const r = dataRows[i];
+        stmt.run(headers.map((h,ci)=> r[ci]===undefined || r[ci]===null ? "" : String(r[ci])));
+        if(i % 3000 === 0){
+          loadingText.textContent = `Đang chuyển dữ liệu Excel… ${i.toLocaleString('vi-VN')}/${dataRows.length.toLocaleString('vi-VN')}`;
+          await sleep(0);
+        }
+      }
+      stmt.free();
+      stagingDb.run("COMMIT");
+
+      stagingTableName = tblName;
+      stagingDbColumns = headers;
+      stagingLabel = `${label} — sheet "${sheetName}"`;
+      if(meta) meta.sheet = sheetName;
+
+      loadingScreen.style.display = "none";
+      openColumnSelectModal(meta, "new");
+    }catch(err){
+      loadingScreen.style.display = "none";
+      showToast("Lỗi khi chuyển đổi Excel: " + err.message, true);
+      if(stagingDb){ try{ stagingDb.close(); }catch(e){} }
+      cancelStagingLoad();
+    }
+  }
+
+  function openTableSelectModal(names, mode){
+    pendingPickMode = mode;
+    el("tableSelectModalTitle").textContent = mode==="excel" ? "Chọn sheet dữ liệu" : "Chọn bảng dữ liệu";
+    el("tableSelectModalDesc").textContent = mode==="excel"
+      ? "File Excel này có nhiều sheet — hãy chọn sheet bạn muốn dùng làm dữ liệu."
+      : "File .db này có nhiều bảng — hãy chọn bảng bạn muốn làm việc.";
+
+    const list = el("tablePickList");
+    list.innerHTML = names.map(t=>{
+      let count = "—";
+      try{
+        if(mode==="excel"){
+          const ws = pendingExcelWorkbook.Sheets[t];
+          const range = ws["!ref"] ? XLSX.utils.decode_range(ws["!ref"]) : null;
+          count = range ? Math.max(0, range.e.r - range.s.r).toLocaleString('vi-VN') : "—";
+        }else{
+          count = runSQLOn(stagingDb, `SELECT COUNT(*) FROM "${t}"`).values[0][0].toLocaleString('vi-VN');
+        }
+      }catch(e){}
+      return `<label class="table-pick-item">
+        <input type="radio" name="tablePick" value="${escAttr(t)}">
+        <span class="tbl-name">${escHtml(t)}</span>
+        <span class="tbl-count">${count} dòng</span>
+      </label>`;
+    }).join("");
+    list.querySelectorAll('input[name="tablePick"]').forEach(r=>{
+      r.addEventListener("change", ()=>{ el("btnConfirmTable").disabled = false; });
+    });
+    el("btnConfirmTable").disabled = true;
+    el("tableSelectModal").classList.add("show");
+  }
+  function closeTableSelectModal(){ el("tableSelectModal").classList.remove("show"); }
+
+  el("btnConfirmTable").addEventListener("click", async ()=>{
+    const picked = el("tablePickList").querySelector('input[name="tablePick"]:checked');
+    if(!picked) return;
+    closeTableSelectModal();
+    if(pendingPickMode === "excel"){
+      await buildStagingDbFromExcelSheet(pendingExcelWorkbook, picked.value, stagingLabel, restoreMeta);
+    }else{
+      chooseStagingTable(picked.value, restoreMeta);
+    }
+  });
+  el("btnCancelTablePick").addEventListener("click", ()=>{
+    closeTableSelectModal();
+    cancelStagingLoad();
+  });
+
+  function chooseStagingTable(tblName, meta){
+    stagingTableName = tblName;
+    const pragma = runSQLOn(stagingDb, `PRAGMA table_info("${tblName}")`);
+    stagingDbColumns = pragma.values.map(r => r[1]);
+    if(!stagingDbColumns.length){
+      showToast("Bảng \"" + tblName + "\" không có cột dữ liệu nào.", true);
+      cancelStagingLoad();
+      return;
+    }
+    openColumnSelectModal(meta, "new");
+  }
+
+  function fillStatColSelect(selectEl, preferredList, defaultValue){
+    selectEl.innerHTML = '<option value="">— Không dùng —</option>' +
+      stagingDbColumns.map(c=>`<option value="${escAttr(c)}">${escHtml(COLUMN_LABELS[c]||c)}</option>`).join("");
+    const preferred = preferredList.find(c=>stagingDbColumns.includes(c));
+    selectEl.value = preferred || defaultValue || "";
+  }
+
+  function openColumnSelectModal(meta, mode){
+    columnModalMode = mode || "new";
+    const srcLabel = columnModalMode === "rechoose"
+      ? `Bảng "${tableName}" — ${dbColumns.length} cột.`
+      : `Bảng "${stagingTableName}" — ${stagingDbColumns.length} cột.`;
+    el("colSelectSubtitle").textContent = srcLabel;
+
+    const cols = columnModalMode === "rechoose" ? dbColumns : stagingDbColumns;
+    let presetCols = cols;
+    let presetStat1 = "";
+    let presetStat2 = "";
+
+    if(columnModalMode === "rechoose"){
+      presetCols = displayCols.filter(c=>cols.includes(c));
+      if(!presetCols.length) presetCols = cols;
+      presetStat1 = statColumn1;
+      presetStat2 = statColumn2;
+    } else if(meta){
+      if(Array.isArray(meta.columns) && meta.columns.length){
+        const restored = meta.columns.filter(c=>cols.includes(c));
+        if(restored.length) presetCols = restored;
+      }
+      if(meta.stat1 && cols.includes(meta.stat1)) presetStat1 = meta.stat1;
+      if(meta.stat2 && cols.includes(meta.stat2)) presetStat2 = meta.stat2;
+    }
+
+    const savedStagingCols = stagingDbColumns;
+    if(columnModalMode === "rechoose") stagingDbColumns = dbColumns;
+    buildColumnChecklist(el("colSelectList"), cols, presetCols);
+    fillStatColSelect(el("statCol1Select"), presetStat1 ? [presetStat1] : ["MaSoBHXH"], presetStat1);
+    fillStatColSelect(el("statCol2Select"), presetStat2 ? [presetStat2] : ["Huyen"], presetStat2);
+    stagingDbColumns = savedStagingCols;
+
+    updateColSelectConfirmState();
+    el("columnSelectModal").classList.add("show");
+  }
+  function closeColumnSelectModal(){ el("columnSelectModal").classList.remove("show"); }
+  function updateColSelectConfirmState(){
+    el("btnConfirmColumns").disabled = getCheckedColumns(el("colSelectList")).length === 0;
+  }
+  el("colSelectList").addEventListener("change", updateColSelectConfirmState);
+  el("btnColSelectAll").addEventListener("click", ()=>{ setAllChecked(el("colSelectList"), true); updateColSelectConfirmState(); });
+  el("btnColSelectNone").addEventListener("click", ()=>{ setAllChecked(el("colSelectList"), false); updateColSelectConfirmState(); });
+  el("btnCancelColSelect").addEventListener("click", ()=>{
+    closeColumnSelectModal();
+    if(columnModalMode === "new") cancelStagingLoad();
+  });
+  el("btnConfirmColumns").addEventListener("click", async ()=>{
+    const chosen = getCheckedColumns(el("colSelectList"));
+    if(!chosen.length) return;
+    const statCol1 = el("statCol1Select").value;
+    const statCol2 = el("statCol2Select").value;
+    closeColumnSelectModal();
+
+    if(columnModalMode === "rechoose"){
+      await applyColumnChanges(chosen, statCol1, statCol2);
+    } else {
+      await finishLoadingWithColumns(chosen, statCol1, statCol2);
+    }
+  });
+
+  function cancelStagingLoad(){
+    if(stagingDb){ try{ stagingDb.close(); }catch(e){} }
+    stagingDb = null;
+    stagingTables = [];
+    stagingTableName = "";
+    stagingDbColumns = [];
+    stagingLabel = "";
+    pendingExcelWorkbook = null;
+    restoreMeta = null;
+    loadingScreen.style.display = "none";
+    if(!db) setSource("Chưa có Data", false);
+  }
+
+  // ================= Thống kê chung =================
+  function fillStatColOptions(selectEl, cols){
+    if(!selectEl) return;
+    const prev = selectEl.value;
+    selectEl.innerHTML = '<option value="">— Không dùng —</option>' +
+      cols.map(c=>`<option value="${escAttr(c)}">${escHtml(colLabel(c))}</option>`).join("");
+    if(prev && cols.includes(prev)) selectEl.value = prev;
+  }
+
+  function fillMainStatColSelect(){
+    fillStatColOptions(el("mainStatCol"), displayCols.filter(c=>dbColumns.includes(c)));
+    if(!mainStatCol && dbColumns.length && displayCols.length){
+      mainStatCol = displayCols.find(c=>dbColumns.includes(c)) || "";
+    }
+    if(mainStatCol && !displayCols.includes(mainStatCol)) mainStatCol = "";
+    el("mainStatCol").value = mainStatCol;
+    el("mainStatFunc").value = mainStatFunc;
+  }
+
+  function fillHistoryStatColSelect(){
+    const sel = el("histSearchStatCol");
+    if(!sel) return;
+    // Cột dùng để thống kê lịch sử: các cột data đã lưu trong các bản ghi lịch sử (hợp nhất từ tất cả bản ghi)
+    const colSet = new Set();
+    history.search.forEach(e=>{
+      if(e.data) Object.keys(e.data).forEach(k=>colSet.add(k));
+    });
+    const cols = Array.from(colSet);
+    const prev = (history.searchStat && history.searchStat.col) || "";
+    sel.innerHTML = '<option value="">— Không dùng —</option>' +
+      cols.map(c=>`<option value="${escAttr(c)}">${escHtml(colLabel(c))}</option>`).join("");
+    if(prev && cols.includes(prev)) sel.value = prev;
+    else if(!prev && cols.length) sel.value = cols[0];
+    const funcSel = el("histSearchStatFunc");
+    if(funcSel) funcSel.value = (history.searchStat && history.searchStat.func) || "count";
+  }
+
+  function buildAggSql(func, col){
+    const fn = String(func || "count").toLowerCase();
+    const qcol = `"${col}"`;
+    if(fn === "count") return `COUNT(*)`;
+    if(fn === "countdistinct") return `COUNT(DISTINCT ${qcol})`;
+    if(fn === "sum") return `SUM(CAST(${qcol} AS REAL))`;
+    if(fn === "avg") return `AVG(CAST(${qcol} AS REAL))`;
+    if(fn === "min") return `MIN(CAST(${qcol} AS REAL))`;
+    if(fn === "max") return `MAX(CAST(${qcol} AS REAL))`;
+    return `COUNT(*)`;
+  }
+
+  function computeMainStat(){
+    const valEl = el("mainStatValue");
+    if(!db){ valEl.innerHTML = '<span class="lbl">Kết quả:</span>—'; return; }
+    const func = el("mainStatFunc").value;
+    const col = el("mainStatCol").value || mainStatCol;
+
+    if(func === "count" && !col){
+      valEl.innerHTML = '<span class="lbl">COUNT(*):</span>' + fmtNumber(currentTotal);
+      return;
+    }
+    if(!col){
+      valEl.innerHTML = '<span class="lbl">Kết quả:</span>—';
+      return;
+    }
+    if(!dbColumns.includes(col)){
+      valEl.innerHTML = '<span class="lbl">Kết quả:</span>—';
+      return;
+    }
+    try{
+      const agg = buildAggSql(func, col);
+      const r = runSQL(`SELECT ${agg} FROM "${tableName}" ${currentWhere.clause}`, currentWhere.params);
+      let val = r.values[0][0];
+      if(val === null || val === undefined) val = 0;
+      const label = `${func.toUpperCase()}(${colLabel(col)})`;
+      valEl.innerHTML = `<span class="lbl">${escHtml(label)}:</span>${escHtml(fmtNumber(val))}`;
+    }catch(e){
+      valEl.innerHTML = '<span class="lbl">Kết quả:</span>—';
+    }
+  }
+
+  el("mainStatFunc").addEventListener("change", ()=>{
+    mainStatFunc = el("mainStatFunc").value;
+    computeMainStat();
+    if(db){
+      saveIndexedSnapshot({
+        table: tableName, dbColumns: dbColumns.slice(), columns: displayCols.slice(),
+        stat1: statColumn1, stat2: statColumn2, label: stagingLabel,
+        sort: { col: currentSort.col, dir: currentSort.dir },
+        showSearchStrCol, showQrCol, pageSize,
+        mainStat: { func: mainStatFunc, col: mainStatCol }
+      }).catch(()=>{});
+    }
+  });
+  el("mainStatCol").addEventListener("change", ()=>{
+    mainStatCol = el("mainStatCol").value;
+    computeMainStat();
+    if(db){
+      saveIndexedSnapshot({
+        table: tableName, dbColumns: dbColumns.slice(), columns: displayCols.slice(),
+        stat1: statColumn1, stat2: statColumn2, label: stagingLabel,
+        sort: { col: currentSort.col, dir: currentSort.dir },
+        showSearchStrCol, showQrCol, pageSize,
+        mainStat: { func: mainStatFunc, col: mainStatCol }
+      }).catch(()=>{});
+    }
+  });
+
+  // Thống kê lịch sử tìm kiếm — tính trên toàn bộ history.search
+  function computeHistorySearchStat(){
+    const valEl = el("histSearchStatValue");
+    if(!valEl) return;
+    const func = (el("histSearchStatFunc").value || "count").toLowerCase();
+    const col = el("histSearchStatCol").value || "";
+    const list = history.search;
+
+    if(func === "count"){
+      valEl.innerHTML = `<span class="lbl">COUNT(*):</span>${fmtNumber(list.length)}`;
+      return;
+    }
+    if(!col){
+      valEl.innerHTML = '<span class="lbl">Kết quả:</span>—';
+      return;
+    }
+    const nums = [];
+    const distinct = new Set();
+    let countNonNull = 0;
+    for(const e of list){
+      const v = e.data ? e.data[col] : undefined;
+      if(v === undefined || v === null) continue;
+      const s = String(v).trim();
+      if(s === "") continue;
+      countNonNull++;
+      distinct.add(s);
+      const num = Number(s.replace(/,/g, "."));
+      if(!isNaN(num) && isFinite(num)) nums.push(num);
+    }
+
+    let result = "—";
+    if(func === "countdistinct"){
+      result = fmtNumber(distinct.size);
+    } else if(func === "sum"){
+      if(!nums.length) result = "—";
+      else result = fmtNumber(nums.reduce((a,b)=>a+b, 0));
+    } else if(func === "avg"){
+      if(!nums.length) result = "—";
+      else result = fmtNumber(nums.reduce((a,b)=>a+b, 0) / nums.length);
+    } else if(func === "min"){
+      if(!nums.length) result = "—";
+      else result = fmtNumber(Math.min(...nums));
+    } else if(func === "max"){
+      if(!nums.length) result = "—";
+      else result = fmtNumber(Math.max(...nums));
+    }
+
+    const label = `${func.toUpperCase()}(${colLabel(col)})`;
+    valEl.innerHTML = `<span class="lbl">${escHtml(label)}:</span>${escHtml(result)}`;
+  }
+
+  el("histSearchStatFunc").addEventListener("change", ()=>{
+    if(!history.searchStat) history.searchStat = { func:"count", col:"" };
+    history.searchStat.func = el("histSearchStatFunc").value;
+    history.searchStat.col = el("histSearchStatCol").value || "";
+    idbSaveHistory(history).catch(()=>{});
+    computeHistorySearchStat();
+  });
+  el("histSearchStatCol").addEventListener("change", ()=>{
+    if(!history.searchStat) history.searchStat = { func:"count", col:"" };
+    history.searchStat.col = el("histSearchStatCol").value;
+    history.searchStat.func = el("histSearchStatFunc").value;
+    idbSaveHistory(history).catch(()=>{});
+    computeHistorySearchStat();
+  });
+
+  // ================= Cột hiển thị & thống kê =================
+  async function applyColumnChanges(chosenCols, statCol1, statCol2){
+    displayCols = chosenCols.filter(c=>dbColumns.includes(c));
+    if(!displayCols.length) displayCols = dbColumns.slice();
+    statColumn1 = statCol1 && dbColumns.includes(statCol1) ? statCol1 : "";
+    statColumn2 = statCol2 && dbColumns.includes(statCol2) ? statCol2 : "";
+
+    const idxCols = Array.from(new Set([...displayCols, statColumn1, statColumn2])).filter(c=>c && dbColumns.includes(c));
+    for(const c of idxCols){
+      try{ runExec(`CREATE INDEX IF NOT EXISTS "idx_${c}" ON "${tableName}"("${c}")`); }catch(e){}
+      await sleep(0);
+    }
+
+    updateCustomStats();
+    if(!displayCols.includes(currentSort.col)){
+      currentSort = { col: displayCols.includes("STT") ? "STT" : displayCols[0], dir: 1 };
+    }
+    buildDisplayTableHeader();
+    buildDbColSelect();
+    fillMainStatColSelect();
+    currentPage = 1;
+    await executeSearch(true);
+
+    const saveMeta = {
+      table: tableName,
+      dbColumns: dbColumns.slice(),
+      columns: displayCols.slice(),
+      stat1: statColumn1,
+      stat2: statColumn2,
+      label: stagingLabel,
+      sort: { col: currentSort.col, dir: currentSort.dir },
+      showSearchStrCol, showQrCol,
+      pageSize,
+      mainStat: { func: mainStatFunc, col: mainStatCol }
+    };
+    if(stagingLabel.includes('— sheet "')){
+      const m = stagingLabel.match(/— sheet "(.*)"$/);
+      if(m) saveMeta.sheet = m[1];
+    }
+    await saveIndexedSnapshot(saveMeta);
+    showToast(`Đã cập nhật: ${displayCols.length} cột hiển thị.`, false);
+  }
+
+  async function finishLoadingWithColumns(chosenCols, statCol1, statCol2){
+    loadingScreen.style.display = "flex";
+    loadingText.textContent = "Đang hoàn tất nạp dữ liệu…";
+    await sleep(10);
+
+    if(db){ try{ db.close(); }catch(e){} }
+    db = stagingDb;
+    tableName = stagingTableName;
+    dbColumns = stagingDbColumns;
+    displayCols = chosenCols;
+    statColumn1 = statCol1 || "";
+    statColumn2 = statCol2 || "";
+    stagingDb = null;
+    pendingExcelWorkbook = null;
+
+    loadingText.textContent = "Đang tạo chỉ mục tăng tốc tìm kiếm…";
+    await sleep(10);
+    const idxCols = Array.from(new Set([...displayCols, statColumn1, statColumn2])).filter(c=>c && dbColumns.includes(c));
+    for(const c of idxCols){
+      try{ runExec(`CREATE INDEX IF NOT EXISTS "idx_${c}" ON "${tableName}"("${c}")`); }catch(e){}
+      await sleep(0);
+    }
+
+    const cnt = runSQL(`SELECT COUNT(*) FROM "${tableName}"`);
+    currentTotal = cnt.values[0][0];
+    el("statTotal").textContent = currentTotal.toLocaleString('vi-VN');
+
+    updateCustomStats();
+
+    currentSort = { col: displayCols.includes("STT") ? "STT" : displayCols[0], dir: 1 };
+    buildDisplayTableHeader();
+    buildDbColSelect();
+
+    // Mặc định thống kê chính: COUNT theo cột đầu tiên
+    if(!mainStatCol && displayCols.length){
+      mainStatCol = displayCols[0];
+    }
+    fillMainStatColSelect();
+
+    _allCountCache = null;
+    setSource(stagingLabel, true);
+
+    currentWhere = { clause:"", params:[] };
+    currentPage = 1;
+    await executeSearch(true);
+
+    const saveMeta = {
+      table: tableName,
+      dbColumns: dbColumns.slice(),
+      columns: displayCols.slice(),
+      stat1: statColumn1,
+      stat2: statColumn2,
+      label: stagingLabel,
+      sort: { col: currentSort.col, dir: currentSort.dir },
+      showSearchStrCol, showQrCol,
+      pageSize,
+      mainStat: { func: mainStatFunc, col: mainStatCol }
+    };
+    if(stagingLabel.includes('— sheet "')){
+      const m = stagingLabel.match(/— sheet "(.*)"$/);
+      if(m) saveMeta.sheet = m[1];
+    }
+    await saveIndexedSnapshot(saveMeta);
+
+    loadingScreen.style.display = "none";
+    showToast(`Đã tải "${stagingLabel}" — bảng "${tableName}" — ${currentTotal.toLocaleString('vi-VN')} bản ghi, ${displayCols.length} cột hiển thị.`, false);
+  }
+
+  function updateCustomStats(){
+    const cfg = [
+      { col: statColumn1, numEl: el("statCustom1"), lblEl: el("statCustom1Lbl") },
+      { col: statColumn2, numEl: el("statCustom2"), lblEl: el("statCustom2Lbl") },
+    ];
+    cfg.forEach(({col, numEl, lblEl})=>{
+      if(!col || !dbColumns.includes(col)){
+        numEl.textContent = "—";
+        lblEl.textContent = "Chưa chọn cột thống kê";
+        return;
+      }
+      const label = COLUMN_LABELS[col] || col;
+      lblEl.textContent = `Số "${label}" khác nhau`;
+      try{
+        const r = runSQL(`SELECT COUNT(DISTINCT "${col}") FROM "${tableName}" WHERE "${col}" IS NOT NULL AND "${col}" != ''`);
+        numEl.textContent = r.values[0][0].toLocaleString('vi-VN');
+      }catch(e){
+        numEl.textContent = "—";
+      }
+    });
+  }
+
+  function getTableColsForDisplay(){
+    const arr = displayCols.filter(c=>dbColumns.includes(c));
+    if(showSearchStrCol) arr.push(VIRTUAL_SEARCH_COL);
+    if(showQrCol) arr.push(VIRTUAL_QR_COL);
+    return arr;
+  }
+  function isVirtualCol(c){ return c===VIRTUAL_SEARCH_COL || c===VIRTUAL_QR_COL; }
+
+  function buildDisplayTableHeader(){
+    const thead = el("tableHead");
+    const cols = getTableColsForDisplay();
+    const filterRowHtml = cols.map(c=>{
+      if(isVirtualCol(c)) return `<th></th>`;
+      return `<th><input type="text" class="col-filter" data-col="${escAttr(c)}" placeholder="Lọc ${escAttr(colLabel(c))}…"></th>`;
+    }).join("");
+    const titleRowHtml = cols.map(c=>{
+      const cls = c===VIRTUAL_SEARCH_COL ? "col-search-str" : (c===VIRTUAL_QR_COL ? "col-qr" : "");
+      return `<th class="${cls}" data-col="${escAttr(c)}">${escHtml(colLabel(c))}</th>`;
+    }).join("");
+    thead.innerHTML = `<tr class="col-filter-row">${filterRowHtml}</tr><tr>${titleRowHtml}</tr>`;
+
+    colFilterInputs = Array.from(thead.querySelectorAll(".col-filter"));
+    colFilterInputs.forEach(inp=>{
+      inp.addEventListener("keydown", (e)=>{ if(e.key==="Enter") executeSearch(false); });
+      inp.addEventListener("click", (e)=> e.stopPropagation());
+    });
+
+    thead.querySelectorAll("tr:not(.col-filter-row) th").forEach(th=>{
+      th.addEventListener("click", ()=>{
+        const col = th.dataset.col;
+        if(isVirtualCol(col)) return;
+        if(!displayCols.includes(col)) return;
+        if(currentSort.col === col){ currentSort.dir *= -1; } else { currentSort = { col, dir: 1 }; }
+        thead.querySelectorAll("th .arrow").forEach(a=>a.remove());
+        const arrow = document.createElement("span");
+        arrow.className = "arrow";
+        arrow.textContent = currentSort.dir===1 ? "▲" : "▼";
+        th.appendChild(arrow);
+        currentPage = 1;
+        renderPage();
+      });
+    });
+  }
+
+  async function restoreFromSnapshot(saved){
+    const meta = saved.meta || {};
+    if(!meta.table || !Array.isArray(meta.columns) || !meta.columns.length) return false;
+    loadingText.textContent = "Đang khôi phục dữ liệu đã lưu…";
+    await sleep(10);
+    if(!SQLModule){ SQLModule = await initSql(); }
+    if(db){ try{ db.close(); }catch(e){} db = null; }
+    db = new SQLModule.Database(new Uint8Array(saved.bytes));
+
+    const tblRes = runSQL("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
+    const tables = tblRes.values.map(v=>v[0]);
+    if(!tables.includes(meta.table)){
+      try{ db.close(); }catch(e){}
+      db = null;
+      return false;
+    }
+
+    tableName = meta.table;
+    const pragma = runSQL(`PRAGMA table_info("${tableName}")`);
+    dbColumns = pragma.values.map(r=>r[1]);
+    displayCols = (meta.columns || []).filter(c=>dbColumns.includes(c));
+    if(!displayCols.length){
+      try{ db.close(); }catch(e){}
+      db = null;
+      return false;
+    }
+    statColumn1 = meta.stat1 && dbColumns.includes(meta.stat1) ? meta.stat1 : "";
+    statColumn2 = meta.stat2 && dbColumns.includes(meta.stat2) ? meta.stat2 : "";
+    showSearchStrCol = meta.showSearchStrCol !== false;
+    showQrCol = meta.showQrCol !== false;
+    pageSize = (Number(meta.pageSize) > 0) ? Math.floor(Number(meta.pageSize)) : DEFAULT_PAGE_SIZE;
+    syncPageSizeUI();
+
+    // Khôi phục thống kê chính
+    if(meta.mainStat && typeof meta.mainStat === "object"){
+      mainStatFunc = meta.mainStat.func || "count";
+      mainStatCol = meta.mainStat.col && dbColumns.includes(meta.mainStat.col) ? meta.mainStat.col : "";
+    }
+    if(!mainStatCol && displayCols.length) mainStatCol = displayCols[0];
+
+    currentSort = (meta.sort && displayCols.includes(meta.sort.col))
+      ? { col: meta.sort.col, dir: meta.sort.dir || 1 }
+      : { col: displayCols.includes("STT") ? "STT" : displayCols[0], dir: 1 };
+
+    stagingLabel = meta.label || saved.name || "Dữ liệu đã lưu";
+    currentWhere = { clause: "", params: [] };
+    currentPage = 1;
+    _allCountCache = null;
+
+    const cnt = runSQL(`SELECT COUNT(*) FROM "${tableName}"`);
+    currentTotal = cnt.values[0][0];
+    el("statTotal").textContent = currentTotal.toLocaleString('vi-VN');
+
+    updateCustomStats();
+    buildDisplayTableHeader();
+    buildDbColSelect();
+    fillMainStatColSelect();
+    setSource(stagingLabel, true);
+
+    renderPage();
+    loadingScreen.style.display = "none";
+    showToast(`Đã khôi phục: "${stagingLabel}" — ${currentTotal.toLocaleString('vi-VN')} bản ghi.`, false);
+    return true;
+  }
+
+  async function tryLoadDefaultFile(){
+    history = await idbLoadHistory();
+    if(!Array.isArray(history.search)) history.search = [];
+    if(!Array.isArray(history.notFound)) history.notFound = [];
+    if(!Number(history.searchPageSize) || history.searchPageSize < 1) history.searchPageSize = HISTORY_PAGE_SIZE_DEFAULT;
+    if(!Number(history.notFoundPageSize) || history.notFoundPageSize < 1) history.notFoundPageSize = HISTORY_PAGE_SIZE_DEFAULT;
+    if(!history.searchStat || typeof history.searchStat !== "object") history.searchStat = { func:"count", col:"" };
+    renderHistory();
+
+    try{
+      loadingText.textContent = "Đang khôi phục dữ liệu đã lưu…";
+      const saved = await idbLoadFile();
+      if(saved && saved.bytes){
+        if(saved.indexed && saved.meta && saved.meta.table && Array.isArray(saved.meta.columns) && saved.meta.columns.length){
+          const ok = await restoreFromSnapshot(saved);
+          if(ok) return;
+        }
+        loadingText.textContent = "Đang mở lại " + saved.name + "…";
+        await sleep(10);
+        const buf = saved.bytes.slice(0);
+        const ext = (saved.ext || saved.name.split(".").pop() || "").toLowerCase();
+        restoreMeta = saved.meta || null;
+        if(ext === "xlsx" || ext === "xls"){
+          await openExcelAsDataSource(buf, saved.name, restoreMeta);
+        }else{
+          await openDatabaseBytesAndPickTable(buf, saved.name, restoreMeta);
+        }
+        if(db) showToast("Đã khôi phục dữ liệu đã lưu: " + saved.name, false);
+        return;
+      }
+    }catch(err){
+      console.warn("Không khôi phục được dữ liệu đã lưu:", err);
+    }
+
+    loadingText.textContent = "Đang tải dữ liệu mặc định…";
+    try{
+      const resp = await fetch("./" + DEFAULT_FILENAME, {cache:"no-store"});
+      if(!resp.ok) throw new Error("HTTP " + resp.status);
+      const buf = await resp.arrayBuffer();
+      try{ await idbSaveFile({name:DEFAULT_FILENAME, ext:"db", savedAt:Date.now(), bytes:buf.slice(0)}); }catch(e){}
+      await openDatabaseBytesAndPickTable(buf, DEFAULT_FILENAME, null);
+    }catch(err){
+      setSource("Chưa có Data", false);
+      showToast("Không tự tải được \"" + DEFAULT_FILENAME + "\". Hãy dùng nút “Chọn file” để chọn dữ liệu (.db, .xlsx) — dữ liệu sẽ được lưu lại cho lần sau.", true);
+    }finally{
+      loadingScreen.style.display = "none";
+    }
+  }
+
+  el("filePicker").addEventListener("change", async (e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    loadingScreen.style.display = "flex";
+    loadingText.textContent = "Đang đọc " + file.name + "…";
+    try{
+      const buf = await file.arrayBuffer();
+      const ext = (file.name.split(".").pop()||"").toLowerCase();
+      try{
+        await idbSaveFile({ name: file.name, ext, savedAt: Date.now(), bytes: buf.slice(0), indexed: false, meta: {} });
+      }catch(saveErr){
+        console.warn("Không lưu được file vào IndexedDB:", saveErr);
+        showToast("Không thể lưu file để dùng lại sau (có thể do dung lượng). Dữ liệu vẫn dùng được trong phiên này.", true);
+      }
+      restoreMeta = null;
+      if(ext === "xlsx" || ext === "xls"){
+        await openExcelAsDataSource(buf, file.name, null);
+      }else{
+        await openDatabaseBytesAndPickTable(buf, file.name, null);
+      }
+    }catch(err){
+      showToast("Lỗi khi đọc file: " + err.message, true);
+      if(!db) setSource("Lỗi đọc file", false);
+      loadingScreen.style.display = "none";
+    }finally{
+      e.target.value = "";
+    }
+  });
+  el("btnPickFile").addEventListener("click", ()=> el("filePicker").click());
+
+  el("btnChooseCols").addEventListener("click", ()=>{
+    if(!db || !tableName){ showToast("Chưa có dữ liệu để chọn cột.", true); return; }
+    openColumnSelectModal(null, "rechoose");
+  });
+
+  el("btnClearStorage").addEventListener("click", async ()=>{
+    if(!confirm("Xóa TOÀN BỘ dữ liệu đã lưu trên trình duyệt?\n\nBao gồm: file dữ liệu, lịch sử tìm kiếm, lịch sử không tìm thấy.\nDữ liệu hiện tại vẫn dùng được trong phiên này, nhưng khi tải lại trang sẽ không còn nữa.\n\nTiếp tục?")) return;
+    try{
+      await idbClearFile();
+      history = { search:[], notFound:[], searchPageSize: HISTORY_PAGE_SIZE_DEFAULT, notFoundPageSize: HISTORY_PAGE_SIZE_DEFAULT, searchStat: { func:"count", col:"" } };
+      historySearchPage = 1;
+      historyNotFoundPage = 1;
+      selectedSearchIds.clear();
+      selectedNotFoundIds.clear();
+      renderHistory();
+      showToast("Đã xóa toàn bộ dữ liệu đã lưu trên trình duyệt.", false);
+    }catch(err){
+      showToast("Lỗi khi xóa: " + err.message, true);
+    }
+  });
+
+  // ================= Import =================
+  let importFileBytes = null;
+  let importFileName = "";
+
+  function openImportModal(){
+    if(!db){ showToast("Vui lòng chọn file dữ liệu (.db) chính trước khi import thêm.", true); return; }
+    el("importModal").classList.add("show");
+  }
+  function closeImportModal(){ el("importModal").classList.remove("show"); }
+  el("btnImportData").addEventListener("click", openImportModal);
+  el("importModalClose").addEventListener("click", closeImportModal);
+  el("importModalBackdrop").addEventListener("click", closeImportModal);
+
+  el("importDrop").addEventListener("click", ()=> el("importFileInput").click());
+  el("importFileInput").addEventListener("change", async (e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    try{
+      importFileBytes = await file.arrayBuffer();
+      importFileName = file.name;
+      el("importFileName").textContent = file.name;
+      el("btnRunImport").disabled = false;
+      el("importResultSummary").classList.remove("show");
+      el("importProgressWrap").classList.remove("show");
+    }catch(err){
+      showToast("Lỗi khi đọc file: " + err.message, true);
+    }
+  });
+
+  function setImportProgress(pct, text){
+    el("importProgressWrap").classList.add("show");
+    el("importProgressFill").style.width = Math.max(0,Math.min(100,pct)) + "%";
+    el("importProgressText").textContent = text;
+  }
+
+  el("btnRunImport").addEventListener("click", async ()=>{
+    if(!importFileBytes || !db) return;
+    const dedupe = el("importDedupe").checked;
+    el("btnRunImport").disabled = true;
+    el("importResultSummary").classList.remove("show");
+
+    let importDb = null;
+    try{
+      setImportProgress(2, "Đang mở file import…");
+      await sleep(0);
+      if(!SQLModule){ SQLModule = await initSql(); }
+      importDb = new SQLModule.Database(new Uint8Array(importFileBytes));
+
+      const tblRes = runSQLOn(importDb, "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
+      if(!tblRes.values.length) throw new Error("File import không có bảng dữ liệu nào.");
+      const candidateTables = tblRes.values.map(v=>v[0]);
+
+      let importTableName = null;
+      for(const t of candidateTables){
+        const cols = runSQLOn(importDb, `PRAGMA table_info("${t}")`).values.map(r=>r[1]);
+        if(dbColumns.every(c=>cols.includes(c))){ importTableName = t; break; }
+      }
+      if(!importTableName){
+        const detail = candidateTables.length>1 ? ` (đã kiểm tra ${candidateTables.length} bảng: ${candidateTables.join(", ")})` : "";
+        throw new Error("Không tìm thấy bảng nào trong file import có cấu trúc cột khớp với dữ liệu hiện tại" + detail + ".");
+      }
+
+      setImportProgress(12, "Đang đọc dữ liệu từ file import…");
+      await sleep(0);
+      const colsList = dbColumns.slice();
+      const selectSql = `SELECT ${colsList.map(c=>`"${c}"`).join(",")} FROM "${importTableName}"`;
+      const importRows = runSQLOn(importDb, selectSql).values;
+      importDb.close();
+      importDb = null;
+
+      if(!importRows.length) throw new Error("File import không có dữ liệu nào.");
+
+      const totalBefore = runSQL(`SELECT COUNT(*) FROM "${tableName}"`).values[0][0];
+      let deletedCount = 0;
+
+      if(dedupe && dbColumns.includes("MaSoBHXH")){
+        const idx = colsList.indexOf("MaSoBHXH");
+        const uniqueMaHo = Array.from(new Set(importRows.map(r=>r[idx]).filter(v=>v!==null && v!==undefined && v!=="")));
+        setImportProgress(25, `Đang xóa dữ liệu cũ trùng Mã số BHXH (${uniqueMaHo.length.toLocaleString('vi-VN')} mã)…`);
+        await sleep(0);
+        for(let i=0;i<uniqueMaHo.length;i+=500){
+          const batch = uniqueMaHo.slice(i, i+500);
+          const placeholders = batch.map(()=>"?").join(",");
+          runExec(`DELETE FROM "${tableName}" WHERE "MaSoBHXH" IN (${placeholders})`, batch);
+          await sleep(0);
+        }
+        const totalAfterDelete = runSQL(`SELECT COUNT(*) FROM "${tableName}"`).values[0][0];
+        deletedCount = totalBefore - totalAfterDelete;
+      }
+
+      setImportProgress(45, `Đang chèn ${importRows.length.toLocaleString('vi-VN')} dòng dữ liệu mới…`);
+      await sleep(0);
+
+      const placeholders = colsList.map(()=>"?").join(",");
+      const insertSql = `INSERT INTO "${tableName}" (${colsList.map(c=>`"${c}"`).join(",")}) VALUES (${placeholders})`;
+      db.run("BEGIN TRANSACTION");
+      try{
+        const stmt = db.prepare(insertSql);
+        for(let i=0;i<importRows.length;i++){
+          stmt.run(importRows[i]);
+          if(i % 3000 === 0){
+            setImportProgress(45 + (i/importRows.length)*40, `Đang chèn dữ liệu… ${i.toLocaleString('vi-VN')}/${importRows.length.toLocaleString('vi-VN')}`);
+            await sleep(0);
+          }
+        }
+        stmt.free();
+        db.run("COMMIT");
+      }catch(insertErr){
+        try{ db.run("ROLLBACK"); }catch(e){}
+        throw insertErr;
+      }
+
+      setImportProgress(92, "Đang cập nhật thống kê…");
+      await sleep(0);
+
+      _allCountCache = null;
+      const cnt = runSQL(`SELECT COUNT(*) FROM "${tableName}"`);
+      currentTotal = cnt.values[0][0];
+      el("statTotal").textContent = currentTotal.toLocaleString('vi-VN');
+      updateCustomStats();
+
+      currentPage = 1;
+      await executeSearch(true);
+
+      setImportProgress(100, "Hoàn tất.");
+      const summary = el("importResultSummary");
+      summary.classList.add("show");
+      summary.innerHTML = `Đã import <b>${importRows.length.toLocaleString('vi-VN')}</b> dòng từ "${escHtml(importFileName)}".` +
+        (dedupe
+          ? `<br>Chế độ: <b>Xóa dữ liệu cũ trùng Mã số BHXH</b> — đã xóa <b>${deletedCount.toLocaleString('vi-VN')}</b> bản ghi cũ trước khi thêm mới.`
+          : `<br>Chế độ: <b>Thêm dữ liệu mới</b> — giữ nguyên toàn bộ dữ liệu cũ dù trùng mã.`) +
+        `<br>Tổng số bản ghi hiện tại: <b>${currentTotal.toLocaleString('vi-VN')}</b>.`;
+      showToast("Import dữ liệu thành công.", false);
+
+      importFileBytes = null;
+      importFileName = "";
+      el("importFileInput").value = "";
+      el("importFileName").textContent = "";
+
+      try{
+        await saveIndexedSnapshot({
+          table: tableName,
+          dbColumns: dbColumns.slice(),
+          columns: displayCols.slice(),
+          stat1: statColumn1,
+          stat2: statColumn2,
+          label: stagingLabel,
+          sort: { col: currentSort.col, dir: currentSort.dir },
+          showSearchStrCol, showQrCol,
+          pageSize,
+          mainStat: { func: mainStatFunc, col: mainStatCol }
+        });
+      }catch(e){ console.warn("Không lưu được sau import:", e); }
+    }catch(err){
+      if(importDb){ try{ importDb.close(); }catch(e){} }
+      showToast("Lỗi khi import: " + err.message, true);
+      el("importProgressWrap").classList.remove("show");
+    }finally{
+      el("btnRunImport").disabled = !importFileBytes;
+    }
+  });
+
+  // ================= WHERE =================
+  function buildWhere(){
+    const parts = [];
+    const params = [];
+    const exact = el("exactMatch").checked;
+
+    const q = el("searchInput").value.trim();
+    if(q){
+      const searchCols = displayCols.filter(c=>dbColumns.includes(c));
+      if(searchCols.length){
+        if(exact){
+          parts.push("(" + searchCols.map(c=>`"${c}" = ?`).join(" OR ") + ")");
+          searchCols.forEach(()=>params.push(q));
+        }else{
+          const like = "%" + q + "%";
+          parts.push("(" + searchCols.map(c=>`"${c}" LIKE ?`).join(" OR ") + ")");
+          searchCols.forEach(()=>params.push(like));
+        }
+      }
+    }
+
+    colFilterInputs.forEach(inp=>{
+      const col = inp.dataset.col;
+      const val = inp.value.trim();
+      if(!val || !dbColumns.includes(col)) return;
+      if(exact){
+        parts.push(`"${col}" = ?`);
+        params.push(val);
+      }else{
+        parts.push(`"${col}" LIKE ?`);
+        params.push("%" + val + "%");
+      }
+    });
+
+    return { clause: parts.length ? ("WHERE " + parts.join(" AND ")) : "", params };
+  }
+
+  function buildHistoryKey(entry, criteria, isNotFound){
+    if(!criteria.length) return "";
+    const parts = [];
+    for(const c of criteria){
+      let v = "";
+      if(c === "term") v = entry.term || "";
+      else if(c === "qrTerm") v = entry.qrTermRaw || entry.qrTerm || "";
+      else if(c === "time") v = fmtTime(entry.time);
+      else if(!isNotFound && entry.data && entry.data[c] !== undefined){
+        v = entry.data[c];
+      }
+      parts.push(norm(v));
+    }
+    return parts.join("||");
+  }
+
+  function askDuplicateAction(entry, kind, onChoose){
+    const list = kind === "search" ? history.search : history.notFound;
+    const matchQr = entry.qrTermRaw || "";
+    const matchTerm = entry.term || "";
+    const dupIndexes = [];
+    list.forEach((e, idx)=>{
+      const eQr = e.qrTermRaw || "";
+      const eTerm = e.term || "";
+      if(eTerm === matchTerm && eQr === matchQr) dupIndexes.push(idx);
+    });
+    if(!dupIndexes.length){ onChoose("add"); return; }
+    const total = dupIndexes.length;
+    const userChoice = window.prompt(
+      `Dữ liệu tìm kiếm đã tồn tại trong lịch sử (${total} bản ghi trùng).\n\n` +
+      `Nhập số để chọn:\n` +
+      `  1 = Lưu thêm (vẫn thêm bản ghi mới)\n` +
+      `  2 = Lưu đè (xóa các bản ghi trùng cũ, thêm bản ghi mới)\n` +
+      `  3 = Bỏ qua (không lưu bản ghi mới)\n\n` +
+      `Lựa chọn của bạn:`,
+      "1"
+    );
+    if(userChoice === null){ onChoose("skip"); return; }
+    const c = String(userChoice).trim();
+    if(c === "1") onChoose("add", dupIndexes);
+    else if(c === "2") onChoose("overwrite", dupIndexes);
+    else if(c === "3") onChoose("skip");
+    else askDuplicateAction(entry, kind, onChoose);
+  }
+
+  // Lưu kèm snapshot danh sách cột hiển thị lúc quét để render lịch sử sau này
+  function addHistorySearch(term, qrTermRaw, qrTermTrimmed, rowid, rowData){
+    const colsSnapshot = displayCols.filter(c=>dbColumns.includes(c)).slice();
+    const entry = {
+      id: Date.now() + "_" + Math.random().toString(36).slice(2,8),
+      time: Date.now(),
+      term: term || "",
+      qrTermRaw: qrTermRaw || "",
+      qrTerm: qrTermTrimmed || qrTermRaw || "",
+      rowid,
+      data: rowData,
+      cols: colsSnapshot
+    };
+    askDuplicateAction(entry, "search", (action, dupIndexes)=>{
+      if(action === "skip"){
+        showToast("Đã bỏ qua — dữ liệu đã tồn tại trong lịch sử.", false);
+        return;
+      }
+      if(action === "overwrite"){
+        const toDelete = new Set(dupIndexes || []);
+        history.search = history.search.filter((_, i)=> !toDelete.has(i));
+        showToast(`Đã ghi đè ${toDelete.size} bản ghi trùng.`, false);
+      } else {
+        showToast("Đã lưu thêm vào lịch sử.", false);
+      }
+      history.search.unshift(entry);
+      historySearchPage = 1;
+      // Đảm bảo lịch sử thống kê có cột mặc định là cột đầu tiên
+      if(!history.searchStat) history.searchStat = { func:"count", col:"" };
+      if(!history.searchStat.col && colsSnapshot.length) history.searchStat.col = colsSnapshot[0];
+      idbSaveHistory(history).catch(()=>{});
+      renderHistory();
+    });
+  }
+
+  function addHistoryNotFound(term, qrTermRaw){
+    const entry = {
+      id: Date.now() + "_" + Math.random().toString(36).slice(2,8),
+      time: Date.now(),
+      term: term || "",
+      qrTermRaw: qrTermRaw || "",
+      qrTerm: qrTermRaw || ""
+    };
+    askDuplicateAction(entry, "notFound", (action, dupIndexes)=>{
+      if(action === "skip"){
+        showToast("Đã bỏ qua — dữ liệu đã tồn tại trong lịch sử không tìm thấy.", false);
+        return;
+      }
+      if(action === "overwrite"){
+        const toDelete = new Set(dupIndexes || []);
+        history.notFound = history.notFound.filter((_, i)=> !toDelete.has(i));
+        showToast(`Đã ghi đè ${toDelete.size} bản ghi trùng.`, false);
+      } else {
+        showToast("Đã lưu thêm vào lịch sử không tìm thấy.", false);
+      }
+      history.notFound.unshift(entry);
+      historyNotFoundPage = 1;
+      idbSaveHistory(history).catch(()=>{});
+      renderHistory();
+    });
+  }
+
+  function resetRowMeta(){ rowMetaMap = new Map(); }
+
+  async function executeSearch(silent){
+    if(!db){ return; }
+    currentWhere = buildWhere();
+    const cnt = runSQL(`SELECT COUNT(*) FROM "${tableName}" ${currentWhere.clause}`, currentWhere.params);
+    currentTotal = cnt.values[0][0];
+    currentPage = 1;
+
+    const term = el("searchInput").value.trim();
+    const qrTermRaw = lastSearch.qrTermRaw || "";
+    const qrTermTrimmed = lastSearch.qrTerm || "";
+
+    resetRowMeta();
+
+    if(currentTotal === 1 && (term || qrTermRaw)){
+      const cols = displayCols.filter(c=>dbColumns.includes(c));
+      const r = runSQL(`SELECT rowid, ${cols.map(c=>`"${c}"`).join(",")} FROM "${tableName}" ${currentWhere.clause} LIMIT 1`, currentWhere.params);
+      if(r.values.length){
+        const rowid = r.values[0][0];
+        const rowData = {};
+        cols.forEach((c,i)=>{ rowData[c] = r.values[0][i+1]; });
+        rowMetaMap.set(rowid, { searchStr: term, qrStr: qrTermRaw });
+        addHistorySearch(term, qrTermRaw, qrTermTrimmed, rowid, rowData);
+        lastSearch = { term, qrTerm: qrTermTrimmed, qrTermRaw, singleRowid: rowid };
+      }
+    } else {
+      lastSearch = { term, qrTerm: qrTermTrimmed, qrTermRaw, singleRowid: null };
+      if(currentTotal === 0){
+        addHistoryNotFound(term, qrTermRaw);
+      }
+    }
+
+    renderPage();
+    computeMainStat();
+    if(!silent) showToast(`Tìm thấy ${currentTotal.toLocaleString('vi-VN')} kết quả.`, false);
+  }
+
+  el("btnSearch").addEventListener("click", ()=>{
+    lastSearch.qrTerm = "";
+    lastSearch.qrTermRaw = "";
+    executeSearch(false);
+  });
+  el("searchInput").addEventListener("keydown", (e)=>{
+    if(e.key==="Enter"){
+      lastSearch.qrTerm = "";
+      lastSearch.qrTermRaw = "";
+      executeSearch(false);
+    }
+  });
+  el("btnReset").addEventListener("click", ()=>{
+    el("searchInput").value = "";
+    colFilterInputs.forEach(inp=> inp.value = "");
+    el("exactMatch").checked = false;
+    lastSearch = { term:"", qrTerm:"", qrTermRaw:"", singleRowid: null };
+    executeSearch(false);
+  });
+
+  // ================= QR =================
+  const QR_POS_STORE_KEY = "qrExtractRange_v1";
+  const QR_DEFAULT_ZOOM = 3;
+  let qrReader = null;
+  let qrVideoTrack = null;
+  let qrScanActive = false;
+
+  function loadQrExtractRange(){
+    let from = 1, to = 12;
+    try{
+      const saved = JSON.parse(localStorage.getItem(QR_POS_STORE_KEY) || "null");
+      if(saved && saved.from && saved.to){ from = saved.from; to = saved.to; }
+    }catch(e){}
+    el("qrFromPos").value = from;
+    el("qrToPos").value = to;
+  }
+  function saveQrExtractRange(){
+    const from = parseInt(el("qrFromPos").value, 10) || 1;
+    const to = parseInt(el("qrToPos").value, 10) || 12;
+    try{ localStorage.setItem(QR_POS_STORE_KEY, JSON.stringify({from, to})); }catch(e){}
+  }
+  loadQrExtractRange();
+  el("qrFromPos").addEventListener("change", saveQrExtractRange);
+  el("qrToPos").addEventListener("change", saveQrExtractRange);
+
+  function extractQrSubstring(rawText){
+    const text = (rawText || "").toString();
+    let from = parseInt(el("qrFromPos").value, 10);
+    let to = parseInt(el("qrToPos").value, 10);
+    if(!from || from < 1) from = 1;
+    if(!to || to < from) to = text.length;
+    const sub = text.slice(from - 1, to);
+    return sub || text;
+  }
+
+  function getQrVideoTrack(){
+    const stream = el("qrVideo").srcObject;
+    return stream ? stream.getVideoTracks()[0] : null;
+  }
+
+  async function applyQrZoom(zoomVal){
+    if(!qrVideoTrack) return;
+    try{ await qrVideoTrack.applyConstraints({ advanced: [{ zoom: zoomVal }] }); }catch(e){}
+  }
+
+  async function setupQrZoomControl(){
+    const slider = el("qrZoomSlider");
+    const track = getQrVideoTrack();
+    qrVideoTrack = track;
+    if(!track || typeof track.getCapabilities !== "function"){ slider.disabled = true; return; }
+    const caps = track.getCapabilities();
+    if(!caps.zoom){ slider.disabled = true; return; }
+    const min = caps.zoom.min ?? 1;
+    const max = caps.zoom.max ?? 5;
+    const step = caps.zoom.step || 0.1;
+    const defaultZoom = Math.min(Math.max(QR_DEFAULT_ZOOM, min), max);
+    slider.min = min; slider.max = max; slider.step = step;
+    slider.value = defaultZoom;
+    slider.disabled = false;
+    el("qrZoomVal").textContent = defaultZoom.toFixed(1).replace(/\.0$/,"") + "x";
+    await applyQrZoom(defaultZoom);
+  }
+
+  el("qrZoomSlider").addEventListener("input", (e)=>{
+    const v = Number(e.target.value);
+    el("qrZoomVal").textContent = v.toFixed(1).replace(/\.0$/,"") + "x";
+    applyQrZoom(v);
+  });
+
+  function handleQrDecoded(text){
+    if(!qrScanActive) return;
+    qrScanActive = false;
+    const rawText = (text || "").toString();
+    const extracted = extractQrSubstring(rawText);
+    el("searchInput").value = extracted;
+    closeQrModal();
+    showToast("Đã quét mã: " + rawText, false);
+    if(db){
+      lastSearch.qrTermRaw = rawText;
+      lastSearch.qrTerm = extracted;
+      lastSearch.term = extracted;
+      executeSearch(false);
+    }
+  }
+
+  async function openQrModal(){
+    if(!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)){
+      showToast("Trình duyệt không hỗ trợ truy cập camera.", true);
+      return;
+    }
+    if(typeof ZXing === "undefined"){
+      showToast("Không tải được thư viện quét mã (ZXing). Kiểm tra kết nối mạng.", true);
+      return;
+    }
+    el("qrModal").classList.add("show");
+    el("qrStatusText").textContent = "Đang khởi động camera…";
+    el("qrZoomSlider").disabled = true;
+    qrScanActive = true;
+    try{
+      if(!qrReader) qrReader = new ZXing.BrowserMultiFormatReader();
+      const constraints = {
+        video: {
+          facingMode: { ideal: "environment" },
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
+        }
+      };
+      await qrReader.decodeFromConstraints(constraints, el("qrVideo"), (result, err)=>{
+        if(result) handleQrDecoded(result.getText());
+      });
+      el("qrStatusText").textContent = "Đưa mã QR / mã vạch vào khung hình…";
+      await setupQrZoomControl();
+    }catch(err){
+      showToast("Không thể mở camera: " + err.message, true);
+      closeQrModal();
+    }
+  }
+
+  function closeQrModal(){
+    qrScanActive = false;
+    el("qrModal").classList.remove("show");
+    try{ if(qrReader) qrReader.reset(); }catch(e){}
+    const videoEl = el("qrVideo");
+    if(videoEl.srcObject){
+      videoEl.srcObject.getTracks().forEach(t=>{ try{ t.stop(); }catch(e){} });
+      videoEl.srcObject = null;
+    }
+    qrVideoTrack = null;
+  }
+
+  el("btnQrScan").addEventListener("click", openQrModal);
+  el("qrModalClose").addEventListener("click", closeQrModal);
+  el("qrModalBackdrop").addEventListener("click", closeQrModal);
+
+  // ================= Render bảng chính =================
+  function renderPage(){
+    if(!db){ return; }
+    const totalPages = Math.max(1, Math.ceil(currentTotal / pageSize));
+    if(currentPage > totalPages) currentPage = totalPages;
+    const offset = (currentPage-1) * pageSize;
+
+    const selCols = displayCols.filter(c=>dbColumns.includes(c));
+    const orderCol = selCols.includes(currentSort.col) ? currentSort.col : selCols[0];
+    const sql = `SELECT rowid, ${selCols.map(c=>`"${c}"`).join(",")} FROM "${tableName}" ${currentWhere.clause}
+                 ORDER BY "${orderCol}" ${currentSort.dir===1?"ASC":"DESC"} LIMIT ? OFFSET ?`;
+    const res = runSQL(sql, [...currentWhere.params, pageSize, offset]);
+
+    const tbody = el("tableBody");
+    el("emptyState").style.display = currentTotal===0 ? "block" : "none";
+
+    tbody.innerHTML = res.values.map(row=>{
+      const rowid = row[0];
+      const meta = rowMetaMap.get(rowid) || {};
+      let cells = selCols.map((c,i)=>{
+        const val = row[i+1];
+        const cls = isMonoCol(c) ? " class=\"mono\"" : "";
+        return `<td${cls}>${escHtml(val)||"—"}</td>`;
+      }).join("");
+      if(showSearchStrCol){
+        const s = meta.searchStr || "";
+        cells += `<td class="col-search-str"><span class="history-chip${s?' hl':''}" title="${escAttr(s)}">${escHtml(s)||"—"}</span></td>`;
+      }
+      if(showQrCol){
+        const q = meta.qrStr || "";
+        cells += `<td class="col-qr"><span class="history-chip" title="${escAttr(q)}">${escHtml(q)||"—"}</span></td>`;
+      }
+      return `<tr data-rowid="${rowid}">${cells}</tr>`;
+    }).join("");
+
+    tbody.querySelectorAll("tr").forEach(tr=>{
+      tr.addEventListener("click", ()=> openDrawer(Number(tr.dataset.rowid)));
+    });
+
+    el("resultCount").textContent = currentTotal.toLocaleString('vi-VN') + " kết quả";
+    el("statFiltered").textContent = currentTotal.toLocaleString('vi-VN');
+    renderPagination(totalPages, currentTotal, offset, res.values.length);
+  }
+
+  function renderPagination(totalPages, total, offset, shown){
+    el("pgInfo").textContent = total===0 ? "" :
+      `${(offset+1).toLocaleString('vi-VN')}–${(offset+shown).toLocaleString('vi-VN')} / ${total.toLocaleString('vi-VN')}`;
+    el("pgFirst").disabled = currentPage===1;
+    el("pgPrev").disabled = currentPage===1;
+    el("pgNext").disabled = currentPage>=totalPages;
+    el("pgLast").disabled = currentPage>=totalPages;
+
+    const nums = el("pgNumbers");
+    nums.innerHTML = "";
+    const windowSize = 5;
+    let s = Math.max(1, currentPage - Math.floor(windowSize/2));
+    let e = Math.min(totalPages, s + windowSize - 1);
+    s = Math.max(1, e - windowSize + 1);
+    for(let p=s; p<=e; p++){
+      const b = document.createElement("button");
+      b.className = "pg-btn" + (p===currentPage ? " active" : "");
+      b.textContent = p;
+      b.addEventListener("click", ()=>{ currentPage = p; renderPage(); });
+      nums.appendChild(b);
+    }
+  }
+  el("pgFirst").addEventListener("click", ()=>{ currentPage=1; renderPage(); });
+  el("pgPrev").addEventListener("click", ()=>{ currentPage=Math.max(1,currentPage-1); renderPage(); });
+  el("pgNext").addEventListener("click", ()=>{ currentPage++; renderPage(); });
+  el("pgLast").addEventListener("click", ()=>{ currentPage=Math.ceil(currentTotal/pageSize)||1; renderPage(); });
+
+  // ================= Lịch sử — render =================
+  function updateSelBadges(){
+    const s = selectedSearchIds.size;
+    const n = selectedNotFoundIds.size;
+    el("historySearchSelBadge").style.display = s ? "" : "none";
+    el("historySearchSelBadge").textContent = `Đã chọn: ${s}`;
+    el("historyNotFoundSelBadge").style.display = n ? "" : "none";
+    el("historyNotFoundSelBadge").textContent = `Đã chọn: ${n}`;
+    el("btnDeleteSelectedSearch").style.display = s ? "" : "none";
+    el("btnDeleteSelectedNotFound").style.display = n ? "" : "none";
+  }
+
+  // Trả về danh sách cột để render lịch sử tìm kiếm:
+  //  - Ưu tiên cột đã lưu trong từng entry (entry.cols)
+  //  - Gộp các cột xuất hiện trong bất kỳ entry nào
+  //  - Nếu entry cũ chưa có cols, fallback lấy từ entry.data keys
+  function getHistorySearchCols(){
+    const set = new Set();
+    history.search.forEach(e=>{
+      if(Array.isArray(e.cols) && e.cols.length){
+        e.cols.forEach(c=> set.add(c));
+      } else if(e.data){
+        Object.keys(e.data).forEach(c=> set.add(c));
+      }
+    });
+    // Ưu tiên thứ tự cột trong entry mới nhất
+    const first = history.search.find(e=> Array.isArray(e.cols) && e.cols.length);
+    if(first){
+      const ordered = [];
+      first.cols.forEach(c=>{ if(set.has(c)){ ordered.push(c); set.delete(c); } });
+      Array.from(set).forEach(c=> ordered.push(c));
+      return ordered;
+    }
+    return Array.from(set);
+  }
+
+  function renderHistory(){
+    const searchTotal = history.search.length;
+    el("historySearchCount").textContent = searchTotal.toLocaleString('vi-VN');
+    el("historySearchEmpty").style.display = searchTotal ? "none" : "block";
+
+    // Dùng cột đã lưu trong từng entry (không phụ thuộc displayCols hiện tại)
+    const cols = getHistorySearchCols();
+
+    // Header lịch sử tìm kiếm
+    const searchHeadHtml = [
+      `<th style="width:34px;text-align:center;"><input type="checkbox" class="hist-check-all" data-kind="search" title="Chọn tất cả trang này"></th>`
+    ]
+      .concat(cols.map(c=>`<th>${escHtml(colLabel(c))}</th>`))
+      .concat([
+        `<th>STT</th>`,
+        `<th>Thời gian</th>`,
+        `<th>Chuỗi tìm kiếm</th>`,
+        `<th>QR</th>`
+      ])
+      .join("");
+    el("historySearchHead").innerHTML = `<tr>${searchHeadHtml}</tr>`;
+
+    const searchPageSize = Math.max(1, Number(history.searchPageSize) || HISTORY_PAGE_SIZE_DEFAULT);
+    const searchTotalPages = Math.max(1, Math.ceil(searchTotal / searchPageSize));
+    if(historySearchPage > searchTotalPages) historySearchPage = searchTotalPages;
+    if(historySearchPage < 1) historySearchPage = 1;
+    const sStart = (historySearchPage-1) * searchPageSize;
+    const sEnd = Math.min(sStart + searchPageSize, searchTotal);
+    const sSlice = history.search.slice(sStart, sEnd);
+
+    el("historySearchBody").innerHTML = sSlice.map((e, i)=>{
+      const stt = sStart + i + 1;
+      const checked = selectedSearchIds.has(e.id) ? "checked" : "";
+      const checkCell = `<td class="hist-check-cell"><input type="checkbox" class="hist-check-item" data-kind="search" data-id="${escAttr(e.id)}" ${checked}></td>`;
+      const dataCells = cols.map(c=>{
+        const v = e.data ? e.data[c] : "";
+        return `<td>${escHtml(v)||"—"}</td>`;
+      }).join("");
+      const sttTd = `<td class="mono">${stt}</td>`;
+      const tm = `<td><span class="history-time">${escHtml(fmtTime(e.time))}</span></td>`;
+      const term = `<td><span class="history-chip${e.term?' hl':''}" title="${escAttr(e.term)}">${escHtml(e.term)||"—"}</span></td>`;
+      const qrDisplay = e.qrTermRaw || e.qrTerm || "";
+      const qr = `<td><span class="history-chip" title="${escAttr(qrDisplay)}">${escHtml(qrDisplay)||"—"}</span></td>`;
+      return `<tr data-histid="${escAttr(e.id)}" data-kind="search" class="${checked?'selected':''}">${checkCell}${dataCells}${sttTd}${tm}${term}${qr}</tr>`;
+    }).join("");
+
+    renderHistoryPagination("search", historySearchPage, searchTotalPages, searchTotal, sStart, sEnd, searchPageSize);
+
+    // Lịch sử không tìm thấy
+    const nfTotal = history.notFound.length;
+    el("historyNotFoundCount").textContent = nfTotal.toLocaleString('vi-VN');
+    el("historyNotFoundEmpty").style.display = nfTotal ? "none" : "block";
+
+    const nfHeadHtml = [
+      `<th style="width:34px;text-align:center;"><input type="checkbox" class="hist-check-all" data-kind="notFound" title="Chọn tất cả trang này"></th>`,
+      `<th>STT</th>`,
+      `<th>Thời gian</th>`,
+      `<th>Chuỗi tìm kiếm</th>`,
+      `<th>QR</th>`
+    ].join("");
+    el("historyNotFoundHead").innerHTML = `<tr>${nfHeadHtml}</tr>`;
+
+    const nfPageSize = Math.max(1, Number(history.notFoundPageSize) || HISTORY_PAGE_SIZE_DEFAULT);
+    const nfTotalPages = Math.max(1, Math.ceil(nfTotal / nfPageSize));
+    if(historyNotFoundPage > nfTotalPages) historyNotFoundPage = nfTotalPages;
+    if(historyNotFoundPage < 1) historyNotFoundPage = 1;
+    const nStart = (historyNotFoundPage-1) * nfPageSize;
+    const nEnd = Math.min(nStart + nfPageSize, nfTotal);
+    const nSlice = history.notFound.slice(nStart, nEnd);
+
+    el("historyNotFoundBody").innerHTML = nSlice.map((e, i)=>{
+      const stt = nStart + i + 1;
+      const checked = selectedNotFoundIds.has(e.id) ? "checked" : "";
+      const checkCell = `<td class="hist-check-cell"><input type="checkbox" class="hist-check-item" data-kind="notFound" data-id="${escAttr(e.id)}" ${checked}></td>`;
+      const sttTd = `<td class="mono">${stt}</td>`;
+      const tm = `<td><span class="history-time">${escHtml(fmtTime(e.time))}</span></td>`;
+      const term = `<td><span class="history-chip${e.term?' hl':''}" title="${escAttr(e.term)}">${escHtml(e.term)||"—"}</span></td>`;
+      const qrDisplay = e.qrTermRaw || e.qrTerm || "";
+      const qr = `<td><span class="history-chip" title="${escAttr(qrDisplay)}">${escHtml(qrDisplay)||"—"}</span></td>`;
+      return `<tr data-histid="${escAttr(e.id)}" data-kind="notFound" class="${checked?'selected':''}">${checkCell}${sttTd}${tm}${term}${qr}</tr>`;
+    }).join("");
+
+    renderHistoryPagination("notFound", historyNotFoundPage, nfTotalPages, nfTotal, nStart, nEnd, nfPageSize);
+
+    // Cập nhật trạng thái checkbox chọn tất cả
+    updateCheckAllState("search", sSlice);
+    updateCheckAllState("notFound", nSlice);
+
+    // Gắn sự kiện checkbox từng dòng
+    document.querySelectorAll(".hist-check-item").forEach(cb=>{
+      cb.addEventListener("change", ()=>{
+        const kind = cb.dataset.kind;
+        const id = cb.dataset.id;
+        const targetSet = kind === "search" ? selectedSearchIds : selectedNotFoundIds;
+        if(cb.checked) targetSet.add(id); else targetSet.delete(id);
+
+        const tr = cb.closest("tr");
+        if(tr) tr.classList.toggle("selected", cb.checked);
+
+        const slice = kind === "search" ? sSlice : nSlice;
+        updateCheckAllState(kind, slice);
+
+        updateSelBadges();
+      });
+    });
+
+    // Gắn sự kiện checkbox chọn tất cả đầu bảng
+    document.querySelectorAll(".hist-check-all").forEach(master=>{
+      master.addEventListener("change", ()=>{
+        const kind = master.dataset.kind;
+        const list = kind === "search" ? sSlice : nSlice;
+        const targetSet = kind === "search" ? selectedSearchIds : selectedNotFoundIds;
+        if(master.checked){
+          list.forEach(e=> targetSet.add(e.id));
+        } else {
+          list.forEach(e=> targetSet.delete(e.id));
+        }
+        renderHistory();
+      });
+    });
+
+    // Điền lại dropdown thống kê lịch sử theo cột khả dụng
+    fillHistoryStatColSelect();
+    computeHistorySearchStat();
+    updateSelBadges();
+  }
+
+  function updateCheckAllState(kind, slice){
+    const sel = kind === "search" ? selectedSearchIds : selectedNotFoundIds;
+    const master = document.querySelector(`.hist-check-all[data-kind="${kind}"]`);
+    if(!master) return;
+    if(!slice.length){ master.checked = false; master.indeterminate = false; return; }
+    let allChecked = true, someChecked = false;
+    for(const e of slice){
+      if(sel.has(e.id)) someChecked = true;
+      else allChecked = false;
+    }
+    master.checked = allChecked;
+    master.indeterminate = someChecked && !allChecked;
+  }
+
+  function renderHistoryPagination(kind, page, totalPages, total, startIdx, endIdx, curPageSize){
+    const wrapId = kind === "search" ? "historySearchPagination" : "historyNotFoundPagination";
+    const wrap = el(wrapId);
+    if(!wrap) return;
+    if(total === 0){ wrap.innerHTML = ""; return; }
+
+    const sizePresets = PAGE_SIZE_PRESETS;
+    const isCustom = !sizePresets.includes(curPageSize);
+    const selectOptions = sizePresets.map(s=>`<option value="${s}" ${s===curPageSize?"selected":""}>${s}</option>`).join("")
+      + `<option value="custom" ${isCustom?"selected":""}>Tùy chỉnh…</option>`;
+
+    const info = `${(startIdx+1).toLocaleString('vi-VN')}–${endIdx.toLocaleString('vi-VN')} / ${total.toLocaleString('vi-VN')}`;
+
+    let numsHtml = "";
+    const windowSize = 5;
+    let s = Math.max(1, page - Math.floor(windowSize/2));
+    let e = Math.min(totalPages, s + windowSize - 1);
+    s = Math.max(1, e - windowSize + 1);
+    for(let p=s; p<=e; p++){
+      numsHtml += `<button class="pg-btn${p===page?' active':''}" data-histpg="${kind}" data-pg="${p}">${p}</button>`;
+    }
+
+    wrap.innerHTML = `
+      <div class="pg-size-wrap">
+        <span>Số dòng/trang</span>
+        <select class="pg-size-select" data-histsize="${kind}">${selectOptions}</select>
+        <input type="number" class="pg-size-input" data-histsize-input="${kind}" min="1" max="100000" step="1" value="${curPageSize}" style="display:${isCustom?"":"none"};">
+      </div>
+      <span class="pg-info" style="margin-right:auto;">${info}</span>
+      <button class="pg-btn" data-histpg="${kind}" data-pg="1" ${page===1?"disabled":""}>«</button>
+      <button class="pg-btn" data-histpg="${kind}" data-pg="${page-1}" ${page===1?"disabled":""}>‹</button>
+      <span style="display:flex;gap:6px;">${numsHtml}</span>
+      <button class="pg-btn" data-histpg="${kind}" data-pg="${page+1}" ${page>=totalPages?"disabled":""}>›</button>
+      <button class="pg-btn" data-histpg="${kind}" data-pg="${totalPages}" ${page>=totalPages?"disabled":""}>»</button>
+    `;
+
+    wrap.querySelectorAll("button[data-histpg]").forEach(btn=>{
+      btn.addEventListener("click", ()=>{
+        const p = Number(btn.dataset.pg);
+        if(!p || p < 1 || p > totalPages) return;
+        if(kind === "search") historySearchPage = p;
+        else historyNotFoundPage = p;
+        renderHistory();
+      });
+    });
+
+    const selSize = wrap.querySelector(`select[data-histsize="${kind}"]`);
+    const inpSize = wrap.querySelector(`input[data-histsize-input="${kind}"]`);
+    if(selSize){
+      selSize.addEventListener("change", ()=>{
+        const v = selSize.value;
+        if(v === "custom"){
+          if(inpSize){ inpSize.style.display = ""; inpSize.focus(); inpSize.select(); }
+        } else {
+          if(inpSize) inpSize.style.display = "none";
+          const n = Math.max(1, Math.floor(Number(v) || HISTORY_PAGE_SIZE_DEFAULT));
+          if(kind === "search"){ history.searchPageSize = n; historySearchPage = 1; }
+          else { history.notFoundPageSize = n; historyNotFoundPage = 1; }
+          idbSaveHistory(history).catch(()=>{});
+          renderHistory();
+        }
+      });
+    }
+    if(inpSize){
+      const commit = ()=>{
+        const n = Math.max(1, Math.floor(Number(inpSize.value) || HISTORY_PAGE_SIZE_DEFAULT));
+        if(kind === "search"){ history.searchPageSize = n; historySearchPage = 1; }
+        else { history.notFoundPageSize = n; historyNotFoundPage = 1; }
+        idbSaveHistory(history).catch(()=>{});
+        renderHistory();
+      };
+      inpSize.addEventListener("keydown", (e)=>{ if(e.key==="Enter"){ e.preventDefault(); commit(); } });
+      inpSize.addEventListener("blur", commit);
+    }
+  }
+
+  el("btnClearHistorySearch").addEventListener("click", async ()=>{
+    if(!history.search.length) return;
+    if(!confirm("Xóa toàn bộ lịch sử tìm kiếm?")) return;
+    history.search = [];
+    selectedSearchIds.clear();
+    historySearchPage = 1;
+    await idbSaveHistory(history);
+    renderHistory();
+    showToast("Đã xóa lịch sử tìm kiếm.", false);
+  });
+  el("btnClearHistoryNotFound").addEventListener("click", async ()=>{
+    if(!history.notFound.length) return;
+    if(!confirm("Xóa toàn bộ lịch sử không tìm thấy?")) return;
+    history.notFound = [];
+    selectedNotFoundIds.clear();
+    historyNotFoundPage = 1;
+    await idbSaveHistory(history);
+    renderHistory();
+    showToast("Đã xóa lịch sử không tìm thấy.", false);
+  });
+
+  el("btnDeleteSelectedSearch").addEventListener("click", async ()=>{
+    if(!selectedSearchIds.size) return;
+    if(!confirm(`Xóa ${selectedSearchIds.size} dòng đã chọn khỏi lịch sử tìm kiếm?`)) return;
+    const before = history.search.length;
+    history.search = history.search.filter(e=> !selectedSearchIds.has(e.id));
+    const removed = before - history.search.length;
+    selectedSearchIds.clear();
+    await idbSaveHistory(history);
+    renderHistory();
+    showToast(`Đã xóa ${removed} dòng.`, false);
+  });
+  el("btnDeleteSelectedNotFound").addEventListener("click", async ()=>{
+    if(!selectedNotFoundIds.size) return;
+    if(!confirm(`Xóa ${selectedNotFoundIds.size} dòng đã chọn khỏi lịch sử không tìm thấy?`)) return;
+    const before = history.notFound.length;
+    history.notFound = history.notFound.filter(e=> !selectedNotFoundIds.has(e.id));
+    const removed = before - history.notFound.length;
+    selectedNotFoundIds.clear();
+    await idbSaveHistory(history);
+    renderHistory();
+    showToast(`Đã xóa ${removed} dòng.`, false);
+  });
+
+  function exportHistoryToExcel(kind){
+    const isSearch = kind === "search";
+    const list = isSearch ? history.search : history.notFound;
+    if(!list.length){ showToast("Không có dữ liệu lịch sử để xuất.", true); return; }
+
+    try{
+      let data, fileName;
+      if(isSearch){
+        // Dùng cột đã lưu của từng entry (gộp toàn bộ)
+        const cols = getHistorySearchCols();
+        const colSet = new Set(cols);
+        list.forEach(e=>{ if(e.data) Object.keys(e.data).forEach(k=>colSet.add(k)); });
+        const allCols = Array.from(colSet);
+
+        data = list.map(e=>{
+          const obj = {
+            "Thời gian": fmtTime(e.time),
+            "Chuỗi tìm kiếm": e.term || "",
+            "QR": e.qrTermRaw || e.qrTerm || ""
+          };
+          allCols.forEach(c=>{
+            const label = colLabel(c);
+            obj[label] = (e.data && e.data[c] !== undefined && e.data[c] !== null) ? e.data[c] : "";
+          });
+          return obj;
+        });
+        fileName = `LichSuTimKiem_${new Date().toISOString().slice(0,10)}.xlsx`;
+      } else {
+        data = list.map(e=>({
+          "Thời gian": fmtTime(e.time),
+          "Chuỗi tìm kiếm": e.term || "",
+          "QR": e.qrTermRaw || e.qrTerm || ""
+        }));
+        fileName = `LichSuKhongTimThay_${new Date().toISOString().slice(0,10)}.xlsx`;
+      }
+
+      const ws = XLSX.utils.json_to_sheet(data);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, isSearch ? "Lich su tim kiem" : "Khong tim thay");
+      XLSX.writeFile(wb, fileName);
+      showToast(`Đã xuất ${data.length.toLocaleString('vi-VN')} mục lịch sử ra Excel.`, false);
+    }catch(err){
+      showToast("Lỗi khi xuất Excel lịch sử: " + err.message, true);
+    }
+  }
+  el("btnExportHistorySearch").addEventListener("click", ()=> exportHistoryToExcel("search"));
+  el("btnExportHistoryNotFound").addEventListener("click", ()=> exportHistoryToExcel("notFound"));
+
+  // ================= Modal xóa trùng =================
+  let dupModalChecked = false;
+
+  function openDupModal(){
+    if(!history.search.length){ showToast("Lịch sử tìm kiếm trống.", true); return; }
+    const cols = getHistorySearchCols();
+    const items = [
+      { key: "term", label: "Chuỗi tìm kiếm" },
+      { key: "qrTerm", label: "QR (mã gốc)" }
+    ].concat(cols.map(c=> ({ key: c, label: colLabel(c) })));
+
+    el("dupCriteriaList").innerHTML = items.map(it=>{
+      return `<label class="col-check">
+        <input type="checkbox" value="${escAttr(it.key)}">
+        <span>${escHtml(it.label)}</span>
+        <span class="col-check-key">${escHtml(it.key)}</span>
+      </label>`;
+    }).join("");
+
+    el("dupSummary").classList.remove("show");
+    el("dupSummary").innerHTML = "";
+    el("btnDupDelete").disabled = true;
+    dupModalChecked = false;
+    el("dupModal").classList.add("show");
+  }
+  function closeDupModal(){ el("dupModal").classList.remove("show"); }
+  el("btnFindDup").addEventListener("click", openDupModal);
+  el("dupModalClose").addEventListener("click", closeDupModal);
+  el("dupModalBackdrop").addEventListener("click", closeDupModal);
+  el("btnDupSelectAll").addEventListener("click", ()=> setAllChecked(el("dupCriteriaList"), true));
+  el("btnDupSelectNone").addEventListener("click", ()=> setAllChecked(el("dupCriteriaList"), false));
+
+  el("btnDupCheck").addEventListener("click", ()=>{
+    const criteria = getCheckedColumns(el("dupCriteriaList"));
+    if(!criteria.length){ showToast("Hãy chọn ít nhất 1 tiêu chí để kiểm tra trùng.", true); return; }
+
+    const groups = new Map();
+    history.search.forEach((e, idx)=>{
+      const key = buildHistoryKey(e, criteria, false);
+      if(!key.replace(/\|\|/g,"").trim()) return;
+      if(!groups.has(key)) groups.set(key, []);
+      groups.get(key).push({ idx, entry: e });
+    });
+    const dupGroups = [];
+    groups.forEach((list, key)=>{
+      if(list.length > 1) dupGroups.push({ key, list });
+    });
+
+    const summary = el("dupSummary");
+    if(!dupGroups.length){
+      summary.classList.add("show");
+      summary.innerHTML = `<b>Không tìm thấy dòng trùng</b> theo tiêu chí đã chọn.`;
+      el("btnDupDelete").disabled = true;
+      dupModalChecked = false;
+      return;
+    }
+    let totalDelete = 0;
+    let totalGroups = dupGroups.length;
+    let htmlList = "";
+    dupGroups.sort((a,b)=> b.list.length - a.list.length);
+    dupGroups.slice(0, 50).forEach(g=>{
+      g.list.sort((a,b)=> (b.entry.time||0) - (a.entry.time||0));
+      const keep = g.list[0];
+      const del = g.list.slice(1);
+      totalDelete += del.length;
+      const idsPreview = g.list.map(x=> "#" + (x.idx + 1)).join(", ");
+      const keepInfo = `Giữ #${keep.idx + 1} (${fmtTime(keep.entry.time)})`;
+      const keyPreview = g.key.length > 80 ? g.key.slice(0, 80) + "…" : g.key;
+      htmlList += `<div class="dup-group-item"><span class="dup-group-key">${escHtml(keyPreview)}</span> <span class="dup-group-ids">→ ${escHtml(keepInfo)} · ${idsPreview}</span></div>`;
+    });
+    if(dupGroups.length > 50){
+      htmlList += `<div class="dup-group-item">… và ${dupGroups.length - 50} nhóm khác</div>`;
+    }
+
+    summary.classList.add("show");
+    summary.innerHTML = `
+      Tìm thấy <b>${totalGroups}</b> nhóm trùng.<br>
+      Sẽ xóa <b>${totalDelete}</b> dòng, giữ lại <b>${totalGroups}</b> dòng (dòng quét sau cùng mỗi nhóm).
+      <div class="dup-group-list">${htmlList}</div>
+    `;
+    el("btnDupDelete").disabled = false;
+    dupModalChecked = true;
+  });
+
+  el("btnDupDelete").addEventListener("click", async ()=>{
+    if(!dupModalChecked){ showToast("Hãy kiểm tra trùng trước khi xóa.", true); return; }
+    const criteria = getCheckedColumns(el("dupCriteriaList"));
+    if(!criteria.length) return;
+
+    const groups = new Map();
+    history.search.forEach((e, idx)=>{
+      const key = buildHistoryKey(e, criteria, false);
+      if(!key.replace(/\|\|/g,"").trim()) return;
+      if(!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(e);
+    });
+
+    const toDeleteIds = new Set();
+    groups.forEach((list)=>{
+      if(list.length <= 1) return;
+      list.sort((a,b)=> (b.time||0) - (a.time||0));
+      const keep = list[0];
+      list.slice(1).forEach(e=>{
+        if(e.id !== keep.id) toDeleteIds.add(e.id);
+      });
+    });
+
+    if(!toDeleteIds.size){ showToast("Không có gì để xóa.", false); return; }
+    if(!confirm(`Xóa ${toDeleteIds.size} dòng trùng, giữ lại dòng quét sau cùng của mỗi nhóm?`)) return;
+
+    const before = history.search.length;
+    history.search = history.search.filter(e=> !toDeleteIds.has(e.id));
+    const removed = before - history.search.length;
+    toDeleteIds.forEach(id=> selectedSearchIds.delete(id));
+    await idbSaveHistory(history);
+    closeDupModal();
+    renderHistory();
+    showToast(`Đã xóa ${removed} dòng trùng.`, false);
+  });
+
+  // ================= Drawer =================
+  function openDrawer(rowid){
+    const res = runSQL(`SELECT rowid, * FROM "${tableName}" WHERE rowid = ?`, [rowid]);
+    if(!res.values.length) return;
+    const cols = res.columns.filter(c=>c!=="rowid");
+    const row = res.values[0];
+    const g = (name)=>{ const i = res.columns.indexOf(name); return i===-1 ? "" : row[i]; };
+
+    const titleCol = displayCols.find(c=>g(c)) || cols.find(c=>g(c));
+    el("drawerStt").textContent = "BẢN GHI #" + rowid;
+    el("drawerName").textContent = (titleCol ? g(titleCol) : "") || "—";
+
+    const meta = rowMetaMap.get(rowid) || {};
+    let extraHtml = "";
+    if(meta.searchStr || meta.qrStr){
+      extraHtml += `<div class="dgroup">
+        <div class="dgroup-title">Lần tìm kiếm gần nhất</div>
+        ${meta.searchStr ? `<div class="dfield"><span class="k">Chuỗi tìm kiếm</span><span class="v mono">${escHtml(meta.searchStr)}</span></div>` : ""}
+        ${meta.qrStr ? `<div class="dfield"><span class="k">QR / Mã vạch (gốc)</span><span class="v mono">${escHtml(meta.qrStr)}</span></div>` : ""}
+      </div>`;
+    }
+
+    const fields = cols.map(c=>[COLUMN_LABELS[c]||c, g(c), isMonoCol(c)]);
+
+    el("drawerBody").innerHTML = extraHtml + `<div class="dgroup">
+      <div class="dgroup-title">Toàn bộ thông tin (bảng "${escHtml(tableName)}")</div>
+      ${fields.map(f=>`<div class="dfield"><span class="k">${escHtml(f[0])}</span><span class="v${f[2]?' mono':''}">${escHtml(f[1])||"—"}</span></div>`).join("")}
+    </div>`;
+
+    el("overlay").classList.add("show");
+    el("drawer").classList.add("show");
+  }
+  function closeDrawer(){ el("overlay").classList.remove("show"); el("drawer").classList.remove("show"); }
+  el("overlay").addEventListener("click", closeDrawer);
+  el("drawerClose").addEventListener("click", closeDrawer);
+  document.addEventListener("keydown", e=>{ if(e.key==="Escape"){ closeDrawer(); closeExcelModal(); closeImportModal(); closeDupModal(); closeRemainingModal(); } });
+
+  // ================= Export bảng chính =================
+  function openExportModal(){
+    if(!db){ showToast("Chưa có dữ liệu để xuất.", true); return; }
+    if(currentTotal === 0){ showToast("Không có dữ liệu phù hợp để xuất.", true); return; }
+    buildColumnChecklist(el("exportColList"), dbColumns, []);
+    el("exportModal").classList.add("show");
+  }
+  function closeExportModal(){ el("exportModal").classList.remove("show"); }
+  el("btnExport").addEventListener("click", openExportModal);
+  el("exportModalClose").addEventListener("click", closeExportModal);
+  el("exportModalBackdrop").addEventListener("click", closeExportModal);
+  el("btnExportSelectAll").addEventListener("click", ()=> setAllChecked(el("exportColList"), true));
+  el("btnExportSelectNone").addEventListener("click", ()=> setAllChecked(el("exportColList"), false));
+
+  el("btnRunExport").addEventListener("click", async ()=>{
+    if(!db) return;
+    if(currentTotal > LARGE_EXPORT_WARN){
+      const ok = confirm(`Kết quả hiện có ${currentTotal.toLocaleString('vi-VN')} dòng — file Excel xuất ra có thể rất lớn và mất nhiều thời gian/bộ nhớ trình duyệt.\n\nBạn có muốn tiếp tục không?`);
+      if(!ok) return;
+    }
+    const chosen = getCheckedColumns(el("exportColList"));
+    const headerCols = chosen.length ? chosen : dbColumns;
+    closeExportModal();
+
+    loadingScreen.style.display = "flex";
+    loadingText.textContent = `Đang thu thập dữ liệu để xuất (0 / ${currentTotal.toLocaleString('vi-VN')})…`;
+    await sleep(10);
+
+    try{
+      const data = [];
+      let offset = 0;
+      while(offset < currentTotal){
+        const sql = `SELECT rowid, ${headerCols.map(c=>`"${c}"`).join(",")} FROM "${tableName}" ${currentWhere.clause} LIMIT ? OFFSET ?`;
+        const res = runSQL(sql, [...currentWhere.params, SCAN_CHUNK, offset]);
+        for(const row of res.values){
+          const rowid = row[0];
+          const obj = {};
+          headerCols.forEach((c,i)=>{ obj[COLUMN_LABELS[c] || c] = row[i+1]; });
+          const meta = rowMetaMap.get(rowid);
+          if(meta){
+            if(showSearchStrCol) obj["Chuỗi tìm kiếm"] = meta.searchStr || "";
+            if(showQrCol) obj["QR"] = meta.qrStr || "";
+          }
+          data.push(obj);
+        }
+        offset += SCAN_CHUNK;
+        loadingText.textContent = `Đang thu thập dữ liệu để xuất (${Math.min(offset,currentTotal).toLocaleString('vi-VN')} / ${currentTotal.toLocaleString('vi-VN')})…`;
+        await sleep(0);
+      }
+
+      loadingText.textContent = "Đang tạo file Excel…";
+      await sleep(10);
+      const ws = XLSX.utils.json_to_sheet(data);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Ket qua");
+      const stamp = new Date().toISOString().slice(0,10);
+      XLSX.writeFile(wb, `DuLieu_XuatKetQua_${stamp}.xlsx`);
+      showToast(`Đã xuất ${data.length.toLocaleString('vi-VN')} bản ghi (${headerCols.length} cột) ra Excel.`, false);
+    }catch(err){
+      showToast("Lỗi khi xuất Excel: " + err.message, true);
+    }finally{
+      loadingScreen.style.display = "none";
+    }
+  });
+
+  // ================= Export "dữ liệu còn lại" =================
+  function openRemainingModal(){
+    if(!db || !tableName){ showToast("Chưa có dữ liệu để xuất.", true); return; }
+    if(!history.search.length){
+      showToast("Chưa có lịch sử tìm kiếm — không thể xác định dữ liệu còn lại. Hãy tìm kiếm ít nhất 1 lần.", true);
+      return;
+    }
+    const sel = el("remainingMatchCol");
+    sel.innerHTML = '<option value="">— Chọn cột —</option>' +
+      dbColumns.map(c=>`<option value="${escAttr(c)}">${escHtml(COLUMN_LABELS[c]||c)}</option>`).join("");
+    const preferred = ["MaSoBHXH","Col7","Col12","Col6"].find(c=>dbColumns.includes(c));
+    if(preferred) sel.value = preferred;
+
+    buildColumnChecklist(el("remainingColList"), dbColumns, []);
+    el("remainingPreview").classList.remove("show");
+    el("remainingPreview").innerHTML = "";
+    el("exportRemainingModal").classList.add("show");
+  }
+  function closeRemainingModal(){ el("exportRemainingModal").classList.remove("show"); }
+  el("btnExportRemaining").addEventListener("click", openRemainingModal);
+  el("exportRemainingClose").addEventListener("click", closeRemainingModal);
+  el("exportRemainingBackdrop").addEventListener("click", closeRemainingModal);
+  el("btnRemainingSelectAll").addEventListener("click", ()=> setAllChecked(el("remainingColList"), true));
+  el("btnRemainingSelectNone").addEventListener("click", ()=> setAllChecked(el("remainingColList"), false));
+
+  function collectHistoryValuesForColumn(col){
+    const set = new Set();
+    history.search.forEach(e=>{
+      if(!e.data) return;
+      const v = e.data[col];
+      if(v === undefined || v === null || String(v).trim() === "") return;
+      set.add(norm(v));
+    });
+    return set;
+  }
+
+  el("btnRemainingPreview").addEventListener("click", async ()=>{
+    const col = el("remainingMatchCol").value;
+    if(!col){ showToast("Hãy chọn cột để xác định dữ liệu đã tìm thấy.", true); return; }
+    el("remainingPreview").classList.remove("show");
+    loadingScreen.style.display = "flex";
+    loadingText.textContent = "Đang tính toán dữ liệu còn lại…";
+    await sleep(10);
+    try{
+      const excludeSet = collectHistoryValuesForColumn(col);
+      let remaining = 0;
+      let totalRows = 0;
+      let scanned = 0;
+      const total = currentTotal_ALL();
+      while(scanned < total){
+        const res = runSQL(`SELECT "${col}" FROM "${tableName}" LIMIT ? OFFSET ?`, [SCAN_CHUNK, scanned]);
+        if(!res.values.length) break;
+        for(const row of res.values){
+          totalRows++;
+          const v = row[0];
+          if(v === undefined || v === null || String(v).trim() === ""){ remaining++; continue; }
+          if(!excludeSet.has(norm(v))) remaining++;
+        }
+        scanned += res.values.length;
+        loadingText.textContent = `Đang tính toán… ${Math.min(scanned,total).toLocaleString('vi-VN')}/${total.toLocaleString('vi-VN')}`;
+        await sleep(0);
+        if(res.values.length < SCAN_CHUNK) break;
+      }
+      const foundInHistory = totalRows - remaining;
+      const box = el("remainingPreview");
+      box.classList.add("show");
+      box.innerHTML = `
+        Tổng số dòng trong bảng: <b>${totalRows.toLocaleString('vi-VN')}</b><br>
+        Cột so khớp: <b>${escHtml(COLUMN_LABELS[col]||col)}</b><br>
+        Có trong lịch sử tìm kiếm (sẽ bị loại): <b>${foundInHistory.toLocaleString('vi-VN')}</b><br>
+        <b style="color:var(--accent);">Còn lại (sẽ xuất): ${remaining.toLocaleString('vi-VN')}</b>
+      `;
+    }catch(err){
+      showToast("Lỗi khi xem trước: " + err.message, true);
+    }finally{
+      loadingScreen.style.display = "none";
+    }
+  });
+
+  el("btnRemainingExport").addEventListener("click", async ()=>{
+    const col = el("remainingMatchCol").value;
+    if(!col){ showToast("Hãy chọn cột để xác định dữ liệu đã tìm thấy.", true); return; }
+
+    const chosenExportCols = getCheckedColumns(el("remainingColList"));
+    const headerCols = chosenExportCols.length ? chosenExportCols : dbColumns;
+
+    closeRemainingModal();
+    loadingScreen.style.display = "flex";
+    loadingText.textContent = "Đang chuẩn bị xuất dữ liệu còn lại…";
+    await sleep(10);
+
+    try{
+      loadingText.textContent = "Đang quét lịch sử tìm kiếm…";
+      await sleep(0);
+      const excludeSet = collectHistoryValuesForColumn(col);
+
+      loadingText.textContent = "Đang quét dữ liệu còn lại…";
+      await sleep(0);
+      const data = [];
+      let scanned = 0;
+      const total = currentTotal_ALL();
+      const selectCols = headerCols.includes(col) ? headerCols.slice() : headerCols.concat([col]);
+      const headerIdxMap = headerCols.map(c => selectCols.indexOf(c));
+      const matchIdx = selectCols.indexOf(col);
+
+      while(scanned < total){
+        const sql = `SELECT ${selectCols.map(c=>`"${c}"`).join(",")} FROM "${tableName}" LIMIT ? OFFSET ?`;
+        const res = runSQL(sql, [SCAN_CHUNK, scanned]);
+        if(!res.values.length) break;
+        for(const row of res.values){
+          const matchVal = row[matchIdx];
+          const inHistory = (matchVal !== undefined && matchVal !== null && String(matchVal).trim() !== "")
+            ? excludeSet.has(norm(matchVal))
+            : false;
+          if(inHistory) continue;
+          const obj = {};
+          headerCols.forEach((c, i)=>{ obj[COLUMN_LABELS[c] || c] = row[headerIdxMap[i]]; });
+          data.push(obj);
+        }
+        scanned += res.values.length;
+        loadingText.textContent = `Đang quét… ${Math.min(scanned,total).toLocaleString('vi-VN')}/${total.toLocaleString('vi-VN')} — Còn lại: ${data.length.toLocaleString('vi-VN')}`;
+        await sleep(0);
+        if(res.values.length < SCAN_CHUNK) break;
+      }
+
+      if(!data.length){
+        showToast("Không có dòng nào còn lại để xuất (tất cả đều đã có trong lịch sử tìm kiếm).", true);
+        return;
+      }
+
+      loadingText.textContent = "Đang tạo file Excel…";
+      await sleep(10);
+      const ws = XLSX.utils.json_to_sheet(data);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Con lai");
+      const stamp = new Date().toISOString().slice(0,10);
+      XLSX.writeFile(wb, `DuLieu_ConLai_${stamp}.xlsx`);
+      showToast(`Đã xuất ${data.length.toLocaleString('vi-VN')} dòng còn lại (${headerCols.length} cột) ra Excel.`, false);
+    }catch(err){
+      showToast("Lỗi khi xuất Excel dữ liệu còn lại: " + err.message, true);
+    }finally{
+      loadingScreen.style.display = "none";
+    }
+  });
+
+  // ================= EXCEL MATCH =================
+  let excelWorkbook = null;
+  let excelSheetHeaders = [];
+  let excelSheetRows = [];
+  let matchPairs = [{excelCol:"", dbCol:""}];
+
+  function buildDbColSelect(){
+    renderMatchPairs();
+    buildColumnChecklist(el("excelExportColList"), dbColumns, []);
+  }
+
+  function openExcelModal(){
+    if(!matchPairs.length) matchPairs = [{excelCol:"", dbCol:""}];
+    renderMatchPairs();
+    updateRunButtonState();
+    el("excelModal").classList.add("show");
+  }
+  function closeExcelModal(){ el("excelModal").classList.remove("show"); }
+  el("btnExcelSearch").addEventListener("click", openExcelModal);
+  el("excelModalClose").addEventListener("click", closeExcelModal);
+  el("excelModalBackdrop").addEventListener("click", closeExcelModal);
+  el("excelDrop").addEventListener("click", ()=> el("excelFileInput").click());
+
+  function renderMatchPairs(){
+    const wrap = el("excelMatchPairs");
+    wrap.innerHTML = matchPairs.map((p, idx)=>{
+      const excelOpts = ['<option value="">— Chọn cột Excel —</option>']
+        .concat(excelSheetHeaders.map(h=>`<option value="${escAttr(h)}" ${p.excelCol===h?"selected":""}>${escHtml(h)}</option>`))
+        .join("");
+      const dbOpts = ['<option value="">— Chọn cột dữ liệu —</option>']
+        .concat(dbColumns.map(c=>`<option value="${escAttr(c)}" ${p.dbCol===c?"selected":""}>${escHtml(COLUMN_LABELS[c]||c)}</option>`))
+        .join("");
+      return `<div class="match-pair-row" data-idx="${idx}">
+        <span class="pair-idx">${idx+1}</span>
+        <select class="mp-excel" data-idx="${idx}" ${excelSheetHeaders.length?"":"disabled"}>${excelOpts}</select>
+        <span class="pair-arrow">↔</span>
+        <select class="mp-db" data-idx="${idx}" ${dbColumns.length?"":"disabled"}>${dbOpts}</select>
+        <button type="button" class="btn btn-ghost btn-sm mp-remove" data-idx="${idx}"
+          title="Xóa cặp này" ${matchPairs.length<=1?"disabled":""}>×</button>
+      </div>`;
+    }).join("");
+
+    wrap.querySelectorAll(".mp-excel").forEach(sel=>{
+      sel.addEventListener("change", (e)=>{
+        matchPairs[Number(e.target.dataset.idx)].excelCol = e.target.value;
+        updateRunButtonState();
+      });
+    });
+    wrap.querySelectorAll(".mp-db").forEach(sel=>{
+      sel.addEventListener("change", (e)=>{
+        matchPairs[Number(e.target.dataset.idx)].dbCol = e.target.value;
+        updateRunButtonState();
+      });
+    });
+    wrap.querySelectorAll(".mp-remove").forEach(btn=>{
+      btn.addEventListener("click", (e)=>{
+        const i = Number(e.currentTarget.dataset.idx);
+        if(matchPairs.length<=1) return;
+        matchPairs.splice(i, 1);
+        renderMatchPairs();
+        updateRunButtonState();
+      });
+    });
+  }
+
+  el("btnAddExcelPair").addEventListener("click", ()=>{
+    matchPairs.push({excelCol:"", dbCol:""});
+    renderMatchPairs();
+    updateRunButtonState();
+  });
+
+  el("excelFileInput").addEventListener("change", async (e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    el("excelFileName").textContent = "Đang đọc " + file.name + "…";
+    try{
+      const buf = await file.arrayBuffer();
+      excelWorkbook = XLSX.read(buf, { type:"array" });
+      el("excelFileName").textContent = file.name;
+      const sheetSel = el("excelSheetSelect");
+      sheetSel.disabled = false;
+      sheetSel.innerHTML = '<option value="">— Chọn sheet —</option>' +
+        excelWorkbook.SheetNames.map(n=>`<option value="${escAttr(n)}">${escHtml(n)}</option>`).join("");
+      excelSheetRows = [];
+      excelSheetHeaders = [];
+      matchPairs = matchPairs.map(p=>({excelCol:"", dbCol:p.dbCol||""}));
+      renderMatchPairs();
+      updateRunButtonState();
+    }catch(err){
+      showToast("Không đọc được file Excel: " + err.message, true);
+      el("excelFileName").textContent = "";
+    }
+  });
+
+  el("excelSheetSelect").addEventListener("change", (e)=>{
+    const sheetName = e.target.value;
+    if(!sheetName){
+      excelSheetRows = [];
+      excelSheetHeaders = [];
+      renderMatchPairs();
+      updateRunButtonState();
+      return;
+    }
+    const ws = excelWorkbook.Sheets[sheetName];
+    excelSheetRows = XLSX.utils.sheet_to_json(ws, { defval:"" });
+    const headerSet = [];
+    const sampleN = Math.min(excelSheetRows.length, 50);
+    for(let i=0;i<sampleN;i++){
+      Object.keys(excelSheetRows[i]).forEach(k=>{ if(!headerSet.includes(k)) headerSet.push(k); });
+    }
+    if(headerSet.length===0 && excelSheetRows.length){ Object.keys(excelSheetRows[0]).forEach(k=>headerSet.push(k)); }
+    excelSheetHeaders = headerSet;
+
+    matchPairs = matchPairs.map(p=>({excelCol:"", dbCol:p.dbCol||""}));
+    renderMatchPairs();
+    updateRunButtonState();
+  });
+
+  el("btnExcelExportSelectAll").addEventListener("click", ()=> setAllChecked(el("excelExportColList"), true));
+  el("btnExcelExportSelectNone").addEventListener("click", ()=> setAllChecked(el("excelExportColList"), false));
+
+  function updateRunButtonState(){
+    const validPairs = matchPairs.filter(p=>p.excelCol && p.dbCol);
+    const ok = db && excelSheetRows.length>0 && validPairs.length>0;
+    el("btnRunExcelMatch").disabled = !ok;
+  }
+
+  function buildExcelKeyFromPairs(excelRow, pairs){
+    return pairs.map(p=> norm(excelRow[p.excelCol]) ).join("||");
+  }
+  function buildDbKeyFromPairs(dbRow, pairs){
+    return pairs.map(p=> norm(dbRow[p.dbCol]) ).join("||");
+  }
+
+  async function buildIndexForDbColumns(pairs, onProgress){
+    const map = new Map();
+    let offset = 0;
+    const total = currentTotal_ALL();
+    const dbCols = pairs.map(p=>p.dbCol);
+    while(offset < total){
+      const selectCols = dbCols.map(c=>`"${c}"`).join(",");
+      const res = runSQL(`SELECT rowid, ${selectCols} FROM "${tableName}" LIMIT ? OFFSET ?`, [SCAN_CHUNK, offset]);
+      if(!res.values.length) break;
+      for(const row of res.values){
+        const rowid = row[0];
+        const dbRow = {};
+        dbCols.forEach((c,ci)=>{ dbRow[c] = row[ci+1]; });
+        const key = buildDbKeyFromPairs(dbRow, pairs);
+        if(!key.replace(/\|\|/g,"").trim()) continue;
+        if(!map.has(key)) map.set(key, []);
+        map.get(key).push(rowid);
+      }
+      offset += res.values.length;
+      onProgress && onProgress(offset);
+      await sleep(0);
+      if(res.values.length < SCAN_CHUNK) break;
+    }
+    return map;
+  }
+
+  let _allCountCache = null;
+  function currentTotal_ALL(){
+    if(_allCountCache===null){
+      const r = runSQL(`SELECT COUNT(*) FROM "${tableName}"`);
+      _allCountCache = r.values[0][0];
+    }
+    return _allCountCache;
+  }
+
+  async function fetchRowsByRowids(rowids){
+    const resultMap = new Map();
+    for(let i=0;i<rowids.length;i+=FETCH_BATCH){
+      const batch = rowids.slice(i, i+FETCH_BATCH);
+      const placeholders = batch.map(()=>"?").join(",");
+      const res = runSQL(`SELECT rowid, * FROM "${tableName}" WHERE rowid IN (${placeholders})`, batch);
+      res.values.forEach(v=>{
+        const obj = {};
+        res.columns.forEach((c,ci)=>{ if(c!=="rowid") obj[c] = v[ci]; });
+        resultMap.set(v[0], obj);
+      });
+      await sleep(0);
+    }
+    return resultMap;
+  }
+
+  function setExcelProgress(pct, text){
+    el("excelProgressWrap").classList.add("show");
+    el("excelProgressFill").style.width = Math.max(0,Math.min(100,pct)) + "%";
+    el("excelProgressText").textContent = text;
+  }
+
+  el("btnRunExcelMatch").addEventListener("click", async ()=>{
+    const validPairs = matchPairs.filter(p=>p.excelCol && p.dbCol);
+    if(!validPairs.length || !excelSheetRows.length) return;
+
+    el("btnRunExcelMatch").disabled = true;
+    el("excelResultSummary").classList.remove("show");
+    _allCountCache = null;
+
+    try{
+      setExcelProgress(0, "Đang quét dữ liệu .db để dựng chỉ mục đối chiếu…");
+      const totalAll = currentTotal_ALL();
+      const indexMap = await buildIndexForDbColumns(validPairs, (done)=>{
+        const pct = (done/Math.max(totalAll,1))*60;
+        setExcelProgress(pct, `Đang quét dữ liệu .db: ${done.toLocaleString('vi-VN')} / ${totalAll.toLocaleString('vi-VN')}`);
+      });
+
+      setExcelProgress(62, "Đang đối chiếu dữ liệu Excel…");
+      await sleep(0);
+      const matchedPairs = [];
+      const notFoundRows = [];
+      const rowidSet = new Set();
+
+      excelSheetRows.forEach(erow=>{
+        const key = buildExcelKeyFromPairs(erow, validPairs);
+        if(!key.replace(/\|\|/g,"").trim()){ notFoundRows.push(erow); return; }
+        const hit = indexMap.get(key);
+        if(hit && hit.length){
+          hit.forEach(rid=>{ matchedPairs.push({ rowid: rid, excelRow: erow }); rowidSet.add(rid); });
+        }else{
+          notFoundRows.push(erow);
+        }
+      });
+
+      setExcelProgress(70, `Đang lấy dữ liệu chi tiết cho ${rowidSet.size.toLocaleString('vi-VN')} bản ghi khớp…`);
+      const uniqueRowids = Array.from(rowidSet);
+      const rowDataMap = await fetchRowsByRowids(uniqueRowids);
+      setExcelProgress(90, "Đang tạo file Excel kết quả…");
+      await sleep(10);
+
+      const chosenExportCols = getCheckedColumns(el("excelExportColList"));
+      const foundHeaderCols = chosenExportCols.length ? chosenExportCols : dbColumns;
+      const foundData = matchedPairs.map(p=>{
+        const dbRow = rowDataMap.get(p.rowid) || {};
+        const obj = {};
+        foundHeaderCols.forEach(c=>{ obj[COLUMN_LABELS[c]||c] = dbRow[c]; });
+        excelSheetHeaders.forEach(h=>{ obj["[Excel] " + h] = p.excelRow[h]; });
+        return obj;
+      });
+
+      const notFoundData = notFoundRows.map(r=>{
+        const obj = {};
+        excelSheetHeaders.forEach(h=> obj[h] = r[h]);
+        return obj;
+      });
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(foundData), "Tim thay");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(notFoundData), "Khong tim thay");
+      const stamp = new Date().toISOString().slice(0,10);
+      XLSX.writeFile(wb, `DoiChieu_Excel_${stamp}.xlsx`);
+
+      setExcelProgress(100, "Hoàn tất.");
+      const summary = el("excelResultSummary");
+      summary.classList.add("show");
+      const pairDesc = validPairs.map(p=>`"${escHtml(p.excelCol)}" ↔ "${escHtml(COLUMN_LABELS[p.dbCol]||p.dbCol)}"`).join(", ");
+      summary.innerHTML = `Đã xử lý <b>${excelSheetRows.length.toLocaleString('vi-VN')}</b> dòng Excel.<br>
+        Cặp cột đối chiếu: ${pairDesc}.<br>
+        Tìm thấy: <b>${matchedPairs.length.toLocaleString('vi-VN')}</b> dòng khớp (từ ${rowidSet.size.toLocaleString('vi-VN')} bản ghi trong .db).<br>
+        Không tìm thấy: <b>${notFoundRows.length.toLocaleString('vi-VN')}</b> dòng.<br>
+        File Excel kết quả đã được tải xuống.`;
+      showToast("Đối chiếu hoàn tất — đã tải file Excel kết quả.", false);
+    }catch(err){
+      showToast("Lỗi khi đối chiếu: " + err.message, true);
+    }finally{
+      el("btnRunExcelMatch").disabled = false;
+    }
+  });
+
+  // ================= Start =================
+  syncPageSizeUI();
+  tryLoadDefaultFile();
+
+})();
+</script>
+</body>
+</html>
