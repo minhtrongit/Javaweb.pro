@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PDF → Excel | Gemini Vision + Cảnh báo + Sort + Xem PDF</title>
+<title>PDF/Ảnh → Excel | Gemini Vision + Cảnh báo + Sort + Xem nguồn</title>
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
@@ -27,7 +27,6 @@
   .keybox input{flex:1;min-width:220px;padding:10px 12px;border:1px solid #bae6fd;border-radius:8px;font-size:13px;font-family:Consolas,monospace;background:#fff;}
   .keybox .hint{font-size:12px;color:#075985;margin-top:6px;}
 
-  /* Nút chọn PDF để xem riêng — nổi bật, tách hẳn chức năng Gemini */
   .pdf-viewer-box{background:#eef6ff;border:1px solid #bfdbfe;border-radius:12px;padding:12px 14px;margin-bottom:12px;}
   .pdf-viewer-box h3{margin:0 0 8px;font-size:14px;color:#0b5cad;display:flex;align-items:center;gap:6px;}
   .pdf-viewer-box .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
@@ -83,7 +82,7 @@
   .tag.checked{background:#dcfce7;color:#166534;}
 
   .table-card{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:auto;max-height:75vh;}
-  table{width:100%;border-collapse:collapse;min-width:1780px;}
+  table{width:100%;border-collapse:collapse;min-width:1850px;}
   thead{position:sticky;top:0;z-index:3;}
   thead tr.head-row th{
     background:#f0f5fb;color:#28425e;font-size:12px;padding:9px 10px;text-align:left;
@@ -137,7 +136,6 @@
   .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;margin-top:10px;color:var(--muted);}
   .legend .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle;}
 
-  /* Nút xem PDF */
   .btn-pdf{
     display:inline-flex;align-items:center;gap:4px;
     padding:5px 9px;border-radius:6px;border:1px solid var(--primary);
@@ -145,13 +143,8 @@
     cursor:pointer;white-space:nowrap;
   }
   .btn-pdf:hover:not(:disabled){background:#dbeafe;}
-  .btn-pdf:disabled{
-    background:#f3f4f6;color:#9ca3af;border-color:#d1d5db;cursor:pointer;
-  }
-  .btn-pdf.loading{position:relative;color:transparent;}
-  .btn-pdf.loading::after{content:"⏳";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--primary);}
+  .btn-pdf:disabled{background:#f3f4f6;color:#9ca3af;border-color:#d1d5db;cursor:pointer;}
 
-  /* Modal xem PDF */
   .pdf-modal{
     position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:9999;
     display:none;align-items:center;justify-content:center;padding:20px;
@@ -172,7 +165,7 @@
     flex:1;overflow:auto;background:#e9edf3;display:flex;justify-content:center;align-items:flex-start;
     padding:16px;min-height:300px;
   }
-  .pdf-modal-body canvas{
+  .pdf-modal-body canvas, .pdf-modal-body img{
     background:#fff;box-shadow:0 4px 20px rgba(0,0,0,.15);max-width:100%;height:auto;
   }
   .pdf-modal-footer{
@@ -191,8 +184,8 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>📷 PDF → Excel | Gemini Vision + Cảnh báo + Sort + Xem PDF</h1>
-    <p>Sort cột, lọc theo từng cột, bấm 📄 Xem để đối chiếu ảnh PDF gốc — nạp PDF để xem tách biệt với chạy Gemini</p>
+    <h1>📷 PDF + Ảnh → Excel | Gemini Vision + Cảnh báo + Sort + Xem nguồn</h1>
+    <p>Chọn/kéo thả <b>nhiều PDF + nhiều file ảnh (JPG, PNG, WEBP, BMP)</b> cùng lúc — Gemini đọc trực tiếp</p>
   </header>
 
   <div class="restore-msg" id="restoreMsg"></div>
@@ -207,26 +200,25 @@
       <div class="hint">Lấy key tại <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a>. Key lưu localStorage.</div>
     </div>
 
-    <!-- Nút chọn PDF để xem — TÁCH BIỆT khỏi luồng Gemini -->
     <div class="pdf-viewer-box">
-      <h3>📎 Chọn file PDF để xem trang (KHÔNG chạy lại Gemini)</h3>
+      <h3>📎 Nạp PDF / ảnh để xem nguồn (KHÔNG chạy lại Gemini)</h3>
       <div class="row">
-        <button class="btn-view" id="loadViewerBtn">📎 Chọn file PDF để xem</button>
-        <span class="pdf-cache-status" id="pdfCacheStatus">Chưa nạp file PDF nào.</span>
+        <button class="btn-view" id="loadViewerBtn">📎 Chọn file PDF hoặc ảnh để xem</button>
+        <span class="pdf-cache-status" id="pdfCacheStatus">Chưa nạp file nguồn nào.</span>
       </div>
       <div class="hint">
-        Nút này <b>chỉ nạp file PDF vào bộ nhớ</b> để bật nút <b>📄 Xem</b> ở cuối mỗi dòng — <b>không chạy Gemini</b>, <b>không đụng dữ liệu</b> đã lưu.<br>
-        Khi bạn tải lại trang và bấm 📄 Xem trên 1 dòng, ứng dụng cũng sẽ tự mở hộp thoại chọn file PDF. Sau khi chọn file, trang PDF của dòng đó hiện ra ngay.
+        Nút này <b>chỉ nạp file vào bộ nhớ</b> để bật nút <b>📄 Xem</b> ở cuối mỗi dòng — <b>không chạy Gemini</b>, <b>không đụng dữ liệu</b> đã lưu.<br>
+        Chấp nhận cả PDF và ảnh (JPG/PNG/WEBP/BMP). Khi tải lại trang và bấm 📄 Xem, ứng dụng sẽ tự mở hộp thoại chọn file.
       </div>
-      <input type="file" id="viewerFileInput" accept="application/pdf" multiple hidden>
+      <input type="file" id="viewerFileInput" accept=".pdf,.jpg,.jpeg,.png,.webp,.bmp,application/pdf,image/*" multiple hidden>
     </div>
 
     <div class="dropzone" id="dropzone">
       <div class="icon">📂</div>
-      <p><b>Kéo thả PDF để CHẠY GEMINI</b> hoặc <b>bấm chọn</b> — có thể thêm nhiều file liên tiếp</p>
-      <p>Ảnh trang scan được gửi trực tiếp tới Gemini Vision</p>
+      <p><b>Kéo thả PDF / Ảnh để CHẠY GEMINI</b> hoặc <b>bấm chọn</b> — hỗ trợ nhiều file liên tiếp</p>
+      <p>Hỗ trợ: PDF, JPG, JPEG, PNG, WEBP, BMP — có thể trộn lẫn PDF và ảnh</p>
       <div class="file-name" id="fileName"></div>
-      <input type="file" id="fileInput" accept="application/pdf" multiple hidden>
+      <input type="file" id="fileInput" accept=".pdf,.jpg,.jpeg,.png,.webp,.bmp,application/pdf,image/*" multiple hidden>
     </div>
 
     <div class="options">
@@ -237,7 +229,7 @@
           <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (rẻ, nhanh)</option>
         </select>
       </label>
-      <label>Độ phân giải ảnh:
+      <label>Độ phân giải ảnh (khi xuất PDF → ảnh):
         <select id="optScale">
           <option value="1.5">1.5x</option>
           <option value="2" selected>2x</option>
@@ -291,7 +283,8 @@
           <th data-col="warn">Cảnh báo / Ghi chú <span class="sort-icon">⇅</span></th>
           <th data-col="severity">Mức độ <span class="sort-icon">⇅</span></th>
           <th data-col="sourceFile">File nguồn <span class="sort-icon">⇅</span></th>
-          <th>PDF</th>
+          <th data-col="sourceType">Loại <span class="sort-icon">⇅</span></th>
+          <th>Xem</th>
         </tr>
         <tr class="filter-row">
           <th class="chk-col"></th>
@@ -307,10 +300,11 @@
           <th><input type="search" data-filter="warn" placeholder="Lọc cảnh báo..."></th>
           <th><input type="search" data-filter="severity" placeholder="đỏ / vàng / ok..."></th>
           <th><input type="search" data-filter="sourceFile" placeholder="Lọc file nguồn..."></th>
+          <th><input type="search" data-filter="sourceType" placeholder="pdf / image..."></th>
           <th></th>
         </tr>
       </thead>
-      <tbody id="tbody"><tr><td colspan="14" class="empty">Chưa có dữ liệu.</td></tr></tbody>
+      <tbody id="tbody"><tr><td colspan="15" class="empty">Chưa có dữ liệu.</td></tr></tbody>
     </table>
   </div>
 
@@ -322,18 +316,19 @@
   </div>
 
   <div class="note">
-    <b>Sort:</b> Nhấn vào tiêu đề cột để sắp xếp tăng/giảm. <b>Lọc:</b> Nhập từ khóa vào ô dưới tiêu đề cột.<br>
-    <b>Xem PDF:</b> Bấm <b>📄 Xem</b> ở cuối dòng để mở trang PDF gốc. Nếu PDF chưa được nạp (sau khi tải lại trang), bấm vào nút đó sẽ hiện hộp thoại chọn file PDF — chọn đúng file nguồn để mở trang.<br>
-    <b>Đánh dấu đã kiểm tra:</b> Tick các dòng cần đánh dấu rồi bấm <b>✔️ Đánh dấu đã kiểm tra</b> — chỉ những dòng được tick mới được đánh dấu.<br>
-    <b>Lưu trữ:</b> Dữ liệu bảng (không gồm file PDF) lưu IndexedDB — tắt trình duyệt mở lại vẫn còn.
+    <b>Chấp nhận file:</b> PDF nhiều trang · Ảnh JPG/JPEG/PNG/WEBP/BMP — có thể trộn lẫn, kéo thả nhiều file cùng lúc.<br>
+    <b>Sort:</b> Nhấn tiêu đề cột để sắp xếp tăng/giảm. <b>Lọc:</b> Nhập từ khóa vào ô dưới tiêu đề cột.<br>
+    <b>Xem nguồn:</b> Bấm <b>📄 Xem</b> ở cuối dòng. Nếu file chưa nạp → nút hiển thị <b>📎 Nạp nguồn</b>, bấm vào để chọn file nguồn (PDF hoặc ảnh).<br>
+    <b>Đánh dấu đã kiểm tra:</b> Tick các dòng cần đánh dấu rồi bấm <b>✔️ Đánh dấu đã kiểm tra</b>.<br>
+    <b>Lưu trữ:</b> Dữ liệu bảng (không gồm file nguồn) lưu IndexedDB.
   </div>
 </div>
 
-<!-- MODAL XEM PDF -->
+<!-- MODAL XEM NGUỒN -->
 <div class="pdf-modal" id="pdfModal">
   <div class="pdf-modal-box">
     <div class="pdf-modal-header">
-      <div class="pdf-modal-title" id="pdfTitle">Trang PDF</div>
+      <div class="pdf-modal-title" id="pdfTitle">Trang nguồn</div>
       <div class="pdf-modal-controls">
         <button class="btn-ghost" id="pdfPrev">◀ Trang trước</button>
         <button class="btn-ghost" id="pdfNext">Trang sau ▶</button>
@@ -344,6 +339,7 @@
     </div>
     <div class="pdf-modal-body" id="pdfBody">
       <canvas id="pdfCanvas"></canvas>
+      <img id="imgPreview" style="display:none;" alt="Xem trước ảnh">
     </div>
     <div class="pdf-modal-footer">
       <span id="pdfInfo"></span>
@@ -363,10 +359,10 @@ pdfjsLib.GlobalWorkerOptions.workerSrc =
 
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
-/* ===== STORAGE (IndexedDB) ===== */
+/* ===== STORAGE ===== */
 const DB_NAME = 'bhyt_db';
 const STORE_NAME = 'state';
-const STATE_KEY = 'data_v3';
+const STATE_KEY = 'data_v4';
 
 function openDB() {
   return new Promise((resolve, reject) => {
@@ -411,13 +407,16 @@ async function deleteState() {
 /* ===== STATE ===== */
 let data = [];
 let currentFile = null;
-let pdfCache = new Map(); // key: tên file → { pdfDoc, totalPages, loadedAt }
+
+/* Cache nguồn để xem lại
+ * - PDF: key = tên file → { type:'pdf', pdfDoc, totalPages }
+ * - Ảnh: key = tên file → { type:'image', dataURL }
+ */
+let sourceCache = new Map();
 
 let sortState = { col: null, dir: 'asc' };
 const filterInputs = new Map();
-
-/* Hàng đợi mở PDF sau khi người dùng chọn file bù */
-let pendingOpenPdf = null; // { fileName, page }
+let pendingOpenSource = null; // { fileName, page }
 
 const $ = id => document.getElementById(id);
 const tbody = $('tbody'), countEl = $('count'), statusEl = $('status');
@@ -468,6 +467,19 @@ function updateConcHint() {
   }
 }
 
+/* ===== PHÂN LOẠI FILE ===== */
+function isPdfFile(file) {
+  return file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+}
+function isImageFile(file) {
+  return /^image\//.test(file.type) || /\.(jpe?g|png|webp|bmp)$/i.test(file.name);
+}
+function fileKind(file) {
+  if (isPdfFile(file)) return 'pdf';
+  if (isImageFile(file)) return 'image';
+  return null;
+}
+
 /* ===== DROPZONE CHÍNH (CHẠY GEMINI) ===== */
 const dropzone = $('dropzone'), fileInput = $('fileInput');
 dropzone.addEventListener('click', () => fileInput.click());
@@ -475,69 +487,118 @@ dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classL
 dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag'));
 dropzone.addEventListener('drop', e => {
   e.preventDefault(); dropzone.classList.remove('drag');
-  const files = Array.from(e.dataTransfer.files).filter(f => f.type === 'application/pdf');
-  if (files.length) handleFiles(files);
+  const all = Array.from(e.dataTransfer.files);
+  const valid = all.filter(f => fileKind(f));
+  const invalid = all.length - valid.length;
+  if (valid.length) {
+    handleFiles(valid, invalid);
+  } else {
+    alert('Chỉ hỗ trợ file PDF và ảnh JPG/JPEG/PNG/WEBP/BMP.');
+  }
 });
 fileInput.addEventListener('change', e => {
-  const files = Array.from(e.target.files);
-  if (files.length) handleFiles(files);
+  const all = Array.from(e.target.files);
+  const valid = all.filter(f => fileKind(f));
+  if (valid.length) handleFiles(valid, all.length - valid.length);
   fileInput.value = '';
 });
 
-/* ===== NÚT CHỌN PDF ĐỂ XEM (KHÔNG chạy Gemini) ===== */
+/* ===== NÚT CHỌN NGUỒN ĐỂ XEM (KHÔNG chạy Gemini) ===== */
 loadViewerBtn.addEventListener('click', () => {
-  pendingOpenPdf = null;
+  pendingOpenSource = null;
   viewerFileInput.click();
 });
 
 viewerFileInput.addEventListener('change', async e => {
-  const files = Array.from(e.target.files);
-  if (!files.length) return;
-  await loadPdfsIntoCache(files);
+  const files = Array.from(e.target.files).filter(f => fileKind(f));
+  if (!files.length) { alert('Chỉ hỗ trợ PDF và ảnh.'); return; }
+  await loadSourcesIntoCache(files);
   viewerFileInput.value = '';
-  /* Nếu trước đó người dùng bấm 📄 Xem trên 1 dòng → mở luôn trang đó */
-  if (pendingOpenPdf) {
-    const target = pendingOpenPdf;
-    pendingOpenPdf = null;
-    if (pdfCache.has(target.fileName)) {
-      await openPdfModal(target.fileName, target.page);
+  if (pendingOpenSource) {
+    const target = pendingOpenSource;
+    pendingOpenSource = null;
+    if (sourceCache.has(target.fileName)) {
+      await openSourceModal(target.fileName, target.page);
     } else {
-      alert(`Chưa tìm thấy file "${target.fileName}" trong số file bạn vừa chọn. Hãy chọn đúng file PDF nguồn.`);
+      alert(`Chưa tìm thấy file "${target.fileName}" trong số file bạn vừa chọn. Hãy chọn đúng file nguồn.`);
     }
   }
 });
 
-async function loadPdfsIntoCache(files) {
-  statusEl.textContent = `Đang nạp ${files.length} file PDF để xem...`;
-  let loaded = 0, failed = 0;
+async function loadSourcesIntoCache(files) {
+  statusEl.textContent = `Đang nạp ${files.length} file nguồn để xem...`;
+  let loadedPdf = 0, loadedImg = 0, failed = 0;
   for (const file of files) {
     try {
-      const buf = await file.arrayBuffer();
-      const pdfDoc = await pdfjsLib.getDocument({ data: buf.slice(0) }).promise;
-      pdfCache.set(file.name, { pdfDoc, totalPages: pdfDoc.numPages, loadedAt: Date.now() });
-      loaded++;
+      const kind = fileKind(file);
+      if (kind === 'pdf') {
+        const buf = await file.arrayBuffer();
+        const pdfDoc = await pdfjsLib.getDocument({ data: buf.slice(0) }).promise;
+        sourceCache.set(file.name, { type: 'pdf', pdfDoc, totalPages: pdfDoc.numPages, loadedAt: Date.now() });
+        loadedPdf++;
+      } else {
+        const dataURL = await fileToDataURL(file);
+        sourceCache.set(file.name, { type: 'image', dataURL, loadedAt: Date.now() });
+        loadedImg++;
+      }
     } catch (err) {
-      console.warn('Không nạp được PDF:', file.name, err);
+      console.warn('Không nạp được file nguồn:', file.name, err);
       failed++;
     }
   }
-  updatePdfCacheStatus();
-  /* Refresh lại bảng để nút 📄 Xem bật cho các file đã nạp */
+  updateSourceCacheStatus();
   applyFilterSortAndRender();
-  statusEl.innerHTML = `<span class="ok">📎 Đã nạp ${loaded} file PDF để xem</span>` +
+  statusEl.innerHTML = `<span class="ok">📎 Đã nạp ${loadedPdf} PDF + ${loadedImg} ảnh để xem</span>` +
     (failed ? `, <span class="err">${failed} file lỗi</span>` : '') +
     `. Không chạy lại Gemini — dữ liệu giữ nguyên.`;
 }
 
-function updatePdfCacheStatus() {
-  const names = Array.from(pdfCache.keys());
+function updateSourceCacheStatus() {
+  const names = Array.from(sourceCache.keys());
   if (!names.length) {
-    pdfCacheStatus.textContent = 'Chưa nạp file PDF nào.';
+    pdfCacheStatus.textContent = 'Chưa nạp file nguồn nào.';
     pdfCacheStatus.style.color = '#6b7a8d';
   } else {
-    pdfCacheStatus.textContent = `✅ Đã nạp ${names.length} file: ${names.join(', ')}`;
+    let pdfs = 0, imgs = 0;
+    sourceCache.forEach(v => { if (v.type === 'pdf') pdfs++; else imgs++; });
+    pdfCacheStatus.textContent = `✅ Đã nạp ${pdfs} PDF, ${imgs} ảnh (${names.length} file)`;
     pdfCacheStatus.style.color = '#0369a1';
   }
+}
+
+/* ===== ĐỌC ẢNH ===== */
+function fileToDataURL(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = () => reject(r.error || new Error('Không đọc được file'));
+    r.readAsDataURL(file);
+  });
+}
+
+/* Nén ảnh → JPEG base64 nhẹ hơn, giới hạn cạnh max 2200px */
+async function fileToCompressedJpegDataURL(file, maxSide = 2200) {
+  const dataURL = await fileToDataURL(file);
+  const img = await new Promise((resolve, reject) => {
+    const i = new Image();
+    i.onload = () => resolve(i);
+    i.onerror = () => reject(new Error('Không load được ảnh'));
+    i.src = dataURL;
+  });
+  let w = img.naturalWidth || img.width;
+  let h = img.naturalHeight || img.height;
+  if (Math.max(w, h) > maxSide) {
+    const ratio = maxSide / Math.max(w, h);
+    w = Math.round(w * ratio);
+    h = Math.round(h * ratio);
+  }
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = 'white';
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(img, 0, 0, w, h);
+  return c.toDataURL('image/jpeg', 0.9);
 }
 
 /* ===== TEST GEMINI ===== */
@@ -578,7 +639,7 @@ async function runWithConcurrency(tasks, limit, onProgress) {
   return results;
 }
 
-async function renderPageToDataURL(page, scale) {
+async function renderPdfPageToDataURL(page, scale) {
   const viewport = page.getViewport({ scale });
   const canvas = document.createElement('canvas');
   canvas.width = viewport.width; canvas.height = viewport.height;
@@ -589,8 +650,8 @@ async function renderPageToDataURL(page, scale) {
   return canvas.toDataURL('image/jpeg', 0.85);
 }
 
-/* ===== XỬ LÝ NHIỀU FILE (CHẠY GEMINI) ===== */
-async function handleFiles(files) {
+/* ===== XỬ LÝ NHIỀU FILE (PDF + ẢNH) — CHẠY GEMINI ===== */
+async function handleFiles(files, invalidCount = 0) {
   const gKey = geminiKeyInput.value.trim();
   if (!gKey) { alert('Cần Gemini API key.'); return; }
 
@@ -606,36 +667,68 @@ async function handleFiles(files) {
 
   currentFile = files[0];
   $('fileName').textContent = `📎 ${files.map(f => f.name).join(', ')}`;
-  statusEl.textContent = `Đang đọc PDF (concurrency=${concurrency})...`;
+  statusEl.textContent = `Đang đọc file (concurrency=${concurrency})...`;
   progressEl.classList.add('show'); progressBar.style.width = '0%';
   setButtonsBusy(true);
 
   const t0 = performance.now();
   try {
+    /* Bước 1: Chuẩn bị danh sách "trang" — PDF nhiều trang + ảnh mỗi file 1 trang */
     const allPages = [];
+    let pdfFiles = 0, imgFiles = 0;
+
     for (let fIdx = 0; fIdx < files.length; fIdx++) {
       const file = files[fIdx];
-      const buf = await file.arrayBuffer();
-      const pdf = await pdfjsLib.getDocument({ data: buf.slice(0) }).promise;
-      /* Lưu vào cache để xem trang gốc */
-      pdfCache.set(file.name, { pdfDoc: pdf, totalPages: pdf.numPages, loadedAt: Date.now() });
-      for (let p = 1; p <= pdf.numPages; p++) {
+      const kind = fileKind(file);
+      if (kind === 'pdf') {
+        const buf = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: buf.slice(0) }).promise;
+        sourceCache.set(file.name, { type: 'pdf', pdfDoc: pdf, totalPages: pdf.numPages, loadedAt: Date.now() });
+        pdfFiles++;
+        for (let p = 1; p <= pdf.numPages; p++) {
+          nextPage++;
+          allPages.push({
+            sourceType: 'pdf',
+            sourceFile: file.name,
+            filePage: p,
+            globalPage: nextPage,
+            _pdf: pdf
+          });
+        }
+      } else if (kind === 'image') {
+        /* Lưu ảnh gốc (data URL) vào cache để xem lại */
+        const origDataURL = await fileToDataURL(file);
+        sourceCache.set(file.name, { type: 'image', dataURL: origDataURL, loadedAt: Date.now() });
+        imgFiles++;
         nextPage++;
-        allPages.push({ fileIdx: fIdx, filePage: p, globalPage: nextPage, _pdf: pdf, sourceFile: file.name });
+        allPages.push({
+          sourceType: 'image',
+          sourceFile: file.name,
+          filePage: 1,
+          globalPage: nextPage,
+          _file: file
+        });
       }
     }
-    updatePdfCacheStatus();
-    statusEl.innerHTML = `<span class="tag vision">VISION</span> Đang xử lý ${allPages.length} trang với ${concurrency} luồng...`;
+    updateSourceCacheStatus();
+
+    statusEl.innerHTML = `<span class="tag vision">VISION</span> Đang xử lý ${allPages.length} trang (${pdfFiles} PDF + ${imgFiles} ảnh) với ${concurrency} luồng...`;
 
     const tasks = allPages.map(info => async () => {
-      const page = await info._pdf.getPage(info.filePage);
-      const dataURL = await renderPageToDataURL(page, scale);
+      let dataURL;
+      if (info.sourceType === 'pdf') {
+        const page = await info._pdf.getPage(info.filePage);
+        dataURL = await renderPdfPageToDataURL(page, scale);
+      } else {
+        dataURL = await fileToCompressedJpegDataURL(info._file, 2200);
+      }
       const parsed = await geminiExtract(dataURL, info.globalPage, gKey, visionModel);
       return normalizeResult({
         ...parsed,
         page: info.globalPage,
         filePage: info.filePage,
-        sourceFile: info.sourceFile
+        sourceFile: info.sourceFile,
+        sourceType: info.sourceType
       });
     });
 
@@ -648,9 +741,10 @@ async function handleFiles(files) {
       const gpage = allPages[idx].globalPage;
       const fpage = allPages[idx].filePage;
       const sf = allPages[idx].sourceFile;
+      const st = allPages[idx].sourceType;
       if (r && r.error) {
         return {
-          stt: gpage, filePage: fpage, hoTen:'', ngaySinh:'', cccd:'', dienThoai:'', soTaiKhoan:'', nganHang:'', chuTaiKhoan:'',
+          stt: gpage, filePage: fpage, sourceType: st, hoTen:'', ngaySinh:'', cccd:'', dienThoai:'', soTaiKhoan:'', nganHang:'', chuTaiKhoan:'',
           coChuKy: false, tenDuoiChuKy: '', source:'err', sourceFile: sf,
           error: r.error, warnings:['Lỗi xử lý: '+r.error], notes:[], fieldWarn:{}, severity:'err',
           checked: false, _selected: false
@@ -659,6 +753,7 @@ async function handleFiles(files) {
       r._selected = false;
       r.filePage = fpage;
       r.sourceFile = sf;
+      r.sourceType = st;
       return r;
     });
 
@@ -673,7 +768,8 @@ async function handleFiles(files) {
     statusEl.innerHTML = `<span class="ok">✅ Xong ${allPages.length} trang trong ${sec}s (${concurrency} luồng).</span> ` +
       `Tổng: <b>${data.length}</b> dòng. ` +
       `${errCount ? `<span class="err">${errCount} lỗi đỏ</span>` : '0 lỗi đỏ'}, ` +
-      `${warnCount ? `<span class="warn-txt">${warnCount} cảnh báo vàng</span>` : 'không có cảnh báo vàng'}.`;
+      `${warnCount ? `<span class="warn-txt">${warnCount} cảnh báo vàng</span>` : 'không có cảnh báo vàng'}.` +
+      (invalidCount ? ` <span class="warn-txt">Bỏ qua ${invalidCount} file không hỗ trợ.</span>` : '');
 
   } catch (err) {
     console.error(err);
@@ -855,6 +951,7 @@ function normalizeResult(r) {
   const result = {
     stt: page,
     filePage: r.filePage || page,
+    sourceType: r.sourceType || 'pdf',
     hoTen: cleanName(raw.hoTen),
     ngaySinh: normalizeDate(raw.ngaySinh),
     cccd: digitsOnly(raw.cccd),
@@ -1082,6 +1179,7 @@ function getSortValue(r, col) {
       return 2;
     }
     case 'sourceFile': return String(r.sourceFile || '').toLowerCase();
+    case 'sourceType': return String(r.sourceType || '');
     default: return '';
   }
 }
@@ -1108,7 +1206,7 @@ function getFilteredRows() {
     const hasWarnOrErr = (r.warnings && r.warnings.length > 0) || r.error;
     if (onlyWarn && !hasWarnOrErr) return false;
     if (q) {
-      const hit = ['stt','hoTen','ngaySinh','cccd','dienThoai','soTaiKhoan','nganHang','chuTaiKhoan','tenDuoiChuKy']
+      const hit = ['stt','hoTen','ngaySinh','cccd','dienThoai','soTaiKhoan','nganHang','chuTaiKhoan','tenDuoiChuKy','sourceFile']
         .some(k => String(r[k]).toLowerCase().includes(q));
       if (!hit) return false;
     }
@@ -1152,7 +1250,7 @@ function updateSortHeaderUI() {
 
 function render(rows) {
   tbody.innerHTML = '';
-  if (!rows.length) { tbody.innerHTML = `<tr><td colspan="14" class="empty">Không có dữ liệu.</td></tr>`; countEl.textContent=''; updateSelectedInfo(); return; }
+  if (!rows.length) { tbody.innerHTML = `<tr><td colspan="15" class="empty">Không có dữ liệu.</td></tr>`; countEl.textContent=''; updateSelectedInfo(); return; }
   rows.forEach((r) => {
     const realIdx = data.indexOf(r);
     const hasErrSev = r.severity === 'err' && !r.checked;
@@ -1215,15 +1313,18 @@ function render(rows) {
       ? `<span class="tag err">LỖI</span>`
       : (checked ? `<span class="tag checked">✔ Đã KT</span>` : `<span class="tag vision">VISION</span>`);
 
-    /* Nút xem PDF — KHÔNG disable khi chưa nạp PDF, chỉ đổi nhãn & style để mời chọn file */
-    const hasPdf = !!r.sourceFile && pdfCache.has(r.sourceFile);
+    const typeLabel = r.sourceType === 'image' ? '🖼️ Ảnh' : '📄 PDF';
+
+    /* Nút xem nguồn: PDF hiển thị trang gốc; Ảnh hiển thị ảnh gốc */
+    const hasSrc = !!r.sourceFile && sourceCache.has(r.sourceFile);
     let pdfBtn;
     if (!r.sourceFile) {
       pdfBtn = `<button class="btn-pdf" disabled title="Không có thông tin file nguồn">📄 Xem</button>`;
-    } else if (hasPdf) {
-      pdfBtn = `<button class="btn-pdf" data-idx="${realIdx}" title="Mở trang PDF gốc">📄 Xem</button>`;
+    } else if (hasSrc) {
+      const label = r.sourceType === 'image' ? '🖼️ Xem' : '📄 Xem';
+      pdfBtn = `<button class="btn-pdf" data-idx="${realIdx}" title="Mở ${r.sourceType === 'image' ? 'ảnh' : 'trang PDF'} gốc">${label}</button>`;
     } else {
-      pdfBtn = `<button class="btn-pdf" data-idx="${realIdx}" data-need-load="1" title="PDF chưa nạp — bấm để chọn file PDF nguồn">📎 Nạp PDF</button>`;
+      pdfBtn = `<button class="btn-pdf" data-idx="${realIdx}" data-need-load="1" title="File chưa nạp — bấm để chọn file nguồn (PDF/ảnh)">📎 Nạp nguồn</button>`;
     }
 
     tr.innerHTML = `
@@ -1239,7 +1340,8 @@ function render(rows) {
       <td>${sigHtml}</td>
       <td class="warn-col">${warnHtml}</td>
       <td class="src"><span class="tag ${sevTagClass}">${sevLabel}</span>${srcBadge}</td>
-      <td class="src">${esc(r.sourceFile || '')}</td>
+      <td class="src">${esc(r.sourceFile || '')}${r.sourceType === 'pdf' && r.filePage ? `<div class="sig-info">trang ${r.filePage}</div>` : ''}</td>
+      <td class="src">${typeLabel}</td>
       <td style="text-align:center">${pdfBtn}</td>
     `;
     tbody.appendChild(tr);
@@ -1259,7 +1361,6 @@ function updateSelectedInfo() {
   selectedInfo.textContent = selCount ? `Đã chọn ${selCount} dòng` : '';
   deleteSelBtn.disabled = selCount === 0;
   exportSelBtn.disabled = selCount === 0;
-  /* Nút "Đánh dấu đã kiểm tra" chỉ bật khi có ít nhất 1 dòng được tick */
   markAllBtn.disabled = selCount === 0;
   updateMainButtons();
 }
@@ -1311,19 +1412,18 @@ tbody.addEventListener('change', e => {
   syncSelectAllCheckbox(visibleRows);
 });
 
-/* Nút Xem PDF */
+/* Nút Xem nguồn */
 tbody.addEventListener('click', e => {
   const btn = e.target.closest('button.btn-pdf'); if (!btn || btn.disabled) return;
   const idx = +btn.dataset.idx;
   const row = data[idx];
-  if (!row || !row.sourceFile) return alert('Không có file PDF nguồn.');
+  if (!row || !row.sourceFile) return alert('Không có file nguồn.');
 
-  if (pdfCache.has(row.sourceFile)) {
-    openPdfModal(row.sourceFile, row.filePage || row.stt);
+  if (sourceCache.has(row.sourceFile)) {
+    openSourceModal(row.sourceFile, row.filePage || row.stt);
   } else {
-    /* Mở hộp thoại chọn PDF, sau khi chọn xong sẽ mở trang của dòng này */
-    pendingOpenPdf = { fileName: row.sourceFile, page: row.filePage || row.stt };
-    statusEl.innerHTML = `<span class="warn-txt">📎 Hãy chọn file PDF "${esc(row.sourceFile)}" để xem trang ${row.filePage || row.stt}.</span>`;
+    pendingOpenSource = { fileName: row.sourceFile, page: row.filePage || row.stt };
+    statusEl.innerHTML = `<span class="warn-txt">📎 Hãy chọn file nguồn "${esc(row.sourceFile)}" để xem.</span>`;
     viewerFileInput.click();
   }
 });
@@ -1368,7 +1468,7 @@ document.querySelectorAll('thead tr.filter-row input[data-filter]').forEach(inp 
   });
 });
 
-/* ===== NÚT ĐÁNH DẤU ĐÃ KIỂM TRA — CHỈ ĐÁNH DẤU DÒNG ĐÃ TICK ===== */
+/* ===== ĐÁNH DẤU ĐÃ KIỂM TRA — CHỈ DÒNG ĐÃ TICK ===== */
 markAllBtn.addEventListener('click', async () => {
   const selected = data.filter(r => r._selected);
   if (!selected.length) return;
@@ -1417,10 +1517,11 @@ function exportRows(rows, suffix) {
     "Ghi chú": notesAsText(r),
     "Mức độ": r.error ? 'LỖI' : (r.checked ? 'Đã kiểm tra' : (r.severity === 'err' ? 'ĐỎ' : (r.severity === 'warn' ? 'VÀNG' : 'OK'))),
     "File nguồn": r.sourceFile || '',
+    "Loại file": r.sourceType === 'image' ? 'Ảnh' : 'PDF',
     "Trang trong file": r.filePage || r.stt
   }));
   const ws = XLSX.utils.json_to_sheet(mapped);
-  ws['!cols'] = [{wch:8},{wch:24},{wch:14},{wch:18},{wch:16},{wch:26},{wch:24},{wch:24},{wch:12},{wch:22},{wch:60},{wch:50},{wch:14},{wch:30},{wch:14}];
+  ws['!cols'] = [{wch:8},{wch:24},{wch:14},{wch:18},{wch:16},{wch:26},{wch:24},{wch:24},{wch:12},{wch:22},{wch:60},{wch:50},{wch:14},{wch:30},{wch:10},{wch:14}];
 
   const range = XLSX.utils.decode_range(ws['!ref']);
   for (let r = range.s.r + 1; r <= range.e.r; r++) {
@@ -1439,7 +1540,7 @@ function exportRows(rows, suffix) {
   }
 
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "BHYT");
-  const base = (currentFile?.name || 'BHYT').replace(/\.pdf$/i,'');
+  const base = (currentFile?.name || 'BHYT').replace(/\.(pdf|jpe?g|png|webp|bmp)$/i,'');
   XLSX.writeFile(wb, `${base}${suffix||''}.xlsx`);
 }
 
@@ -1448,57 +1549,92 @@ exportSelBtn.addEventListener('click', () => { const sel = data.filter(r => r._s
 
 csvBtn.addEventListener('click', () => {
   if (!data.length) return;
-  const headers = ["STT","Họ và tên","Ngày sinh","Số CCCD","Số điện thoại","Số tài khoản","Tên ngân hàng","Chủ tài khoản","Có chữ ký","Tên dưới chữ ký","Cảnh báo","Ghi chú","Mức độ","File nguồn","Trang trong file"];
+  const headers = ["STT","Họ và tên","Ngày sinh","Số CCCD","Số điện thoại","Số tài khoản","Tên ngân hàng","Chủ tài khoản","Có chữ ký","Tên dưới chữ ký","Cảnh báo","Ghi chú","Mức độ","File nguồn","Loại file","Trang trong file"];
   const lines = [headers.join(",")];
   data.forEach(r => lines.push([
     r.stt, r.hoTen, r.ngaySinh, r.cccd, r.dienThoai, r.soTaiKhoan, r.nganHang, r.chuTaiKhoan,
     r.coChuKy ? 'Có' : 'Không', r.tenDuoiChuKy, warningsAsText(r), notesAsText(r),
     r.error ? 'LỖI' : (r.checked ? 'Đã kiểm tra' : (r.severity === 'err' ? 'ĐỎ' : (r.severity === 'warn' ? 'VÀNG' : 'OK'))),
-    r.sourceFile || '', r.filePage || r.stt
+    r.sourceFile || '', r.sourceType === 'image' ? 'Ảnh' : 'PDF', r.filePage || r.stt
   ].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")));
   const blob = new Blob(["\uFEFF"+lines.join("\n")],{type:"text/csv;charset=utf-8;"});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-  a.download = (currentFile?.name || 'BHYT').replace(/\.pdf$/i,'') + '.csv'; a.click();
+  a.download = (currentFile?.name || 'BHYT').replace(/\.(pdf|jpe?g|png|webp|bmp)$/i,'') + '.csv'; a.click();
 });
 
-/* ===== MODAL XEM PDF ===== */
-let pdfModalState = { fileName: null, page: 1, totalPages: 0, scale: 1.6 };
+/* ===== MODAL XEM NGUỒN (PDF / ẢNH) ===== */
+let sourceModalState = { fileName: null, page: 1, totalPages: 0, scale: 1.6, type: 'pdf' };
 
 const pdfModal = $('pdfModal');
 const pdfTitle = $('pdfTitle');
 const pdfCanvas = $('pdfCanvas');
+const imgPreview = $('imgPreview');
 const pdfInfo = $('pdfInfo');
 const pdfPageInput = $('pdfPageInput');
 const pdfTotalPages = $('pdfTotalPages');
 const pdfBody = $('pdfBody');
 
-async function openPdfModal(fileName, pageNumber) {
-  const entry = pdfCache.get(fileName);
-  if (!entry || !entry.pdfDoc) { alert('Không tìm thấy PDF nguồn.'); return; }
-  pdfModalState.fileName = fileName;
-  pdfModalState.totalPages = entry.totalPages;
-  pdfModalState.page = Math.max(1, Math.min(pageNumber || 1, entry.totalPages));
-  pdfTotalPages.textContent = entry.totalPages;
-  pdfPageInput.max = entry.totalPages;
+async function openSourceModal(fileName, pageNumber) {
+  const entry = sourceCache.get(fileName);
+  if (!entry) { alert('Không tìm thấy file nguồn.'); return; }
+  sourceModalState.fileName = fileName;
+  sourceModalState.type = entry.type;
+
+  if (entry.type === 'pdf') {
+    sourceModalState.totalPages = entry.totalPages;
+    sourceModalState.page = Math.max(1, Math.min(pageNumber || 1, entry.totalPages));
+    pdfTotalPages.textContent = entry.totalPages;
+    pdfPageInput.max = entry.totalPages;
+    pdfCanvas.style.display = '';
+    imgPreview.style.display = 'none';
+    $('pdfPrev').style.display = '';
+    $('pdfNext').style.display = '';
+    $('pdfZoomOut').style.display = '';
+    $('pdfZoomIn').style.display = '';
+    $('pdfPageInput').style.display = '';
+    $('pdfGoBtn').style.display = '';
+  } else {
+    sourceModalState.totalPages = 1;
+    sourceModalState.page = 1;
+    pdfTotalPages.textContent = '1';
+    pdfPageInput.max = 1;
+    pdfCanvas.style.display = 'none';
+    imgPreview.style.display = '';
+    imgPreview.src = entry.dataURL;
+    /* Ẩn các điều khiển chuyển trang cho ảnh */
+    $('pdfPrev').style.display = 'none';
+    $('pdfNext').style.display = 'none';
+    $('pdfZoomOut').style.display = 'none';
+    $('pdfZoomIn').style.display = 'none';
+    $('pdfPageInput').style.display = 'none';
+    $('pdfGoBtn').style.display = 'none';
+  }
+
   pdfModal.classList.add('show');
-  await renderPdfPage();
+  await renderSourcePage();
 }
 
-async function renderPdfPage() {
-  const entry = pdfCache.get(pdfModalState.fileName);
+async function renderSourcePage() {
+  const entry = sourceCache.get(sourceModalState.fileName);
   if (!entry) return;
+  if (entry.type === 'image') {
+    pdfTitle.textContent = `🖼️ Ảnh: ${sourceModalState.fileName}`;
+    pdfInfo.textContent = `Ảnh gốc · ${Math.round(imgPreview.naturalWidth || 0)}×${Math.round(imgPreview.naturalHeight || 0)}px`;
+    pdfBody.scrollTop = 0;
+    return;
+  }
   try {
-    const page = await entry.pdfDoc.getPage(pdfModalState.page);
-    const viewport = page.getViewport({ scale: pdfModalState.scale });
+    const page = await entry.pdfDoc.getPage(sourceModalState.page);
+    const viewport = page.getViewport({ scale: sourceModalState.scale });
     pdfCanvas.width = viewport.width;
     pdfCanvas.height = viewport.height;
     const ctx = pdfCanvas.getContext('2d');
     ctx.fillStyle = 'white';
     ctx.fillRect(0, 0, pdfCanvas.width, pdfCanvas.height);
     await page.render({ canvasContext: ctx, viewport }).promise;
-    pdfTitle.textContent = `📄 ${pdfModalState.fileName} — trang ${pdfModalState.page}/${pdfModalState.totalPages}`;
-    pdfPageInput.value = pdfModalState.page;
-    pdfInfo.textContent = `Trang ${pdfModalState.page} / ${pdfModalState.totalPages} · Tỉ lệ ${pdfModalState.scale.toFixed(1)}x`;
+    pdfTitle.textContent = `📄 ${sourceModalState.fileName} — trang ${sourceModalState.page}/${sourceModalState.totalPages}`;
+    pdfPageInput.value = sourceModalState.page;
+    pdfInfo.textContent = `Trang ${sourceModalState.page} / ${sourceModalState.totalPages} · Tỉ lệ ${sourceModalState.scale.toFixed(1)}x`;
     pdfBody.scrollTop = 0;
   } catch (err) {
     console.error(err);
@@ -1510,21 +1646,26 @@ $('pdfClose').addEventListener('click', () => pdfModal.classList.remove('show'))
 pdfModal.addEventListener('click', e => { if (e.target === pdfModal) pdfModal.classList.remove('show'); });
 
 $('pdfPrev').addEventListener('click', async () => {
-  if (pdfModalState.page > 1) { pdfModalState.page--; await renderPdfPage(); }
+  if (sourceModalState.type !== 'pdf') return;
+  if (sourceModalState.page > 1) { sourceModalState.page--; await renderSourcePage(); }
 });
 $('pdfNext').addEventListener('click', async () => {
-  if (pdfModalState.page < pdfModalState.totalPages) { pdfModalState.page++; await renderPdfPage(); }
+  if (sourceModalState.type !== 'pdf') return;
+  if (sourceModalState.page < sourceModalState.totalPages) { sourceModalState.page++; await renderSourcePage(); }
 });
 $('pdfZoomIn').addEventListener('click', async () => {
-  pdfModalState.scale = Math.min(4, pdfModalState.scale + 0.3); await renderPdfPage();
+  if (sourceModalState.type === 'image') return;
+  sourceModalState.scale = Math.min(4, sourceModalState.scale + 0.3); await renderSourcePage();
 });
 $('pdfZoomOut').addEventListener('click', async () => {
-  pdfModalState.scale = Math.max(0.6, pdfModalState.scale - 0.3); await renderPdfPage();
+  if (sourceModalState.type === 'image') return;
+  sourceModalState.scale = Math.max(0.6, sourceModalState.scale - 0.3); await renderSourcePage();
 });
 $('pdfGoBtn').addEventListener('click', async () => {
+  if (sourceModalState.type !== 'pdf') return;
   const v = parseInt(pdfPageInput.value, 10);
-  if (!isNaN(v) && v >= 1 && v <= pdfModalState.totalPages) {
-    pdfModalState.page = v; await renderPdfPage();
+  if (!isNaN(v) && v >= 1 && v <= sourceModalState.totalPages) {
+    sourceModalState.page = v; await renderSourcePage();
   }
 });
 pdfPageInput.addEventListener('keydown', e => {
@@ -1556,20 +1697,21 @@ document.addEventListener('keydown', e => {
         x.soTaiKhoan = normalizeSTK(x.soTaiKhoan);
       }
       if (!x.filePage) x.filePage = x.stt;
+      if (!x.sourceType) x.sourceType = 'pdf';
       return x;
     });
     applyFilterSortAndRender();
     const msg = $('restoreMsg');
     const t = new Date(state.lastUpdate || Date.now());
     msg.innerHTML = `♻️ Đã khôi phục <b>${data.length}</b> dòng từ lần làm việc trước (cập nhật lúc ${t.toLocaleString('vi-VN')}).<br>
-      Nếu muốn xem lại trang PDF gốc: bấm <b>📎 Chọn file PDF để xem</b> ở khung xanh phía trên (hoặc bấm nút 📎 Nạp PDF trên dòng bất kỳ).`;
+      Muốn xem lại nguồn gốc: bấm <b>📎 Chọn file PDF hoặc ảnh để xem</b> ở khung xanh phía trên (hoặc bấm nút 📎 Nạp nguồn trên dòng bất kỳ).`;
     msg.classList.add('show');
     setButtonsBusy(false);
-    statusEl.innerHTML = `<span class="ok">♻️ Đã khôi phục dữ liệu.</span> Có thể nạp PDF để xem hoặc thêm file mới để chạy tiếp.`;
+    statusEl.innerHTML = `<span class="ok">♻️ Đã khôi phục dữ liệu.</span> Có thể nạp nguồn để xem hoặc thêm file mới (PDF/ảnh) để chạy tiếp.`;
   } else {
     setButtonsBusy(false);
   }
-  updatePdfCacheStatus();
+  updateSourceCacheStatus();
 })();
 </script>
 </body>
