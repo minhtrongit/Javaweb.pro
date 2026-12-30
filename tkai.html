@@ -320,6 +320,7 @@
     <b>Sort:</b> Nhấn tiêu đề cột để sắp xếp tăng/giảm. <b>Lọc:</b> Nhập từ khóa vào ô dưới tiêu đề cột.<br>
     <b>Xem nguồn:</b> Bấm <b>📄 Xem</b> ở cuối dòng. Nếu file chưa nạp → nút hiển thị <b>📎 Nạp nguồn</b>, bấm vào để chọn file nguồn (PDF hoặc ảnh).<br>
     <b>Đánh dấu đã kiểm tra:</b> Tick các dòng cần đánh dấu rồi bấm <b>✔️ Đánh dấu đã kiểm tra</b>.<br>
+    <b>Cảnh báo vàng mới:</b> Chủ tài khoản khác Họ và tên mục [01] (sau khi chuẩn hóa dấu/viết khác thứ tự).<br>
     <b>Lưu trữ:</b> Dữ liệu bảng (không gồm file nguồn) lưu IndexedDB.
   </div>
 </div>
@@ -407,16 +408,10 @@ async function deleteState() {
 /* ===== STATE ===== */
 let data = [];
 let currentFile = null;
-
-/* Cache nguồn để xem lại
- * - PDF: key = tên file → { type:'pdf', pdfDoc, totalPages }
- * - Ảnh: key = tên file → { type:'image', dataURL }
- */
-let sourceCache = new Map();
-
+let sourceCache = new Map(); // key: tên file → { type, pdfDoc?, totalPages?, dataURL? }
 let sortState = { col: null, dir: 'asc' };
 const filterInputs = new Map();
-let pendingOpenSource = null; // { fileName, page }
+let pendingOpenSource = null;
 
 const $ = id => document.getElementById(id);
 const tbody = $('tbody'), countEl = $('count'), statusEl = $('status');
@@ -490,11 +485,8 @@ dropzone.addEventListener('drop', e => {
   const all = Array.from(e.dataTransfer.files);
   const valid = all.filter(f => fileKind(f));
   const invalid = all.length - valid.length;
-  if (valid.length) {
-    handleFiles(valid, invalid);
-  } else {
-    alert('Chỉ hỗ trợ file PDF và ảnh JPG/JPEG/PNG/WEBP/BMP.');
-  }
+  if (valid.length) handleFiles(valid, invalid);
+  else alert('Chỉ hỗ trợ file PDF và ảnh JPG/JPEG/PNG/WEBP/BMP.');
 });
 fileInput.addEventListener('change', e => {
   const all = Array.from(e.target.files);
@@ -576,7 +568,6 @@ function fileToDataURL(file) {
   });
 }
 
-/* Nén ảnh → JPEG base64 nhẹ hơn, giới hạn cạnh max 2200px */
 async function fileToCompressedJpegDataURL(file, maxSide = 2200) {
   const dataURL = await fileToDataURL(file);
   const img = await new Promise((resolve, reject) => {
@@ -673,7 +664,6 @@ async function handleFiles(files, invalidCount = 0) {
 
   const t0 = performance.now();
   try {
-    /* Bước 1: Chuẩn bị danh sách "trang" — PDF nhiều trang + ảnh mỗi file 1 trang */
     const allPages = [];
     let pdfFiles = 0, imgFiles = 0;
 
@@ -687,27 +677,14 @@ async function handleFiles(files, invalidCount = 0) {
         pdfFiles++;
         for (let p = 1; p <= pdf.numPages; p++) {
           nextPage++;
-          allPages.push({
-            sourceType: 'pdf',
-            sourceFile: file.name,
-            filePage: p,
-            globalPage: nextPage,
-            _pdf: pdf
-          });
+          allPages.push({ sourceType: 'pdf', sourceFile: file.name, filePage: p, globalPage: nextPage, _pdf: pdf });
         }
       } else if (kind === 'image') {
-        /* Lưu ảnh gốc (data URL) vào cache để xem lại */
         const origDataURL = await fileToDataURL(file);
         sourceCache.set(file.name, { type: 'image', dataURL: origDataURL, loadedAt: Date.now() });
         imgFiles++;
         nextPage++;
-        allPages.push({
-          sourceType: 'image',
-          sourceFile: file.name,
-          filePage: 1,
-          globalPage: nextPage,
-          _file: file
-        });
+        allPages.push({ sourceType: 'image', sourceFile: file.name, filePage: 1, globalPage: nextPage, _file: file });
       }
     }
     updateSourceCacheStatus();
@@ -1002,9 +979,11 @@ function validate(r, conf) {
     if (!r.notes.includes(msg)) r.notes.push(msg);
   };
 
+  /* 1) ĐỎ: CCCD phải đủ 12 số */
   if (!r.cccd) addErr('cccd', 'Không có số CCCD');
   else if (r.cccd.length !== 12) addErr('cccd', `Số CCCD chỉ có ${r.cccd.length} số — phải đủ 12 số`);
 
+  /* 2) VÀNG: chữ ký & tên dưới chữ ký */
   if (!r.coChuKy) {
     addWarn(null, 'Cuối trang bên phải không có chữ ký');
   } else {
@@ -1019,6 +998,16 @@ function validate(r, conf) {
     }
   }
 
+  /* 3) VÀNG MỚI: CHỦ TÀI KHOẢN KHÁC HỌ TÊN MỤC [01] */
+  if (r.chuTaiKhoan) {
+    const nHo = normNameForCompare(r.hoTen);
+    const nChu = normNameForCompare(r.chuTaiKhoan);
+    if (nHo && nChu && nHo !== nChu && !isSamePersonName(nHo, nChu)) {
+      addWarn('chuTaiKhoan', `Chủ tài khoản ("${r.chuTaiKhoan}") khác họ tên mục [01] ("${r.hoTen}")`);
+    }
+  }
+
+  /* 4) Vàng khác */
   if (!r.hoTen) addWarn('hoTen', 'Không đọc được họ tên');
   if (!r.soTaiKhoan) addWarn('soTaiKhoan', 'Không đọc được số tài khoản');
   if (!r.nganHang) addWarn('nganHang', 'Không đọc được tên ngân hàng');
@@ -1315,7 +1304,6 @@ function render(rows) {
 
     const typeLabel = r.sourceType === 'image' ? '🖼️ Ảnh' : '📄 PDF';
 
-    /* Nút xem nguồn: PDF hiển thị trang gốc; Ảnh hiển thị ảnh gốc */
     const hasSrc = !!r.sourceFile && sourceCache.has(r.sourceFile);
     let pdfBtn;
     if (!r.sourceFile) {
@@ -1562,7 +1550,7 @@ csvBtn.addEventListener('click', () => {
   a.download = (currentFile?.name || 'BHYT').replace(/\.(pdf|jpe?g|png|webp|bmp)$/i,'') + '.csv'; a.click();
 });
 
-/* ===== MODAL XEM NGUỒN (PDF / ẢNH) ===== */
+/* ===== MODAL XEM NGUỒN ===== */
 let sourceModalState = { fileName: null, page: 1, totalPages: 0, scale: 1.6, type: 'pdf' };
 
 const pdfModal = $('pdfModal');
@@ -1601,7 +1589,6 @@ async function openSourceModal(fileName, pageNumber) {
     pdfCanvas.style.display = 'none';
     imgPreview.style.display = '';
     imgPreview.src = entry.dataURL;
-    /* Ẩn các điều khiển chuyển trang cho ảnh */
     $('pdfPrev').style.display = 'none';
     $('pdfNext').style.display = 'none';
     $('pdfZoomOut').style.display = 'none';
