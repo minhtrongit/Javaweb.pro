@@ -30,9 +30,19 @@
   .dropzone.drag{border-color:var(--primary);background:#eef6ff;}
   .dropzone p{margin:4px 0;color:var(--muted);font-size:13px;}
   .file-name{margin-top:8px;font-weight:600;font-size:13px;}
-  .options{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:12px;padding-top:12px;border-top:1px dashed var(--border);font-size:13px;}
+  .options{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin-top:12px;padding-top:12px;border-top:1px dashed var(--border);font-size:13px;}
   .options label{display:flex;align-items:center;gap:6px;}
   .options select{padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;background:#fff;}
+  .conc-box{display:flex;flex-direction:column;gap:2px;}
+  .conc-box label{font-weight:600;color:var(--text);}
+  .conc-box input[type="number"]{
+    width:90px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;
+    font-size:13px;font-family:Consolas,monospace;background:#fff;outline:none;
+  }
+  .conc-box input[type="number"]:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(11,107,203,.12);}
+  .conc-hint{font-size:11px;color:var(--muted);}
+  .conc-hint.hi{color:var(--warn);font-weight:600;}
+
   .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0;}
   .toolbar input[type="search"]{flex:1;min-width:200px;padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;}
   .toolbar label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--warn);font-weight:600;cursor:pointer;padding:6px 10px;border-radius:6px;background:var(--warn-bg);border:1px solid var(--warn-border);}
@@ -67,7 +77,6 @@
   thead th{position:sticky;top:0;background:#f0f5fb;color:#28425e;font-size:12px;padding:10px 12px;text-align:left;border-bottom:2px solid var(--border);white-space:nowrap;z-index:2;}
   tbody td{padding:9px 10px;font-size:13px;border-bottom:1px solid #edf2f7;vertical-align:top;}
 
-  /* Dòng ưu tiên hiển thị theo mức độ */
   tr.row-err{background:var(--err-bg);}
   tr.row-err:hover{background:#fee2e2;}
   tr.row-err td:first-child{border-left:4px solid var(--err-border);}
@@ -88,9 +97,10 @@
   td.field-err input{border-color:var(--err-border);background:#fff5f5;}
   td.field-err input:focus{border-color:var(--err);box-shadow:0 0 0 3px rgba(220,38,38,.15);}
   td.src{text-align:center;font-size:11px;white-space:nowrap;}
-  td.warn-col{font-size:11.5px;max-width:240px;line-height:1.45;}
+  td.warn-col{font-size:11.5px;max-width:260px;line-height:1.45;}
   td.warn-col .w-warn{color:#92400e;}
   td.warn-col .w-err{color:#991b1b;font-weight:700;}
+  td.warn-col .w-note{color:#0369a1;font-style:italic;}
   .sig-info{font-size:11px;color:var(--muted);margin-top:2px;}
   .empty{padding:26px;text-align:center;color:var(--muted);}
   .note{margin-top:14px;padding:10px 14px;font-size:12px;color:#5a6b7d;background:#fff8e6;border:1px solid #f3e0a8;border-radius:10px;line-height:1.5;}
@@ -141,13 +151,13 @@
           <option value="2.5">2.5x (nét nhất)</option>
         </select>
       </label>
-      <label>Concurrency:
-        <select id="optConcurrency">
-          <option value="2">2</option>
-          <option value="4" selected>4</option>
-          <option value="6">6</option>
-        </select>
-      </label>
+
+      <div class="conc-box">
+        <label for="optConcurrency">Số luồng song song (Concurrency):</label>
+        <input type="number" id="optConcurrency" min="1" max="100" step="1" value="6">
+        <span class="conc-hint" id="concHint">Mặc định 6. Nhập lớn hơn để nhanh hơn (tối đa 100).</span>
+      </div>
+
       <label><input type="checkbox" id="optWarn" checked> Bật cảnh báo</label>
       <label><input type="checkbox" id="optAppend" checked> Nối tiếp dữ liệu cũ</label>
     </div>
@@ -178,7 +188,7 @@
         <th>STT</th><th>Họ và tên</th><th>Ngày sinh</th><th>Số CCCD</th>
         <th>Số điện thoại</th><th>Số tài khoản</th><th>Tên ngân hàng</th>
         <th>Chủ tài khoản</th><th>Chữ ký / Tên dưới ký</th>
-        <th>Cảnh báo</th><th>Nguồn</th>
+        <th>Cảnh báo / Ghi chú</th><th>Nguồn</th>
       </tr></thead>
       <tbody id="tbody"><tr><td colspan="12" class="empty">Chưa có dữ liệu.</td></tr></tbody>
     </table>
@@ -188,13 +198,17 @@
     <span><span class="dot" style="background:#fef2f2;border:1px solid #dc2626"></span>Lỗi đỏ — cần sửa ngay (CCCD &lt; 12 số)</span>
     <span><span class="dot" style="background:#fef3c7"></span>Cảnh báo vàng — nên kiểm tra (chữ ký, tên dưới ký, độ tin cậy...)</span>
     <span><span class="dot" style="background:#dcfce7"></span>Đã kiểm tra</span>
+    <span>ℹ️ <i>Ghi chú</i> (xanh) — thông tin tham khảo, không phải cảnh báo</span>
   </div>
 
   <div class="note">
     <b>Quy tắc cảnh báo:</b><br>
     🔴 <b>Đỏ:</b> Số CCCD không đủ 12 chữ số.<br>
     🟡 <b>Vàng:</b> Cuối trang bên phải không có chữ ký; HOẶC không có họ tên ghi dưới chữ ký; HOẶC họ tên dưới chữ ký khác với họ tên ở mục [01].<br>
-    🟡 <b>Vàng khác:</b> AI độ tin cậy thấp (&lt;75%), CCCD sai định dạng, SĐT ≠ 10 số, STK trùng SĐT, STK độ dài bất thường, tên ngân hàng lạ, họ tên có số, ngày sinh không hợp lệ.<br>
+    🟡 <b>Vàng khác:</b> AI độ tin cậy thấp (&lt;75%), SĐT ≠ 10 số, STK độ dài bất thường, tên ngân hàng lạ, họ tên có số, ngày sinh không hợp lệ.<br>
+    ℹ️ <b>Ghi chú (không tô màu):</b> STK trùng SĐT; Viettel Money → MB Bank.<br>
+    <b>Số tài khoản:</b> Tự động bỏ ký tự đặc biệt (dấu chấm, phẩy, gạch, khoảng trắng) — chỉ giữ chữ số.<br>
+    <b>Ngân hàng chuẩn:</b> VPBank được chấp nhận (VPBank, VP Bank, VPB, VP).<br>
     <b>Lưu trữ:</b> Tự động lưu vào IndexedDB — tắt trình duyệt mở lại vẫn còn.
   </div>
 </div>
@@ -205,10 +219,10 @@ pdfjsLib.GlobalWorkerOptions.workerSrc =
 
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
-/* ===== STORAGE (IndexedDB) ===== */
+/* ===== STORAGE ===== */
 const DB_NAME = 'bhyt_db';
 const STORE_NAME = 'state';
-const STATE_KEY = 'data_v2';
+const STATE_KEY = 'data_v3';
 
 function openDB() {
   return new Promise((resolve, reject) => {
@@ -263,9 +277,42 @@ const geminiKeyInput = $('geminiKey');
 const filterWarn = $('filterWarn');
 const selectAllChk = $('selectAll');
 const selectedInfo = $('selectedInfo');
+const concInput = $('optConcurrency');
+const concHint = $('concHint');
 
 geminiKeyInput.value = localStorage.getItem('gemini_key') || '';
 geminiKeyInput.addEventListener('input', () => localStorage.setItem('gemini_key', geminiKeyInput.value.trim()));
+
+/* ===== CONCURRENCY ===== */
+const savedConc = localStorage.getItem('gemini_concurrency');
+if (savedConc) concInput.value = savedConc;
+updateConcHint();
+
+concInput.addEventListener('input', () => {
+  const v = parseInt(concInput.value, 10);
+  if (isNaN(v) || v < 1) { concInput.value = 6; localStorage.setItem('gemini_concurrency', '6'); }
+  else if (v > 100) { concInput.value = 100; localStorage.setItem('gemini_concurrency', '100'); }
+  else { localStorage.setItem('gemini_concurrency', String(v)); }
+  updateConcHint();
+});
+concInput.addEventListener('blur', () => {
+  let v = parseInt(concInput.value, 10);
+  if (isNaN(v) || v < 1) v = 6;
+  if (v > 100) v = 100;
+  concInput.value = v;
+  localStorage.setItem('gemini_concurrency', String(v));
+  updateConcHint();
+});
+function updateConcHint() {
+  const v = parseInt(concInput.value, 10) || 0;
+  if (v > 12) {
+    concHint.textContent = `⚠️ ${v} luồng khá cao — có thể bị Gemini giới hạn (429). Nếu lỗi, giảm về 8–12.`;
+    concHint.classList.add('hi');
+  } else {
+    concHint.textContent = `Mặc định 6. Nhập lớn hơn để nhanh hơn (tối đa 100).`;
+    concHint.classList.remove('hi');
+  }
+}
 
 const dropzone = $('dropzone'), fileInput = $('fileInput');
 dropzone.addEventListener('click', () => fileInput.click());
@@ -338,7 +385,9 @@ async function handleFiles(files) {
 
   const appendMode = $('optAppend').checked;
   const scale = parseFloat($('optScale').value);
-  const concurrency = parseInt($('optConcurrency').value);
+  let concurrency = parseInt(concInput.value, 10);
+  if (isNaN(concurrency) || concurrency < 1) concurrency = 6;
+  if (concurrency > 100) concurrency = 100;
   const visionModel = $('optVisionModel').value;
 
   let nextPage = appendMode && data.length ? Math.max(...data.map(r => +r.stt || 0)) : 0;
@@ -346,7 +395,7 @@ async function handleFiles(files) {
 
   currentFile = files[0];
   $('fileName').textContent = `📎 ${files.map(f => f.name).join(', ')}`;
-  statusEl.textContent = 'Đang đọc PDF...';
+  statusEl.textContent = `Đang đọc PDF (concurrency=${concurrency})...`;
   progressEl.classList.add('show'); progressBar.style.width = '0%';
   setButtonsBusy(true);
 
@@ -362,7 +411,7 @@ async function handleFiles(files) {
         allPages.push({ fileIdx: fIdx, filePage: p, globalPage: nextPage, _pdf: pdf, sourceFile: file.name });
       }
     }
-    statusEl.innerHTML = `<span class="tag vision">VISION</span> Đang xử lý ${allPages.length} trang...`;
+    statusEl.innerHTML = `<span class="tag vision">VISION</span> Đang xử lý ${allPages.length} trang với ${concurrency} luồng...`;
 
     const tasks = allPages.map(info => async () => {
       const page = await info._pdf.getPage(info.filePage);
@@ -373,7 +422,7 @@ async function handleFiles(files) {
 
     const results = await runWithConcurrency(tasks, concurrency, (done, total) => {
       progressBar.style.width = `${(done/total)*100}%`;
-      statusEl.innerHTML = `<span class="tag vision">VISION</span> ${done}/${total} trang xong`;
+      statusEl.innerHTML = `<span class="tag vision">VISION</span> ${done}/${total} trang xong (${concurrency} luồng)`;
     });
 
     const newRows = results.map((r, idx) => {
@@ -382,7 +431,7 @@ async function handleFiles(files) {
         return {
           stt: gpage, hoTen:'', ngaySinh:'', cccd:'', dienThoai:'', soTaiKhoan:'', nganHang:'', chuTaiKhoan:'',
           coChuKy: false, tenDuoiChuKy: '', source:'err', sourceFile: allPages[idx].sourceFile,
-          error: r.error, warnings:['Lỗi xử lý: '+r.error], fieldWarn:{}, severity:'err',
+          error: r.error, warnings:['Lỗi xử lý: '+r.error], notes:[], fieldWarn:{}, severity:'err',
           checked: false, _selected: false
         };
       }
@@ -398,7 +447,7 @@ async function handleFiles(files) {
     const errCount = data.filter(r => r.severity === 'err').length;
     const warnCount = data.filter(r => r.severity === 'warn' && !r.checked).length;
     const sec = ((performance.now() - t0)/1000).toFixed(1);
-    statusEl.innerHTML = `<span class="ok">✅ Xong ${allPages.length} trang trong ${sec}s.</span> ` +
+    statusEl.innerHTML = `<span class="ok">✅ Xong ${allPages.length} trang trong ${sec}s (${concurrency} luồng).</span> ` +
       `Tổng: <b>${data.length}</b> dòng. ` +
       `${errCount ? `<span class="err">${errCount} lỗi đỏ</span>` : '0 lỗi đỏ'}, ` +
       `${warnCount ? `<span class="warn-txt">${warnCount} cảnh báo vàng</span>` : 'không có cảnh báo vàng'}.`;
@@ -411,7 +460,7 @@ async function handleFiles(files) {
   }
 }
 
-/* ===== GEMINI EXTRACT (CHỊU LỖI JSON + RETRY) ===== */
+/* ===== GEMINI EXTRACT ===== */
 async function geminiExtract(dataURL, pageNo, key, model) {
   const promptFull = `Bạn là trợ lý trích xuất tờ khai BHXH/BHYT Việt Nam (mẫu TK1-TS hoặc mẫu BHYT cũ).
 Ảnh là 1 trang scan có chữ in + CHỮ VIẾT TAY. Hãy đọc kỹ các dòng viết tay, kể cả chữ ký cuối trang.
@@ -422,11 +471,11 @@ TRẢ VỀ JSON THUẦN (không markdown) đúng cấu trúc:
   "ngaySinh": "dd/mm/yyyy (mục [03])",
   "cccd": "chỉ chữ số (mục [04] hoặc Mã số BHXH) — CỐ GẮNG ĐỌC ĐỦ 12 SỐ",
   "dienThoai": "chỉ chữ số 10 số (mục [07])",
-  "soTaiKhoan": "CHỈ lấy từ dòng 'Số tài khoản:' hoặc 'STK:' — giữ nguyên số, dấu chấm như ảnh",
-  "nganHang": "CHỈ lấy từ dòng 'Tên ngân hàng:' — chuẩn hóa về tên chính thức",
+  "soTaiKhoan": "CHỈ lấy từ dòng 'Số tài khoản:' hoặc 'STK:' — giữ nguyên số, dấu chấm, khoảng trắng như ảnh",
+  "nganHang": "CHỈ lấy từ dòng 'Tên ngân hàng:' — viết lại đúng tên gốc nhìn thấy (kể cả 'Viettel Money', 'VPBank', 'M.B. Bank', 'Saeemhank'...) để hệ thống chuẩn hóa",
   "chuTaiKhoan": "Nếu dòng STK/Ngân hàng có kèm tên chủ tài khoản → ghi tên; không có → ''",
   "coChuKy": true/false — CUỐI TRANG BÊN PHẢI (khu vực 'NGƯỜI KÊ KHAI') CÓ CHỮ KÝ VIẾT TAY KHÔNG,
-  "tenDuoiChuKy": "Họ tên viết/gõ ngay dưới chữ ký ở góc dưới bên phải trang (nếu có). Đây thường là tên người kê khai viết lại. Không có → ''",
+  "tenDuoiChuKy": "Họ tên viết/gõ ngay dưới chữ ký ở góc dưới bên phải trang (nếu có). Không có → ''",
   "confidence": {
     "hoTen": 0.0-1.0, "ngaySinh": 0.0-1.0, "cccd": 0.0-1.0,
     "dienThoai": 0.0-1.0, "soTaiKhoan": 0.0-1.0, "nganHang": 0.0-1.0, "chuTaiKhoan": 0.0-1.0
@@ -434,12 +483,12 @@ TRẢ VỀ JSON THUẦN (không markdown) đúng cấu trúc:
 }
 
 QUY TẮC QUAN TRỌNG:
-1) "coChuKy": chỉ true khi THỰC SỰ thấy nét ký tay ở vùng cuối trang bên phải (cạnh chữ "NGƯỜI KÊ KHAI"). Nếu vùng đó trống, chỉ có dòng chữ in → false.
-2) "tenDuoiChuKy": tên thường được viết tay hoặc in ngay dưới chữ ký (VD: "Nguyễn Thị Mỹ Lê", "Nguyen Thi My Le"). Đọc đầy đủ có dấu nếu thấy. Không có → "".
+1) "coChuKy": chỉ true khi THỰC SỰ thấy nét ký tay ở vùng cuối trang bên phải.
+2) "tenDuoiChuKy": tên thường được viết tay hoặc in ngay dưới chữ ký. Đọc đầy đủ có dấu nếu thấy. Không có → "".
 3) CCCD: cố gắng đọc đủ 12 chữ số. Nếu ảnh mờ/thiếu số thì ghi những gì thấy và đặt confidence thấp.
 4) KHÔNG bịa số/tên nếu không thấy. Không lấy SĐT làm STK.
-5) Số tài khoản có thể có dấu chấm: "3617.04.04.72.2.70", "692.024.645" — giữ nguyên.
-6) Ngân hàng viết tắt: M.B. Bank / M.B. Banlc / M.B. banh / 11B Bank / M/BĐCunK → MB Bank; Saeemhank → Sacombank; BIDV/B1DV → BIDV; PG → PG Bank; H13. Ban K → HDBank; VCB/Vietcombank → Vietcombank; Agribank → Agribank; Vikki → Vikki Bank; NH Vĩnh Long → Ngân hàng Vĩnh Long.
+5) Số tài khoản có thể có dấu chấm, khoảng trắng, gạch nối: "3617.04.04.72.2.70", "692.024.645", "0939-236-581" — giữ nguyên chuỗi gốc, hệ thống sẽ tự chuẩn hóa.
+6) "nganHang": ghi đúng chữ nhìn thấy (VD "Viettel Money", "VPBank", "M.B. Bank", "Saeemhank", "BIDV", "VCB", "Agribank"...), KHÔNG tự chuẩn hóa — để hệ thống tự xử lý.
 7) Chỉ trả JSON, không giải thích.`;
 
   const promptShort = `Trích xuất từ ảnh tờ khai BHYT Việt Nam, trả JSON thuần:
@@ -545,11 +594,11 @@ function tolerantJsonParse(text) {
   return null;
 }
 
-/* ===== CHUẨN HÓA TÊN ĐỂ SO SÁNH ===== */
+/* ===== CHUẨN HÓA TÊN ===== */
 function normNameForCompare(s) {
   return String(s || '')
     .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')     // bỏ dấu tiếng Việt
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/đ/gi, 'd')
     .toLowerCase()
     .replace(/[^a-z\s]/g, ' ')
@@ -558,7 +607,12 @@ function normNameForCompare(s) {
 }
 
 /* ===== HẬU XỬ LÝ + CẢNH BÁO ===== */
-const KNOWN_BANKS = ['vietcombank','bidv','agribank','vietinbank','techcombank','sacombank','tpbank','vib','shb','mb bank','ngân hàng vĩnh long','vikki bank','hdbank','pg bank','acb','mbbank','ocb','msb','seabank','namabank','bacabank','lpbank'];
+const KNOWN_BANKS = [
+  'vietcombank','bidv','agribank','vietinbank','techcombank','sacombank','tpbank','vib','shb',
+  'mb bank','mbbank','vpbank','vp bank','vp bank','vpb','vpbank',
+  'ngân hàng vĩnh long','vikki bank','hdbank','pg bank','acb','ocb','msb','seabank',
+  'namabank','bacabank','lpbank','lienvietpostbank','techcom','saco','agri','vietcom'
+];
 
 function normalizeResult(r) {
   const page = r.stt ?? r.page ?? '';
@@ -574,6 +628,7 @@ function normalizeResult(r) {
     coChuKy: r.coChuKy === true || String(r.coChuKy).toLowerCase() === 'true',
     tenDuoiChuKy: r.tenDuoiChuKy || ''
   };
+
   const result = {
     stt: page,
     hoTen: cleanName(raw.hoTen),
@@ -581,7 +636,7 @@ function normalizeResult(r) {
     cccd: digitsOnly(raw.cccd),
     dienThoai: normalizePhone(raw.dienThoai),
     soTaiKhoan: normalizeSTK(raw.soTaiKhoan),
-    nganHang: normalizeBank(raw.nganHang),
+    nganHang: '',
     chuTaiKhoan: cleanName(raw.chuTaiKhoan),
     coChuKy: raw.coChuKy,
     tenDuoiChuKy: cleanName(raw.tenDuoiChuKy),
@@ -589,16 +644,20 @@ function normalizeResult(r) {
     sourceFile: r.sourceFile || '',
     error: r.error || null,
     warnings: [],
+    notes: [],
     fieldWarn: {},
-    severity: 'ok',   // 'ok' | 'warn' | 'err'
+    severity: 'ok',
     confidence: conf,
     checked: false,
     _selected: false
   };
 
+  const bankRes = normalizeBankWithNote(raw.nganHang);
+  result.nganHang = bankRes.name;
+  if (bankRes.note) result.notes.push(bankRes.note);
+
   if (r._parseError) {
     result.warnings.push(`Không đọc được tự động: ${r._parseError}`);
-    result.fieldWarn['_all'] = 'Gemini không trả JSON — cần kiểm tra ảnh gốc';
     ['hoTen','ngaySinh','cccd','dienThoai','soTaiKhoan','nganHang','chuTaiKhoan','tenDuoiChuKy'].forEach(f => {
       result.fieldWarn[f] = 'Gemini không trả JSON — cần kiểm tra ảnh gốc';
     });
@@ -610,45 +669,38 @@ function normalizeResult(r) {
 }
 
 function validate(r, conf) {
-  // Helper: thêm cảnh báo vàng
   const addWarn = (field, msg) => {
     if (field && !r.fieldWarn[field]) r.fieldWarn[field] = msg;
     r.warnings.push({ level: 'warn', field, msg });
   };
-  // Helper: thêm cảnh báo đỏ
   const addErr = (field, msg) => {
     if (field && !r.fieldWarn[field]) r.fieldWarn[field] = msg;
     r.warnings.push({ level: 'err', field, msg });
   };
+  const addNote = (msg) => {
+    if (!r.notes.includes(msg)) r.notes.push(msg);
+  };
 
-  /* ===== 1) CẢNH BÁO ĐỎ: CCCD KHÔNG ĐỦ 12 SỐ ===== */
-  if (!r.cccd) {
-    addErr('cccd', 'Không có số CCCD');
-  } else if (r.cccd.length !== 12) {
-    addErr('cccd', `Số CCCD chỉ có ${r.cccd.length} số — phải đủ 12 số`);
-  }
+  /* 1) ĐỎ: CCCD phải đủ 12 số */
+  if (!r.cccd) addErr('cccd', 'Không có số CCCD');
+  else if (r.cccd.length !== 12) addErr('cccd', `Số CCCD chỉ có ${r.cccd.length} số — phải đủ 12 số`);
 
-  /* ===== 2) CẢNH BÁO VÀNG: CHỮ KÝ & TÊN DƯỚI CHỮ KÝ ===== */
+  /* 2) VÀNG: chữ ký & tên dưới chữ ký */
   if (!r.coChuKy) {
     addWarn(null, 'Cuối trang bên phải không có chữ ký');
   } else {
-    // Có chữ ký → kiểm tra tên dưới chữ ký
     if (!r.tenDuoiChuKy) {
       addWarn(null, 'Có chữ ký nhưng không ghi họ tên bên dưới');
     } else {
       const n1 = normNameForCompare(r.hoTen);
       const n2 = normNameForCompare(r.tenDuoiChuKy);
-      if (n1 && n2 && n1 !== n2) {
-        // Kiểm tra xem có phải cùng người nhưng viết khác (tên đảo thứ tự / thiếu từ đệm)
-        const samePerson = isSamePersonName(n1, n2);
-        if (!samePerson) {
-          addWarn(null, `Họ tên dưới chữ ký ("${r.tenDuoiChuKy}") khác họ tên ở mục [01] ("${r.hoTen}")`);
-        }
+      if (n1 && n2 && n1 !== n2 && !isSamePersonName(n1, n2)) {
+        addWarn(null, `Họ tên dưới chữ ký ("${r.tenDuoiChuKy}") khác họ tên mục [01] ("${r.hoTen}")`);
       }
     }
   }
 
-  /* ===== 3) CẢNH BÁO VÀNG KHÁC ===== */
+  /* 3) Vàng khác */
   if (!r.hoTen) addWarn('hoTen', 'Không đọc được họ tên');
   if (!r.soTaiKhoan) addWarn('soTaiKhoan', 'Không đọc được số tài khoản');
   if (!r.nganHang) addWarn('nganHang', 'Không đọc được tên ngân hàng');
@@ -662,7 +714,12 @@ function validate(r, conf) {
   });
 
   if (r.dienThoai && r.dienThoai.length !== 10) addWarn('dienThoai', `SĐT không hợp lệ (${r.dienThoai.length} số)`);
-  if (r.soTaiKhoan && r.dienThoai && r.soTaiKhoan.replace(/\./g,'') === r.dienThoai) addWarn('soTaiKhoan', 'STK trùng SĐT — kiểm tra lại');
+
+  /* STK TRÙNG SĐT: chỉ GHI CHÚ (ℹ️) — KHÔNG tô màu, KHÔNG tính vào severity */
+  if (r.soTaiKhoan && r.dienThoai && r.soTaiKhoan === r.dienThoai) {
+    addNote('Số tài khoản trùng số điện thoại — bình thường, không phải cảnh báo');
+  }
+
   if (r.soTaiKhoan) {
     const d = r.soTaiKhoan.replace(/\D/g,'');
     if (d.length < 6 || d.length > 19) addWarn('soTaiKhoan', `STK có ${d.length} số — bất thường`);
@@ -686,22 +743,18 @@ function validate(r, conf) {
     }
   }
 
-  /* ===== TÍNH SEVERITY ===== */
   const hasErr = r.warnings.some(w => w.level === 'err');
   const hasWarn = r.warnings.some(w => w.level === 'warn');
   r.severity = hasErr ? 'err' : (hasWarn ? 'warn' : 'ok');
 }
 
-/* So sánh 2 tên có khả năng cùng 1 người (đảo thứ tự, thiếu tên đệm...) */
 function isSamePersonName(n1, n2) {
   if (!n1 || !n2) return false;
   if (n1 === n2) return true;
   const t1 = n1.split(' ').filter(Boolean);
   const t2 = n2.split(' ').filter(Boolean);
   if (!t1.length || !t2.length) return false;
-  // Nếu tên cuối (tên gọi) khác → không cùng người
   if (t1[t1.length - 1] !== t2[t2.length - 1]) return false;
-  // Có ít nhất 2 từ chung (kể cả họ hoặc đệm)
   const set1 = new Set(t1), set2 = new Set(t2);
   let common = 0;
   set1.forEach(x => { if (set2.has(x)) common++; });
@@ -714,15 +767,19 @@ function normalizePhone(s) {
   if (d.startsWith('84') && d.length === 11) d = '0' + d.slice(2);
   return d;
 }
+
+/* ===== CHUẨN HÓA SỐ TÀI KHOẢN: BỎ HẾT KÝ TỰ ĐẶC BIỆT ===== */
 function normalizeSTK(s) {
   if (!s) return '';
   let t = String(s).trim();
   if (/^[\s._\-]*$/.test(t)) return '';
+  // Chuẩn hóa ký tự OCR nhầm trước
   t = t.replace(/[Oo]/g, '0').replace(/[lI|]/g, '1');
-  t = t.replace(/[^0-9.]/g, '');
-  t = t.replace(/\.{2,}/g, '.').replace(/^\.+|\.+$/g, '');
+  // CHỈ GIỮ CHỮ SỐ — loại bỏ hết dấu chấm, phẩy, gạch, khoảng trắng, /, ()
+  t = t.replace(/[^0-9]/g, '');
   return t;
 }
+
 function normalizeDate(s) {
   if (!s) return '';
   s = String(s).trim();
@@ -735,25 +792,48 @@ function normalizeDate(s) {
 function cleanName(s) {
   return String(s || '').replace(/[.]{2,}/g,' ').replace(/\s+/g,' ').replace(/^[\s.\-]+|[\s.\-]+$/g,'').trim();
 }
-function normalizeBank(s) {
-  if (!s) return '';
-  const t = String(s).toLowerCase().replace(/\s+/g, ' ').trim();
-  if (!t || /^[_.\-]+$/.test(t)) return '';
-  if (t.includes('vikki')) return 'Vikki Bank';
-  if (t.includes('vietcombank') || t.includes('vietcom') || /\bvcb\b/.test(t)) return 'Vietcombank';
-  if (t.includes('bidv') || /b1dv/.test(t)) return 'BIDV';
-  if (t.includes('agribank') || t.includes('agri')) return 'Agribank';
-  if (t.includes('vietinbank') || t.includes('vietin')) return 'VietinBank';
-  if (t.includes('techcombank') || t.includes('techcom')) return 'Techcombank';
-  if (t.includes('sacombank') || t.includes('saco') || t.includes('saeem')) return 'Sacombank';
-  if (t.includes('tpbank') || /\btp\b/.test(t)) return 'TPBank';
-  if (t.includes('vib')) return 'VIB';
-  if (t.includes('shb')) return 'SHB';
-  if (/\bmb\b/.test(t) || t.includes('m/b') || t.includes('m.b') || t.includes('mb bank') || t.includes('mbbank') || t.includes('quân đội') || t.includes('banlc') || t.includes('banh') || t.includes('11b')) return 'MB Bank';
-  if (t.includes('vĩnh long') || t.includes('vinh long')) return 'Ngân hàng Vĩnh Long';
-  if (t.includes('pg')) return 'PG Bank';
-  if (t.includes('hdbank') || t.includes('hd bank') || t.includes('h13')) return 'HDBank';
-  return String(s).trim();
+
+/* Chuẩn hóa ngân hàng + Viettel Money → MB Bank; VPBank hợp lệ */
+function normalizeBankWithNote(s) {
+  if (!s) return { name: '', note: '' };
+  const orig = String(s).trim();
+  const t = orig.toLowerCase().replace(/\s+/g, ' ').trim();
+  if (!t || /^[_.\-]+$/.test(t)) return { name: '', note: '' };
+
+  /* Viettel Money -> MB Bank + note */
+  if (/(viettel\s*money|viettel\s*pay|viettelpay|viettel\b|vtm|v\s*ti\s*money)/i.test(t)) {
+    return {
+      name: 'MB Bank',
+      note: `Đã đổi từ "${orig}" → MB Bank (Viettel Money dùng chung hệ thống với MB Bank theo quy ước)`
+    };
+  }
+
+  if (t.includes('vikki')) return { name: 'Vikki Bank', note: '' };
+  if (t.includes('vietcombank') || t.includes('vietcom') || /\bvcb\b/.test(t)) return { name: 'Vietcombank', note: '' };
+  if (t.includes('bidv') || /b1dv/.test(t)) return { name: 'BIDV', note: '' };
+  if (t.includes('agribank') || t.includes('agri')) return { name: 'Agribank', note: '' };
+  if (t.includes('vietinbank') || t.includes('vietin')) return { name: 'VietinBank', note: '' };
+  if (t.includes('techcombank') || t.includes('techcom')) return { name: 'Techcombank', note: '' };
+  if (t.includes('sacombank') || t.includes('saco') || t.includes('saeem')) return { name: 'Sacombank', note: '' };
+  if (t.includes('tpbank') || /\btp\b/.test(t)) return { name: 'TPBank', note: '' };
+  if (t.includes('vib')) return { name: 'VIB', note: '' };
+  if (t.includes('shb')) return { name: 'SHB', note: '' };
+  /* VPBank — chấp nhận mọi biến thể viết tay */
+  if (/\bvpbank\b/.test(t) || /\bvp\s*bank\b/.test(t) || /\bvpb\b/.test(t) || /\bvp\b/.test(t)) {
+    return { name: 'VPBank', note: '' };
+  }
+  if (/\bmb\b/.test(t) || t.includes('m/b') || t.includes('m.b') || t.includes('mb bank') || t.includes('mbbank') || t.includes('quân đội') || t.includes('banlc') || t.includes('banh') || t.includes('11b')) return { name: 'MB Bank', note: '' };
+  if (t.includes('vĩnh long') || t.includes('vinh long')) return { name: 'Ngân hàng Vĩnh Long', note: '' };
+  if (t.includes('pg')) return { name: 'PG Bank', note: '' };
+  if (t.includes('hdbank') || t.includes('hd bank') || t.includes('h13')) return { name: 'HDBank', note: '' };
+  if (t.includes('acb')) return { name: 'ACB', note: '' };
+  if (t.includes('ocb')) return { name: 'OCB', note: '' };
+  if (t.includes('msb')) return { name: 'MSB', note: '' };
+  if (t.includes('seabank') || t.includes('sea bank')) return { name: 'SeABank', note: '' };
+  if (t.includes('namabank') || t.includes('nama')) return { name: 'NamABank', note: '' };
+  if (t.includes('bacabank') || t.includes('baca')) return { name: 'BacABank', note: '' };
+  if (t.includes('lpbank') || t.includes('lienviet') || t.includes('liên việt')) return { name: 'LPBank', note: '' };
+  return { name: orig, note: '' };
 }
 
 /* ===== PERSIST ===== */
@@ -768,6 +848,9 @@ async function persist() {
 /* ===== RENDER ===== */
 function warningsAsText(r) {
   return (r.warnings || []).map(w => typeof w === 'string' ? w : w.msg).join('; ');
+}
+function notesAsText(r) {
+  return (r.notes || []).join('; ');
 }
 
 function render(rows) {
@@ -799,25 +882,23 @@ function render(rows) {
       return '';
     };
 
-    // Cột Cảnh báo: hiển thị đỏ trước, vàng sau
     let warnHtml = '';
     if (hasErr) {
       warnHtml = `<span class="tag err">ERR</span>${esc(r.error)}`;
-    } else if ((r.warnings||[]).length) {
+    } else {
+      const parts = [];
       const errMsgs = (r.warnings||[]).filter(w=>typeof w==='object' && w.level==='err').map(w=>w.msg);
       const warnMsgs = (r.warnings||[]).filter(w=>typeof w==='object' && w.level==='warn').map(w=>w.msg);
       const strMsgs = (r.warnings||[]).filter(w=>typeof w==='string');
-      const parts = [];
       errMsgs.forEach(m => parts.push(`<div class="w-err">🔴 ${esc(m)}</div>`));
       warnMsgs.forEach(m => parts.push(`<div class="w-warn">🟡 ${esc(m)}</div>`));
       strMsgs.forEach(m => parts.push(`<div class="w-warn">🟡 ${esc(m)}</div>`));
+      (r.notes||[]).forEach(m => parts.push(`<div class="w-note">ℹ️ ${esc(m)}</div>`));
       warnHtml = parts.join('');
     }
 
-    // Cột Chữ ký / Tên dưới ký
     let sigHtml = '';
-    if (r.error) sigHtml = '';
-    else {
+    if (!r.error) {
       const okSig = r.coChuKy === true;
       const ten = r.tenDuoiChuKy || '';
       const mismatch = okSig && ten && normNameForCompare(r.hoTen) !== normNameForCompare(ten) && !isSamePersonName(normNameForCompare(r.hoTen), normNameForCompare(ten));
@@ -884,15 +965,19 @@ tbody.addEventListener('input', e => {
   const inp = e.target.closest('input[data-field]'); if (!inp) return;
   const idx = +inp.dataset.idx;
   const field = inp.dataset.field;
-  data[idx][field] = inp.value.trim();
-  // Xóa cảnh báo của trường vừa sửa
+  let val = inp.value.trim();
+  // Khi người dùng sửa trực tiếp ô STK → cũng tự bỏ ký tự đặc biệt
+  if (field === 'soTaiKhoan') {
+    val = normalizeSTK(val);
+    inp.value = val;
+  }
+  data[idx][field] = val;
   if (data[idx].fieldWarn && data[idx].fieldWarn[field]) delete data[idx].fieldWarn[field];
   data[idx].warnings = (data[idx].warnings || []).filter(w => {
     if (typeof w === 'string') return true;
     return w.field !== field;
   });
   data[idx].checked = true;
-  // Tính lại severity
   const hasErr = (data[idx].warnings||[]).some(w => typeof w === 'object' && w.level === 'err');
   const hasWarn = (data[idx].warnings||[]).some(w => (typeof w === 'object' && w.level === 'warn') || typeof w === 'string');
   data[idx].severity = hasErr ? 'err' : (hasWarn ? 'warn' : 'ok');
@@ -978,21 +1063,21 @@ function exportRows(rows, suffix) {
     "Có chữ ký": r.coChuKy ? 'Có' : 'Không',
     "Tên dưới chữ ký": r.tenDuoiChuKy,
     "Cảnh báo": warningsAsText(r),
+    "Ghi chú": notesAsText(r),
     "Mức độ": r.error ? 'LỖI' : (r.checked ? 'Đã kiểm tra' : (r.severity === 'err' ? 'ĐỎ' : (r.severity === 'warn' ? 'VÀNG' : 'OK'))),
     "File nguồn": r.sourceFile || ''
   }));
   const ws = XLSX.utils.json_to_sheet(mapped);
-  ws['!cols'] = [{wch:8},{wch:24},{wch:14},{wch:18},{wch:16},{wch:26},{wch:24},{wch:24},{wch:14},{wch:22},{wch:60},{wch:14},{wch:30}];
+  ws['!cols'] = [{wch:8},{wch:24},{wch:14},{wch:18},{wch:16},{wch:26},{wch:24},{wch:24},{wch:12},{wch:22},{wch:60},{wch:50},{wch:14},{wch:30}];
 
-  // Tô màu theo severity
   const range = XLSX.utils.decode_range(ws['!ref']);
   for (let r = range.s.r + 1; r <= range.e.r; r++) {
     const item = rows[r - 1];
     if (!item) continue;
     let fill = null;
-    if (item.checked) fill = 'FFF0FDF4'; // xanh nhạt
-    else if (item.error || item.severity === 'err') fill = 'FFFEE2E2'; // đỏ nhạt
-    else if (item.severity === 'warn') fill = 'FFFEF3C7'; // vàng nhạt
+    if (item.checked) fill = 'FFF0FDF4';
+    else if (item.error || item.severity === 'err') fill = 'FFFEE2E2';
+    else if (item.severity === 'warn') fill = 'FFFEF3C7';
     if (fill) {
       for (let c = range.s.c; c <= range.e.c; c++) {
         const cell = ws[XLSX.utils.encode_cell({ r, c })];
@@ -1011,11 +1096,11 @@ exportSelBtn.addEventListener('click', () => { const sel = data.filter(r => r._s
 
 csvBtn.addEventListener('click', () => {
   if (!data.length) return;
-  const headers = ["STT","Họ và tên","Ngày sinh","Số CCCD","Số điện thoại","Số tài khoản","Tên ngân hàng","Chủ tài khoản","Có chữ ký","Tên dưới chữ ký","Cảnh báo","Mức độ","File nguồn"];
+  const headers = ["STT","Họ và tên","Ngày sinh","Số CCCD","Số điện thoại","Số tài khoản","Tên ngân hàng","Chủ tài khoản","Có chữ ký","Tên dưới chữ ký","Cảnh báo","Ghi chú","Mức độ","File nguồn"];
   const lines = [headers.join(",")];
   data.forEach(r => lines.push([
     r.stt, r.hoTen, r.ngaySinh, r.cccd, r.dienThoai, r.soTaiKhoan, r.nganHang, r.chuTaiKhoan,
-    r.coChuKy ? 'Có' : 'Không', r.tenDuoiChuKy, warningsAsText(r),
+    r.coChuKy ? 'Có' : 'Không', r.tenDuoiChuKy, warningsAsText(r), notesAsText(r),
     r.error ? 'LỖI' : (r.checked ? 'Đã kiểm tra' : (r.severity === 'err' ? 'ĐỎ' : (r.severity === 'warn' ? 'VÀNG' : 'OK'))),
     r.sourceFile || ''
   ].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")));
@@ -1028,10 +1113,10 @@ csvBtn.addEventListener('click', () => {
 (async function init() {
   const state = await loadState();
   if (state && Array.isArray(state.data) && state.data.length) {
-    // Tương thích ngược: chuẩn hóa dữ liệu cũ chưa có severity / warnings object
     data = state.data.map(r => {
       const x = { ...r, _selected: false };
       if (!Array.isArray(x.warnings)) x.warnings = [];
+      if (!Array.isArray(x.notes)) x.notes = [];
       if (!x.severity) {
         const hasErr = x.warnings.some(w => typeof w === 'object' && w.level === 'err');
         const hasWarn = x.warnings.length > 0;
@@ -1039,6 +1124,10 @@ csvBtn.addEventListener('click', () => {
       }
       if (typeof x.coChuKy !== 'boolean') x.coChuKy = false;
       if (typeof x.tenDuoiChuKy !== 'string') x.tenDuoiChuKy = '';
+      // Tương thích ngược: chuẩn hóa lại STK cho dữ liệu cũ (nếu có dấu chấm)
+      if (typeof x.soTaiKhoan === 'string' && /[^0-9]/.test(x.soTaiKhoan)) {
+        x.soTaiKhoan = normalizeSTK(x.soTaiKhoan);
+      }
       return x;
     });
     render(data);
