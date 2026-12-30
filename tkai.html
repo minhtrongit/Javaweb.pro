@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PDF → Excel | Gemini Vision + Cảnh báo Đỏ/Vàng + Lưu trữ</title>
+<title>PDF → Excel | Gemini Vision + Cảnh báo + Lưu trữ + Sort + Xem PDF</title>
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
@@ -16,7 +16,7 @@
   }
   *{box-sizing:border-box;}
   body{margin:0;padding:16px;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);}
-  .wrap{max-width:1500px;margin:0 auto;}
+  .wrap{max-width:1600px;margin:0 auto;}
   header{background:linear-gradient(135deg,var(--primary),#3a9bf0);color:#fff;padding:18px 22px;border-radius:14px;}
   header h1{margin:0 0 4px;font-size:20px;}
   header p{margin:0;opacity:.92;font-size:13px;}
@@ -72,10 +72,30 @@
   .tag.err{background:#fee2e2;color:#991b1b;}
   .tag.checked{background:#dcfce7;color:#166534;}
 
-  .table-card{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:auto;}
-  table{width:100%;border-collapse:collapse;min-width:1550px;}
-  thead th{position:sticky;top:0;background:#f0f5fb;color:#28425e;font-size:12px;padding:10px 12px;text-align:left;border-bottom:2px solid var(--border);white-space:nowrap;z-index:2;}
-  tbody td{padding:9px 10px;font-size:13px;border-bottom:1px solid #edf2f7;vertical-align:top;}
+  .table-card{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:auto;max-height:75vh;}
+  table{width:100%;border-collapse:collapse;min-width:1750px;}
+  thead{position:sticky;top:0;z-index:3;}
+  thead tr.head-row th{
+    background:#f0f5fb;color:#28425e;font-size:12px;padding:9px 10px;text-align:left;
+    border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none;
+    position:relative;
+  }
+  thead tr.head-row th:hover{background:#e6eef7;}
+  thead tr.head-row th .sort-icon{font-size:10px;color:#8ba3bd;margin-left:4px;}
+  thead tr.head-row th.sorted{color:var(--primary);}
+  thead tr.head-row th.sorted .sort-icon{color:var(--primary);}
+  thead tr.filter-row th{
+    background:#f7fafd;padding:4px 6px;border-bottom:2px solid var(--border);
+    position:sticky;top:33px;
+  }
+  thead tr.filter-row input{
+    width:100%;padding:4px 6px;border:1px solid #d7e1ec;border-radius:5px;
+    font-size:11.5px;background:#fff;outline:none;font-family:inherit;
+  }
+  thead tr.filter-row input:focus{border-color:var(--primary);box-shadow:0 0 0 2px rgba(11,107,203,.12);}
+  thead tr.filter-row th.chk-col{text-align:center;}
+
+  tbody td{padding:8px 10px;font-size:13px;border-bottom:1px solid #edf2f7;vertical-align:top;}
 
   tr.row-err{background:var(--err-bg);}
   tr.row-err:hover{background:#fee2e2;}
@@ -106,14 +126,61 @@
   .note{margin-top:14px;padding:10px 14px;font-size:12px;color:#5a6b7d;background:#fff8e6;border:1px solid #f3e0a8;border-radius:10px;line-height:1.5;}
   .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;margin-top:10px;color:var(--muted);}
   .legend .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle;}
-  @media(max-width:600px){body{padding:10px;}header h1{font-size:17px;}}
+
+  /* Nút xem PDF */
+  .btn-pdf{
+    display:inline-flex;align-items:center;gap:4px;
+    padding:5px 9px;border-radius:6px;border:1px solid var(--primary);
+    background:#eff6ff;color:var(--primary);font-size:11.5px;font-weight:600;
+    cursor:pointer;white-space:nowrap;
+  }
+  .btn-pdf:hover{background:#dbeafe;}
+  .btn-pdf:disabled{opacity:.45;cursor:not-allowed;}
+  .btn-pdf.loading{position:relative;color:transparent;}
+  .btn-pdf.loading::after{content:"⏳";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--primary);}
+
+  /* Modal xem PDF */
+  .pdf-modal{
+    position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:9999;
+    display:none;align-items:center;justify-content:center;padding:20px;
+  }
+  .pdf-modal.show{display:flex;}
+  .pdf-modal-box{
+    background:#fff;border-radius:12px;overflow:hidden;width:min(1100px,100%);
+    max-height:92vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.5);
+  }
+  .pdf-modal-header{
+    display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--border);
+    background:#f8fbff;
+  }
+  .pdf-modal-title{font-weight:700;font-size:14px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .pdf-modal-controls{display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+  .pdf-modal-controls button{padding:5px 10px;font-size:12px;border-radius:6px;}
+  .pdf-modal-body{
+    flex:1;overflow:auto;background:#e9edf3;display:flex;justify-content:center;align-items:flex-start;
+    padding:16px;min-height:300px;
+  }
+  .pdf-modal-body canvas{
+    background:#fff;box-shadow:0 4px 20px rgba(0,0,0,.15);max-width:100%;height:auto;
+  }
+  .pdf-modal-footer{
+    display:flex;align-items:center;gap:10px;padding:10px 16px;border-top:1px solid var(--border);
+    background:#f8fbff;font-size:12px;color:var(--muted);
+  }
+  .pdf-modal-footer .page-nav{display:flex;gap:6px;align-items:center;margin-left:auto;}
+
+  @media(max-width:600px){
+    body{padding:10px;}
+    header h1{font-size:17px;}
+    .pdf-modal-box{max-height:98vh;}
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>📷 PDF → Excel | Gemini Vision + Cảnh báo Đỏ/Vàng + Lưu trữ</h1>
-    <p>Đọc ảnh bằng Gemini — cảnh báo CCCD &lt; 12 số (đỏ), thiếu chữ ký / thiếu-sai tên dưới chữ ký (vàng)</p>
+    <h1>📷 PDF → Excel | Gemini Vision + Cảnh báo + Sort + Xem PDF</h1>
+    <p>Sort cột, tìm kiếm theo từng cột, bấm 📄 Xem trang để đối chiếu ảnh PDF gốc</p>
   </header>
 
   <div class="restore-msg" id="restoreMsg"></div>
@@ -167,7 +234,7 @@
   </div>
 
   <div class="toolbar">
-    <input type="search" id="search" placeholder="🔍 Tìm...">
+    <input type="search" id="search" placeholder="🔍 Tìm tổng (mọi cột)...">
     <label title="Chỉ hiển thị dòng có cảnh báo (đỏ hoặc vàng)">
       <input type="checkbox" id="filterWarn"> ⚠️ Chỉ hiện dòng cần kiểm tra
     </label>
@@ -182,34 +249,84 @@
   </div>
 
   <div class="table-card">
-    <table>
-      <thead><tr>
-        <th class="chk-col"><input type="checkbox" id="selectAll" title="Chọn tất cả"></th>
-        <th>STT</th><th>Họ và tên</th><th>Ngày sinh</th><th>Số CCCD</th>
-        <th>Số điện thoại</th><th>Số tài khoản</th><th>Tên ngân hàng</th>
-        <th>Chủ tài khoản</th><th>Chữ ký / Tên dưới ký</th>
-        <th>Cảnh báo / Ghi chú</th><th>Nguồn</th>
-      </tr></thead>
-      <tbody id="tbody"><tr><td colspan="12" class="empty">Chưa có dữ liệu.</td></tr></tbody>
+    <table id="dataTable">
+      <thead>
+        <tr class="head-row">
+          <th class="chk-col"><input type="checkbox" id="selectAll" title="Chọn tất cả"></th>
+          <th data-col="stt">STT <span class="sort-icon">⇅</span></th>
+          <th data-col="hoTen">Họ và tên <span class="sort-icon">⇅</span></th>
+          <th data-col="ngaySinh">Ngày sinh <span class="sort-icon">⇅</span></th>
+          <th data-col="cccd">Số CCCD <span class="sort-icon">⇅</span></th>
+          <th data-col="dienThoai">Số điện thoại <span class="sort-icon">⇅</span></th>
+          <th data-col="soTaiKhoan">Số tài khoản <span class="sort-icon">⇅</span></th>
+          <th data-col="nganHang">Tên ngân hàng <span class="sort-icon">⇅</span></th>
+          <th data-col="chuTaiKhoan">Chủ tài khoản <span class="sort-icon">⇅</span></th>
+          <th data-col="sig">Chữ ký / Tên dưới ký <span class="sort-icon">⇅</span></th>
+          <th data-col="warn">Cảnh báo / Ghi chú <span class="sort-icon">⇅</span></th>
+          <th data-col="severity">Mức độ <span class="sort-icon">⇅</span></th>
+          <th data-col="sourceFile">File nguồn <span class="sort-icon">⇅</span></th>
+          <th>PDF</th>
+        </tr>
+        <tr class="filter-row">
+          <th class="chk-col"></th>
+          <th><input type="search" data-filter="stt" placeholder="Lọc STT..."></th>
+          <th><input type="search" data-filter="hoTen" placeholder="Lọc họ tên..."></th>
+          <th><input type="search" data-filter="ngaySinh" placeholder="Lọc ngày sinh..."></th>
+          <th><input type="search" data-filter="cccd" placeholder="Lọc CCCD..."></th>
+          <th><input type="search" data-filter="dienThoai" placeholder="Lọc SĐT..."></th>
+          <th><input type="search" data-filter="soTaiKhoan" placeholder="Lọc STK..."></th>
+          <th><input type="search" data-filter="nganHang" placeholder="Lọc ngân hàng..."></th>
+          <th><input type="search" data-filter="chuTaiKhoan" placeholder="Lọc chủ TK..."></th>
+          <th><input type="search" data-filter="sig" placeholder="Lọc chữ ký..."></th>
+          <th><input type="search" data-filter="warn" placeholder="Lọc cảnh báo..."></th>
+          <th><input type="search" data-filter="severity" placeholder="đỏ / vàng / ok..."></th>
+          <th><input type="search" data-filter="sourceFile" placeholder="Lọc file nguồn..."></th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="tbody"><tr><td colspan="14" class="empty">Chưa có dữ liệu.</td></tr></tbody>
     </table>
   </div>
 
   <div class="legend">
     <span><span class="dot" style="background:#fef2f2;border:1px solid #dc2626"></span>Lỗi đỏ — cần sửa ngay (CCCD &lt; 12 số)</span>
-    <span><span class="dot" style="background:#fef3c7"></span>Cảnh báo vàng — nên kiểm tra (chữ ký, tên dưới ký, độ tin cậy...)</span>
+    <span><span class="dot" style="background:#fef3c7"></span>Cảnh báo vàng — nên kiểm tra</span>
     <span><span class="dot" style="background:#dcfce7"></span>Đã kiểm tra</span>
-    <span>ℹ️ <i>Ghi chú</i> (xanh) — thông tin tham khảo, không phải cảnh báo</span>
+    <span>ℹ️ <i>Ghi chú</i> (xanh) — thông tin tham khảo</span>
   </div>
 
   <div class="note">
-    <b>Quy tắc cảnh báo:</b><br>
-    🔴 <b>Đỏ:</b> Số CCCD không đủ 12 chữ số.<br>
-    🟡 <b>Vàng:</b> Cuối trang bên phải không có chữ ký; HOẶC không có họ tên ghi dưới chữ ký; HOẶC họ tên dưới chữ ký khác với họ tên ở mục [01].<br>
-    🟡 <b>Vàng khác:</b> AI độ tin cậy thấp (&lt;75%), SĐT ≠ 10 số, STK độ dài bất thường, tên ngân hàng lạ, họ tên có số, ngày sinh không hợp lệ.<br>
-    ℹ️ <b>Ghi chú (không tô màu):</b> STK trùng SĐT; Viettel Money → MB Bank.<br>
-    <b>Số tài khoản:</b> Tự động bỏ ký tự đặc biệt (dấu chấm, phẩy, gạch, khoảng trắng) — chỉ giữ chữ số.<br>
-    <b>Ngân hàng chuẩn:</b> VPBank được chấp nhận (VPBank, VP Bank, VPB, VP).<br>
-    <b>Lưu trữ:</b> Tự động lưu vào IndexedDB — tắt trình duyệt mở lại vẫn còn.
+    <b>Sort:</b> Nhấn vào tiêu đề cột để sắp xếp tăng/giảm. <b>Lọc:</b> Nhập từ khóa vào ô dưới tiêu đề cột để lọc riêng từng cột (kết hợp được với ô tìm tổng).<br>
+    <b>Xem PDF:</b> Nút <b>📄 Xem trang</b> ở cuối mỗi dòng mở đúng trang PDF gốc trong modal để đối chiếu. Nếu đã tải lại trang, hãy chọn lại file PDF nguồn để bật tính năng xem.<br>
+    <b>Lưu trữ:</b> Dữ liệu bảng (không gồm file PDF) lưu IndexedDB — tắt trình duyệt mở lại vẫn còn.
+  </div>
+</div>
+
+<!-- MODAL XEM PDF -->
+<div class="pdf-modal" id="pdfModal">
+  <div class="pdf-modal-box">
+    <div class="pdf-modal-header">
+      <div class="pdf-modal-title" id="pdfTitle">Trang PDF</div>
+      <div class="pdf-modal-controls">
+        <button class="btn-ghost" id="pdfPrev">◀ Trang trước</button>
+        <button class="btn-ghost" id="pdfNext">Trang sau ▶</button>
+        <button class="btn-ghost" id="pdfZoomOut">🔍− Thu nhỏ</button>
+        <button class="btn-ghost" id="pdfZoomIn">🔍+ Phóng to</button>
+        <button class="btn-primary" id="pdfClose">✖ Đóng</button>
+      </div>
+    </div>
+    <div class="pdf-modal-body" id="pdfBody">
+      <canvas id="pdfCanvas"></canvas>
+    </div>
+    <div class="pdf-modal-footer">
+      <span id="pdfInfo"></span>
+      <div class="page-nav">
+        <span>Trang</span>
+        <input type="number" id="pdfPageInput" min="1" style="width:70px;padding:4px 6px;border:1px solid var(--border);border-radius:4px;">
+        <span>/ <span id="pdfTotalPages">?</span></span>
+        <button class="btn-ghost" id="pdfGoBtn">Đi tới</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -219,7 +336,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc =
 
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
-/* ===== STORAGE ===== */
+/* ===== STORAGE (IndexedDB) ===== */
 const DB_NAME = 'bhyt_db';
 const STORE_NAME = 'state';
 const STATE_KEY = 'data_v3';
@@ -267,6 +384,11 @@ async function deleteState() {
 /* ===== STATE ===== */
 let data = [];
 let currentFile = null;
+/* Bộ nhớ đệm PDF đã nạp — dùng để mở xem trang gốc */
+let pdfCache = new Map(); // key: tên file → { pdfDoc, loadedAt }
+
+let sortState = { col: null, dir: 'asc' };
+const filterInputs = new Map(); // data-filter → value
 
 const $ = id => document.getElementById(id);
 const tbody = $('tbody'), countEl = $('count'), statusEl = $('status');
@@ -399,13 +521,18 @@ async function handleFiles(files) {
   progressEl.classList.add('show'); progressBar.style.width = '0%';
   setButtonsBusy(true);
 
+  /* Lưu PDF vào cache để xem trang gốc */
+  const allPdfsByName = {};
+
   const t0 = performance.now();
   try {
     const allPages = [];
     for (let fIdx = 0; fIdx < files.length; fIdx++) {
       const file = files[fIdx];
       const buf = await file.arrayBuffer();
-      const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+      const pdf = await pdfjsLib.getDocument({ data: buf.slice(0) }).promise;
+      allPdfsByName[file.name] = { pdfDoc: pdf, loadedAt: Date.now(), totalPages: pdf.numPages };
+      pdfCache.set(file.name, allPdfsByName[file.name]);
       for (let p = 1; p <= pdf.numPages; p++) {
         nextPage++;
         allPages.push({ fileIdx: fIdx, filePage: p, globalPage: nextPage, _pdf: pdf, sourceFile: file.name });
@@ -417,7 +544,12 @@ async function handleFiles(files) {
       const page = await info._pdf.getPage(info.filePage);
       const dataURL = await renderPageToDataURL(page, scale);
       const parsed = await geminiExtract(dataURL, info.globalPage, gKey, visionModel);
-      return normalizeResult({ ...parsed, page: info.globalPage, sourceFile: info.sourceFile });
+      return normalizeResult({
+        ...parsed,
+        page: info.globalPage,
+        filePage: info.filePage,
+        sourceFile: info.sourceFile
+      });
     });
 
     const results = await runWithConcurrency(tasks, concurrency, (done, total) => {
@@ -427,21 +559,25 @@ async function handleFiles(files) {
 
     const newRows = results.map((r, idx) => {
       const gpage = allPages[idx].globalPage;
+      const fpage = allPages[idx].filePage;
+      const sf = allPages[idx].sourceFile;
       if (r && r.error) {
         return {
-          stt: gpage, hoTen:'', ngaySinh:'', cccd:'', dienThoai:'', soTaiKhoan:'', nganHang:'', chuTaiKhoan:'',
-          coChuKy: false, tenDuoiChuKy: '', source:'err', sourceFile: allPages[idx].sourceFile,
+          stt: gpage, filePage: fpage, hoTen:'', ngaySinh:'', cccd:'', dienThoai:'', soTaiKhoan:'', nganHang:'', chuTaiKhoan:'',
+          coChuKy: false, tenDuoiChuKy: '', source:'err', sourceFile: sf,
           error: r.error, warnings:['Lỗi xử lý: '+r.error], notes:[], fieldWarn:{}, severity:'err',
           checked: false, _selected: false
         };
       }
       r._selected = false;
+      r.filePage = fpage;
+      r.sourceFile = sf;
       return r;
     });
 
     data = data.concat(newRows);
     await persist();
-    applyFilterAndRender();
+    applyFilterSortAndRender();
     progressBar.style.width = '100%';
 
     const errCount = data.filter(r => r.severity === 'err').length;
@@ -472,7 +608,7 @@ TRẢ VỀ JSON THUẦN (không markdown) đúng cấu trúc:
   "cccd": "chỉ chữ số (mục [04] hoặc Mã số BHXH) — CỐ GẮNG ĐỌC ĐỦ 12 SỐ",
   "dienThoai": "chỉ chữ số 10 số (mục [07])",
   "soTaiKhoan": "CHỈ lấy từ dòng 'Số tài khoản:' hoặc 'STK:' — giữ nguyên số, dấu chấm, khoảng trắng như ảnh",
-  "nganHang": "CHỈ lấy từ dòng 'Tên ngân hàng:' — viết lại đúng tên gốc nhìn thấy (kể cả 'Viettel Money', 'VPBank', 'M.B. Bank', 'Saeemhank'...) để hệ thống chuẩn hóa",
+  "nganHang": "CHỈ lấy từ dòng 'Tên ngân hàng:' — viết lại đúng tên gốc nhìn thấy",
   "chuTaiKhoan": "Nếu dòng STK/Ngân hàng có kèm tên chủ tài khoản → ghi tên; không có → ''",
   "coChuKy": true/false — CUỐI TRANG BÊN PHẢI (khu vực 'NGƯỜI KÊ KHAI') CÓ CHỮ KÝ VIẾT TAY KHÔNG,
   "tenDuoiChuKy": "Họ tên viết/gõ ngay dưới chữ ký ở góc dưới bên phải trang (nếu có). Không có → ''",
@@ -484,11 +620,11 @@ TRẢ VỀ JSON THUẦN (không markdown) đúng cấu trúc:
 
 QUY TẮC QUAN TRỌNG:
 1) "coChuKy": chỉ true khi THỰC SỰ thấy nét ký tay ở vùng cuối trang bên phải.
-2) "tenDuoiChuKy": tên thường được viết tay hoặc in ngay dưới chữ ký. Đọc đầy đủ có dấu nếu thấy. Không có → "".
+2) "tenDuoiChuKy": tên thường được viết tay hoặc in ngay dưới chữ ký. Không có → "".
 3) CCCD: cố gắng đọc đủ 12 chữ số. Nếu ảnh mờ/thiếu số thì ghi những gì thấy và đặt confidence thấp.
 4) KHÔNG bịa số/tên nếu không thấy. Không lấy SĐT làm STK.
-5) Số tài khoản có thể có dấu chấm, khoảng trắng, gạch nối: "3617.04.04.72.2.70", "692.024.645", "0939-236-581" — giữ nguyên chuỗi gốc, hệ thống sẽ tự chuẩn hóa.
-6) "nganHang": ghi đúng chữ nhìn thấy (VD "Viettel Money", "VPBank", "M.B. Bank", "Saeemhank", "BIDV", "VCB", "Agribank"...), KHÔNG tự chuẩn hóa — để hệ thống tự xử lý.
+5) Số tài khoản có thể có dấu chấm, khoảng trắng, gạch nối — giữ nguyên chuỗi gốc, hệ thống sẽ tự chuẩn hóa.
+6) "nganHang": ghi đúng chữ nhìn thấy (VD "Viettel Money", "VPBank", "M.B. Bank", "Saeemhank", "BIDV", "VCB", "Agribank"...), KHÔNG tự chuẩn hóa.
 7) Chỉ trả JSON, không giải thích.`;
 
   const promptShort = `Trích xuất từ ảnh tờ khai BHYT Việt Nam, trả JSON thuần:
@@ -606,10 +742,10 @@ function normNameForCompare(s) {
     .trim();
 }
 
-/* ===== HẬU XỬ LÝ + CẢNH BÁO ===== */
+/* ===== HẬU XỬ LÝ ===== */
 const KNOWN_BANKS = [
   'vietcombank','bidv','agribank','vietinbank','techcombank','sacombank','tpbank','vib','shb',
-  'mb bank','mbbank','vpbank','vp bank','vp bank','vpb','vpbank',
+  'mb bank','mbbank','vpbank','vp bank','vpb',
   'ngân hàng vĩnh long','vikki bank','hdbank','pg bank','acb','ocb','msb','seabank',
   'namabank','bacabank','lpbank','lienvietpostbank','techcom','saco','agri','vietcom'
 ];
@@ -631,6 +767,7 @@ function normalizeResult(r) {
 
   const result = {
     stt: page,
+    filePage: r.filePage || page,
     hoTen: cleanName(raw.hoTen),
     ngaySinh: normalizeDate(raw.ngaySinh),
     cccd: digitsOnly(raw.cccd),
@@ -681,11 +818,9 @@ function validate(r, conf) {
     if (!r.notes.includes(msg)) r.notes.push(msg);
   };
 
-  /* 1) ĐỎ: CCCD phải đủ 12 số */
   if (!r.cccd) addErr('cccd', 'Không có số CCCD');
   else if (r.cccd.length !== 12) addErr('cccd', `Số CCCD chỉ có ${r.cccd.length} số — phải đủ 12 số`);
 
-  /* 2) VÀNG: chữ ký & tên dưới chữ ký */
   if (!r.coChuKy) {
     addWarn(null, 'Cuối trang bên phải không có chữ ký');
   } else {
@@ -700,7 +835,6 @@ function validate(r, conf) {
     }
   }
 
-  /* 3) Vàng khác */
   if (!r.hoTen) addWarn('hoTen', 'Không đọc được họ tên');
   if (!r.soTaiKhoan) addWarn('soTaiKhoan', 'Không đọc được số tài khoản');
   if (!r.nganHang) addWarn('nganHang', 'Không đọc được tên ngân hàng');
@@ -715,7 +849,7 @@ function validate(r, conf) {
 
   if (r.dienThoai && r.dienThoai.length !== 10) addWarn('dienThoai', `SĐT không hợp lệ (${r.dienThoai.length} số)`);
 
-  /* STK TRÙNG SĐT: chỉ GHI CHÚ (ℹ️) — KHÔNG tô màu, KHÔNG tính vào severity */
+  /* STK TRÙNG SĐT: chỉ GHI CHÚ (ℹ️) */
   if (r.soTaiKhoan && r.dienThoai && r.soTaiKhoan === r.dienThoai) {
     addNote('Số tài khoản trùng số điện thoại — bình thường, không phải cảnh báo');
   }
@@ -767,19 +901,14 @@ function normalizePhone(s) {
   if (d.startsWith('84') && d.length === 11) d = '0' + d.slice(2);
   return d;
 }
-
-/* ===== CHUẨN HÓA SỐ TÀI KHOẢN: BỎ HẾT KÝ TỰ ĐẶC BIỆT ===== */
 function normalizeSTK(s) {
   if (!s) return '';
   let t = String(s).trim();
   if (/^[\s._\-]*$/.test(t)) return '';
-  // Chuẩn hóa ký tự OCR nhầm trước
   t = t.replace(/[Oo]/g, '0').replace(/[lI|]/g, '1');
-  // CHỈ GIỮ CHỮ SỐ — loại bỏ hết dấu chấm, phẩy, gạch, khoảng trắng, /, ()
   t = t.replace(/[^0-9]/g, '');
   return t;
 }
-
 function normalizeDate(s) {
   if (!s) return '';
   s = String(s).trim();
@@ -793,14 +922,12 @@ function cleanName(s) {
   return String(s || '').replace(/[.]{2,}/g,' ').replace(/\s+/g,' ').replace(/^[\s.\-]+|[\s.\-]+$/g,'').trim();
 }
 
-/* Chuẩn hóa ngân hàng + Viettel Money → MB Bank; VPBank hợp lệ */
 function normalizeBankWithNote(s) {
   if (!s) return { name: '', note: '' };
   const orig = String(s).trim();
   const t = orig.toLowerCase().replace(/\s+/g, ' ').trim();
   if (!t || /^[_.\-]+$/.test(t)) return { name: '', note: '' };
 
-  /* Viettel Money -> MB Bank + note */
   if (/(viettel\s*money|viettel\s*pay|viettelpay|viettel\b|vtm|v\s*ti\s*money)/i.test(t)) {
     return {
       name: 'MB Bank',
@@ -818,7 +945,6 @@ function normalizeBankWithNote(s) {
   if (t.includes('tpbank') || /\btp\b/.test(t)) return { name: 'TPBank', note: '' };
   if (t.includes('vib')) return { name: 'VIB', note: '' };
   if (t.includes('shb')) return { name: 'SHB', note: '' };
-  /* VPBank — chấp nhận mọi biến thể viết tay */
   if (/\bvpbank\b/.test(t) || /\bvp\s*bank\b/.test(t) || /\bvpb\b/.test(t) || /\bvp\b/.test(t)) {
     return { name: 'VPBank', note: '' };
   }
@@ -845,6 +971,83 @@ async function persist() {
   await saveState(state);
 }
 
+/* ===== SORT + FILTER LOGIC ===== */
+function getSortValue(r, col) {
+  switch (col) {
+    case 'stt': return Number(r.stt) || 0;
+    case 'hoTen': return String(r.hoTen || '').toLowerCase();
+    case 'ngaySinh': {
+      // Sắp theo ngày sinh: chuyển dd/mm/yyyy → yyyymmdd để so sánh số
+      const s = String(r.ngaySinh || '');
+      const m = s.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+      if (m) return Number(`${m[3]}${m[2]}${m[1]}`);
+      return 0;
+    }
+    case 'cccd': return String(r.cccd || '');
+    case 'dienThoai': return String(r.dienThoai || '');
+    case 'soTaiKhoan': return String(r.soTaiKhoan || '');
+    case 'nganHang': return String(r.nganHang || '').toLowerCase();
+    case 'chuTaiKhoan': return String(r.chuTaiKhoan || '').toLowerCase();
+    case 'sig': return (r.coChuKy ? '1' : '0') + '_' + String(r.tenDuoiChuKy || '').toLowerCase();
+    case 'warn': return warningsAsText(r).toLowerCase();
+    case 'severity': {
+      // Đỏ (err) < vàng (warn) < ok — sắp theo mức ưu tiên
+      if (r.checked) return 3;
+      if (r.error || r.severity === 'err') return 0;
+      if (r.severity === 'warn') return 1;
+      return 2;
+    }
+    case 'sourceFile': return String(r.sourceFile || '').toLowerCase();
+    default: return '';
+  }
+}
+
+function sortRows(rows) {
+  if (!sortState.col) return rows;
+  const col = sortState.col;
+  const dir = sortState.dir === 'desc' ? -1 : 1;
+  return [...rows].sort((a, b) => {
+    const va = getSortValue(a, col);
+    const vb = getSortValue(b, col);
+    if (typeof va === 'number' && typeof vb === 'number') {
+      return (va - vb) * dir;
+    }
+    return String(va).localeCompare(String(vb), 'vi', { sensitivity: 'base', numeric: true }) * dir;
+  });
+}
+
+function getFilteredRows() {
+  const q = $('search').value.trim().toLowerCase();
+  const onlyWarn = filterWarn.checked;
+  const perColFilters = [];
+  filterInputs.forEach((v, k) => { if (v) perColFilters.push({ col: k, val: v }); });
+
+  let rows = data.filter(r => {
+    const hasWarnOrErr = (r.warnings && r.warnings.length > 0) || r.error;
+    if (onlyWarn && !hasWarnOrErr) return false;
+    if (q) {
+      const hit = ['stt','hoTen','ngaySinh','cccd','dienThoai','soTaiKhoan','nganHang','chuTaiKhoan','tenDuoiChuKy']
+        .some(k => String(r[k]).toLowerCase().includes(q));
+      if (!hit) return false;
+    }
+    for (const f of perColFilters) {
+      const v = String(getSortValue(r, f.col)).toLowerCase();
+      // Với 'sig' có tiền tố 0_/1_ → bỏ qua khi lọc theo chữ
+      let hay = v;
+      if (f.col === 'sig') {
+        hay = (r.coChuKy ? 'có ký ' : 'thiếu ký ') + String(r.tenDuoiChuKy || '').toLowerCase();
+      } else if (f.col === 'warn') {
+        hay = warningsAsText(r).toLowerCase() + ' ' + (r.notes||[]).join(' ').toLowerCase();
+      } else if (f.col === 'severity') {
+        hay = (r.checked ? 'đã kiểm tra' : (r.severity === 'err' ? 'đỏ' : (r.severity === 'warn' ? 'vàng' : 'ok')));
+      }
+      if (!hay.includes(f.val)) return false;
+    }
+    return true;
+  });
+  return sortRows(rows);
+}
+
 /* ===== RENDER ===== */
 function warningsAsText(r) {
   return (r.warnings || []).map(w => typeof w === 'string' ? w : w.msg).join('; ');
@@ -853,9 +1056,22 @@ function notesAsText(r) {
   return (r.notes || []).join('; ');
 }
 
+function updateSortHeaderUI() {
+  document.querySelectorAll('thead tr.head-row th[data-col]').forEach(th => {
+    const col = th.dataset.col;
+    const icon = th.querySelector('.sort-icon');
+    th.classList.remove('sorted');
+    if (icon) icon.textContent = '⇅';
+    if (col === sortState.col) {
+      th.classList.add('sorted');
+      if (icon) icon.textContent = sortState.dir === 'asc' ? '▲' : '▼';
+    }
+  });
+}
+
 function render(rows) {
   tbody.innerHTML = '';
-  if (!rows.length) { tbody.innerHTML = `<tr><td colspan="12" class="empty">Không có dữ liệu.</td></tr>`; countEl.textContent=''; updateSelectedInfo(); return; }
+  if (!rows.length) { tbody.innerHTML = `<tr><td colspan="14" class="empty">Không có dữ liệu.</td></tr>`; countEl.textContent=''; updateSelectedInfo(); return; }
   rows.forEach((r) => {
     const realIdx = data.indexOf(r);
     const hasErrSev = r.severity === 'err' && !r.checked;
@@ -911,9 +1127,16 @@ function render(rows) {
                 `<div class="sig-info">Tên dưới ký: ${ten ? esc(ten) : '<i>(trống)</i>'}</div>`;
     }
 
+    const sevLabel = hasErr ? 'LỖI' : (checked ? '✔ Đã KT' : (r.severity === 'err' ? 'ĐỎ' : (r.severity === 'warn' ? 'VÀNG' : 'OK')));
+    const sevTagClass = hasErr || r.severity === 'err' ? 'err' : (r.severity === 'warn' ? 'warn' : 'checked');
+
     const srcBadge = hasErr
       ? `<span class="tag err">LỖI</span>`
       : (checked ? `<span class="tag checked">✔ Đã KT</span>` : `<span class="tag vision">VISION</span>`);
+
+    // Nút xem PDF
+    const canViewPdf = !!r.sourceFile && pdfCache.has(r.sourceFile);
+    const pdfBtn = `<button class="btn-pdf" data-idx="${realIdx}" ${canViewPdf ? '' : 'disabled title="Cần nạp lại file PDF nguồn để xem"'}>📄 Xem</button>`;
 
     tr.innerHTML = `
       <td class="chk"><input type="checkbox" class="row-select" data-idx="${realIdx}" ${selected ? 'checked' : ''}></td>
@@ -927,7 +1150,9 @@ function render(rows) {
       <td class="${fClass('chuTaiKhoan')}"><input data-idx="${realIdx}" data-field="chuTaiKhoan" value="${esc(r.chuTaiKhoan)}" title="${esc(fw.chuTaiKhoan||'')}"></td>
       <td>${sigHtml}</td>
       <td class="warn-col">${warnHtml}</td>
-      <td class="src">${srcBadge}</td>
+      <td class="src"><span class="tag ${sevTagClass}">${sevLabel}</span>${srcBadge}</td>
+      <td class="src">${esc(r.sourceFile || '')}</td>
+      <td style="text-align:center">${pdfBtn}</td>
     `;
     tbody.appendChild(tr);
   });
@@ -966,7 +1191,6 @@ tbody.addEventListener('input', e => {
   const idx = +inp.dataset.idx;
   const field = inp.dataset.field;
   let val = inp.value.trim();
-  // Khi người dùng sửa trực tiếp ô STK → cũng tự bỏ ký tự đặc biệt
   if (field === 'soTaiKhoan') {
     val = normalizeSTK(val);
     inp.value = val;
@@ -983,7 +1207,7 @@ tbody.addEventListener('input', e => {
   data[idx].severity = hasErr ? 'err' : (hasWarn ? 'warn' : 'ok');
 
   persist();
-  applyFilterAndRender();
+  applyFilterSortAndRender();
 });
 
 /* Tick chọn dòng */
@@ -996,35 +1220,60 @@ tbody.addEventListener('change', e => {
   syncSelectAllCheckbox(visibleRows);
 });
 
+/* Nút Xem PDF */
+tbody.addEventListener('click', e => {
+  const btn = e.target.closest('button.btn-pdf'); if (!btn) return;
+  const idx = +btn.dataset.idx;
+  const row = data[idx];
+  if (!row || !row.sourceFile) return alert('Không có file PDF nguồn.');
+  if (!pdfCache.has(row.sourceFile)) return alert('File PDF nguồn chưa được nạp (đã tải lại trang). Hãy chọn lại file PDF này ở ô trên để bật xem trang.');
+  openPdfModal(row.sourceFile, row.filePage || row.stt);
+});
+
 selectAllChk.addEventListener('change', () => {
   const visibleRows = getFilteredRows();
   visibleRows.forEach(r => r._selected = selectAllChk.checked);
-  applyFilterAndRender();
+  applyFilterSortAndRender();
 });
 
-function getFilteredRows() {
-  const q = $('search').value.trim().toLowerCase();
-  const onlyWarn = filterWarn.checked;
-  return data.filter(r => {
-    const hasWarnOrErr = (r.warnings && r.warnings.length > 0) || r.error;
-    if (onlyWarn && !hasWarnOrErr) return false;
-    if (!q) return true;
-    return ['stt','hoTen','ngaySinh','cccd','dienThoai','soTaiKhoan','nganHang','chuTaiKhoan','tenDuoiChuKy']
-      .some(k => String(r[k]).toLowerCase().includes(q));
+function applyFilterSortAndRender() {
+  const rows = getFilteredRows();
+  updateSortHeaderUI();
+  render(rows);
+}
+
+$('search').addEventListener('input', applyFilterSortAndRender);
+filterWarn.addEventListener('change', applyFilterSortAndRender);
+
+/* Sort khi bấm tiêu đề cột */
+document.querySelectorAll('thead tr.head-row th[data-col]').forEach(th => {
+  th.addEventListener('click', () => {
+    const col = th.dataset.col;
+    if (sortState.col === col) {
+      sortState.dir = sortState.dir === 'asc' ? 'desc' : 'asc';
+    } else {
+      sortState.col = col;
+      sortState.dir = 'asc';
+    }
+    applyFilterSortAndRender();
   });
-}
+});
 
-function applyFilterAndRender() {
-  render(getFilteredRows());
-}
-
-$('search').addEventListener('input', applyFilterAndRender);
-filterWarn.addEventListener('change', applyFilterAndRender);
+/* Ô lọc riêng từng cột */
+document.querySelectorAll('thead tr.filter-row input[data-filter]').forEach(inp => {
+  inp.addEventListener('input', () => {
+    const k = inp.dataset.filter;
+    const v = inp.value.trim().toLowerCase();
+    if (v) filterInputs.set(k, v);
+    else filterInputs.delete(k);
+    applyFilterSortAndRender();
+  });
+});
 
 markAllBtn.addEventListener('click', () => {
   data.forEach(r => r.checked = true);
   persist();
-  applyFilterAndRender();
+  applyFilterSortAndRender();
 });
 
 /* ===== XOÁ ===== */
@@ -1034,7 +1283,7 @@ deleteSelBtn.addEventListener('click', async () => {
   if (!confirm(`Xoá ${selCount} dòng đã chọn?`)) return;
   data = data.filter(r => !r._selected);
   await persist();
-  applyFilterAndRender();
+  applyFilterSortAndRender();
   statusEl.innerHTML = `<span class="ok">🗑️ Đã xoá ${selCount} dòng.</span> Còn lại ${data.length} dòng.`;
 });
 
@@ -1046,7 +1295,7 @@ clearBtn.addEventListener('click', async () => {
   $('fileName').textContent = '';
   statusEl.textContent = '';
   progressEl.classList.remove('show');
-  render([]);
+  applyFilterSortAndRender();
 });
 
 /* ===== XUẤT ===== */
@@ -1065,10 +1314,11 @@ function exportRows(rows, suffix) {
     "Cảnh báo": warningsAsText(r),
     "Ghi chú": notesAsText(r),
     "Mức độ": r.error ? 'LỖI' : (r.checked ? 'Đã kiểm tra' : (r.severity === 'err' ? 'ĐỎ' : (r.severity === 'warn' ? 'VÀNG' : 'OK'))),
-    "File nguồn": r.sourceFile || ''
+    "File nguồn": r.sourceFile || '',
+    "Trang trong file": r.filePage || r.stt
   }));
   const ws = XLSX.utils.json_to_sheet(mapped);
-  ws['!cols'] = [{wch:8},{wch:24},{wch:14},{wch:18},{wch:16},{wch:26},{wch:24},{wch:24},{wch:12},{wch:22},{wch:60},{wch:50},{wch:14},{wch:30}];
+  ws['!cols'] = [{wch:8},{wch:24},{wch:14},{wch:18},{wch:16},{wch:26},{wch:24},{wch:24},{wch:12},{wch:22},{wch:60},{wch:50},{wch:14},{wch:30},{wch:14}];
 
   const range = XLSX.utils.decode_range(ws['!ref']);
   for (let r = range.s.r + 1; r <= range.e.r; r++) {
@@ -1096,17 +1346,94 @@ exportSelBtn.addEventListener('click', () => { const sel = data.filter(r => r._s
 
 csvBtn.addEventListener('click', () => {
   if (!data.length) return;
-  const headers = ["STT","Họ và tên","Ngày sinh","Số CCCD","Số điện thoại","Số tài khoản","Tên ngân hàng","Chủ tài khoản","Có chữ ký","Tên dưới chữ ký","Cảnh báo","Ghi chú","Mức độ","File nguồn"];
+  const headers = ["STT","Họ và tên","Ngày sinh","Số CCCD","Số điện thoại","Số tài khoản","Tên ngân hàng","Chủ tài khoản","Có chữ ký","Tên dưới chữ ký","Cảnh báo","Ghi chú","Mức độ","File nguồn","Trang trong file"];
   const lines = [headers.join(",")];
   data.forEach(r => lines.push([
     r.stt, r.hoTen, r.ngaySinh, r.cccd, r.dienThoai, r.soTaiKhoan, r.nganHang, r.chuTaiKhoan,
     r.coChuKy ? 'Có' : 'Không', r.tenDuoiChuKy, warningsAsText(r), notesAsText(r),
     r.error ? 'LỖI' : (r.checked ? 'Đã kiểm tra' : (r.severity === 'err' ? 'ĐỎ' : (r.severity === 'warn' ? 'VÀNG' : 'OK'))),
-    r.sourceFile || ''
+    r.sourceFile || '', r.filePage || r.stt
   ].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")));
   const blob = new Blob(["\uFEFF"+lines.join("\n")],{type:"text/csv;charset=utf-8;"});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
   a.download = (currentFile?.name || 'BHYT').replace(/\.pdf$/i,'') + '.csv'; a.click();
+});
+
+/* ===== MODAL XEM PDF ===== */
+let pdfModalState = { fileName: null, page: 1, totalPages: 0, scale: 1.6 };
+
+const pdfModal = $('pdfModal');
+const pdfTitle = $('pdfTitle');
+const pdfCanvas = $('pdfCanvas');
+const pdfInfo = $('pdfInfo');
+const pdfPageInput = $('pdfPageInput');
+const pdfTotalPages = $('pdfTotalPages');
+const pdfBody = $('pdfBody');
+
+async function openPdfModal(fileName, pageNumber) {
+  const entry = pdfCache.get(fileName);
+  if (!entry || !entry.pdfDoc) { alert('Không tìm thấy PDF nguồn.'); return; }
+  pdfModalState.fileName = fileName;
+  pdfModalState.totalPages = entry.totalPages;
+  pdfModalState.page = Math.max(1, Math.min(pageNumber || 1, entry.totalPages));
+  pdfTotalPages.textContent = entry.totalPages;
+  pdfPageInput.max = entry.totalPages;
+  pdfModal.classList.add('show');
+  await renderPdfPage();
+}
+
+async function renderPdfPage() {
+  const entry = pdfCache.get(pdfModalState.fileName);
+  if (!entry) return;
+  try {
+    const page = await entry.pdfDoc.getPage(pdfModalState.page);
+    const viewport = page.getViewport({ scale: pdfModalState.scale });
+    pdfCanvas.width = viewport.width;
+    pdfCanvas.height = viewport.height;
+    const ctx = pdfCanvas.getContext('2d');
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, pdfCanvas.width, pdfCanvas.height);
+    await page.render({ canvasContext: ctx, viewport }).promise;
+    pdfTitle.textContent = `📄 ${pdfModalState.fileName} — trang ${pdfModalState.page}/${pdfModalState.totalPages}`;
+    pdfPageInput.value = pdfModalState.page;
+    pdfInfo.textContent = `Trang ${pdfModalState.page} / ${pdfModalState.totalPages} · Tỉ lệ ${pdfModalState.scale.toFixed(1)}x`;
+    // Cuộn về đầu trang
+    pdfBody.scrollTop = 0;
+  } catch (err) {
+    console.error(err);
+    pdfInfo.textContent = 'Lỗi render trang: ' + err.message;
+  }
+}
+
+$('pdfClose').addEventListener('click', () => pdfModal.classList.remove('show'));
+pdfModal.addEventListener('click', e => { if (e.target === pdfModal) pdfModal.classList.remove('show'); });
+
+$('pdfPrev').addEventListener('click', async () => {
+  if (pdfModalState.page > 1) { pdfModalState.page--; await renderPdfPage(); }
+});
+$('pdfNext').addEventListener('click', async () => {
+  if (pdfModalState.page < pdfModalState.totalPages) { pdfModalState.page++; await renderPdfPage(); }
+});
+$('pdfZoomIn').addEventListener('click', async () => {
+  pdfModalState.scale = Math.min(4, pdfModalState.scale + 0.3); await renderPdfPage();
+});
+$('pdfZoomOut').addEventListener('click', async () => {
+  pdfModalState.scale = Math.max(0.6, pdfModalState.scale - 0.3); await renderPdfPage();
+});
+$('pdfGoBtn').addEventListener('click', async () => {
+  const v = parseInt(pdfPageInput.value, 10);
+  if (!isNaN(v) && v >= 1 && v <= pdfModalState.totalPages) {
+    pdfModalState.page = v; await renderPdfPage();
+  }
+});
+pdfPageInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') $('pdfGoBtn').click();
+});
+document.addEventListener('keydown', e => {
+  if (!pdfModal.classList.contains('show')) return;
+  if (e.key === 'Escape') pdfModal.classList.remove('show');
+  if (e.key === 'ArrowLeft') $('pdfPrev').click();
+  if (e.key === 'ArrowRight') $('pdfNext').click();
 });
 
 /* ===== KHÔI PHỤC ===== */
@@ -1124,19 +1451,19 @@ csvBtn.addEventListener('click', () => {
       }
       if (typeof x.coChuKy !== 'boolean') x.coChuKy = false;
       if (typeof x.tenDuoiChuKy !== 'string') x.tenDuoiChuKy = '';
-      // Tương thích ngược: chuẩn hóa lại STK cho dữ liệu cũ (nếu có dấu chấm)
       if (typeof x.soTaiKhoan === 'string' && /[^0-9]/.test(x.soTaiKhoan)) {
         x.soTaiKhoan = normalizeSTK(x.soTaiKhoan);
       }
+      if (!x.filePage) x.filePage = x.stt;
       return x;
     });
-    render(data);
+    applyFilterSortAndRender();
     const msg = $('restoreMsg');
     const t = new Date(state.lastUpdate || Date.now());
-    msg.textContent = `♻️ Đã khôi phục ${data.length} dòng từ lần làm việc trước (cập nhật lúc ${t.toLocaleString('vi-VN')}).`;
+    msg.textContent = `♻️ Đã khôi phục ${data.length} dòng từ lần làm việc trước (cập nhật lúc ${t.toLocaleString('vi-VN')}). Nếu muốn xem PDF gốc, cần chọn lại file PDF nguồn ở ô trên.`;
     msg.classList.add('show');
     setButtonsBusy(false);
-    statusEl.innerHTML = `<span class="ok">♻️ Đã khôi phục dữ liệu.</span> Có thể thêm file PDF mới để nối tiếp.`;
+    statusEl.innerHTML = `<span class="ok">♻️ Đã khôi phục dữ liệu.</span> Có thể thêm file PDF mới hoặc chọn lại PDF cũ để xem trang.`;
   } else {
     setButtonsBusy(false);
   }
