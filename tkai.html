@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDF → Excel | Gemini Vision + Cảnh báo Đỏ/Vàng + Lưu trữ</title>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --bg:#f4f7fb;--card:#fff;--primary:#0b6bcb;--border:#dbe4ee;--text:#1f2d3d;--muted:#6b7a8d;
+    --ok:#16a34a;--err:#dc2626;--warn:#d97706;
+    --warn-bg:#fffbeb;--warn-border:#f59e0b;
+    --err-bg:#fef2f2;--err-border:#dc2626;
+    --vision:#0ea5e9;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;padding:16px;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);}
+  .wrap{max-width:1500px;margin:0 auto;}
+  header{background:linear-gradient(135deg,var(--primary),#3a9bf0);color:#fff;padding:18px 22px;border-radius:14px;}
+  header h1{margin:0 0 4px;font-size:20px;}
+  header p{margin:0;opacity:.92;font-size:13px;}
+  .panel{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin:14px 0;}
+  .keybox{background:#e0f2fe;border:1px solid #bae6fd;border-radius:12px;padding:14px;margin-bottom:12px;}
+  .keybox h3{margin:0 0 8px;font-size:15px;color:#0369a1;}
+  .keybox .row{display:flex;gap:8px;flex-wrap:wrap;}
+  .keybox input{flex:1;min-width:220px;padding:10px 12px;border:1px solid #bae6fd;border-radius:8px;font-size:13px;font-family:Consolas,monospace;background:#fff;}
+  .keybox .hint{font-size:12px;color:#075985;margin-top:6px;}
+  .dropzone{border:2px dashed var(--border);border-radius:12px;padding:22px;text-align:center;cursor:pointer;background:#fafcff;}
+  .dropzone.drag{border-color:var(--primary);background:#eef6ff;}
+  .dropzone p{margin:4px 0;color:var(--muted);font-size:13px;}
+  .file-name{margin-top:8px;font-weight:600;font-size:13px;}
+  .options{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:12px;padding-top:12px;border-top:1px dashed var(--border);font-size:13px;}
+  .options label{display:flex;align-items:center;gap:6px;}
+  .options select{padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;background:#fff;}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0;}
+  .toolbar input[type="search"]{flex:1;min-width:200px;padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;}
+  .toolbar label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--warn);font-weight:600;cursor:pointer;padding:6px 10px;border-radius:6px;background:var(--warn-bg);border:1px solid var(--warn-border);}
+  button{padding:9px 16px;border:none;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;}
+  button:disabled{opacity:.5;cursor:not-allowed;}
+  .btn-primary{background:var(--primary);color:#fff;}
+  .btn-ghost{background:#fff;color:var(--primary);border:1px solid var(--primary);}
+  .btn-danger{background:#fff;color:var(--err);border:1px solid var(--err);}
+  .btn-warn{background:#fff;color:var(--warn);border:1px solid var(--warn-border);}
+  .count{font-size:12px;color:var(--muted);margin-left:auto;}
+  .selected-info{font-size:12px;color:var(--primary);font-weight:600;}
+
+  .progress{height:8px;background:#e6edf5;border-radius:99px;overflow:hidden;margin-top:8px;display:none;}
+  .progress.show{display:block;}
+  .progress-bar{height:100%;width:0;background:linear-gradient(90deg,var(--primary),#3a9bf0);transition:width .3s;}
+  .status{font-size:13px;color:var(--muted);margin-top:8px;line-height:1.6;}
+  .status b{color:var(--text);}
+  .ok{color:var(--ok);font-weight:600;}
+  .err{color:var(--err);font-weight:600;}
+  .warn-txt{color:var(--warn);font-weight:600;}
+  .restore-msg{background:#dcfce7;border:1px solid #86efac;color:#166534;padding:8px 12px;border-radius:8px;font-size:13px;margin-bottom:10px;display:none;}
+  .restore-msg.show{display:block;}
+
+  .tag{display:inline-block;padding:1px 7px;border-radius:99px;font-size:11px;font-weight:700;margin-right:4px;}
+  .tag.vision{background:#e0f2fe;color:#0369a1;}
+  .tag.warn{background:#fef3c7;color:#92400e;}
+  .tag.err{background:#fee2e2;color:#991b1b;}
+  .tag.checked{background:#dcfce7;color:#166534;}
+
+  .table-card{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:auto;}
+  table{width:100%;border-collapse:collapse;min-width:1550px;}
+  thead th{position:sticky;top:0;background:#f0f5fb;color:#28425e;font-size:12px;padding:10px 12px;text-align:left;border-bottom:2px solid var(--border);white-space:nowrap;z-index:2;}
+  tbody td{padding:9px 10px;font-size:13px;border-bottom:1px solid #edf2f7;vertical-align:top;}
+
+  /* Dòng ưu tiên hiển thị theo mức độ */
+  tr.row-err{background:var(--err-bg);}
+  tr.row-err:hover{background:#fee2e2;}
+  tr.row-err td:first-child{border-left:4px solid var(--err-border);}
+  tr.row-warn{background:var(--warn-bg);}
+  tr.row-warn:hover{background:#fef3c7;}
+  tr.row-warn td:first-child{border-left:4px solid var(--warn-border);}
+  tr.row-checked{background:#f0fdf4;}
+
+  td.stt{font-weight:700;color:var(--primary);text-align:center;width:55px;}
+  td.chk{text-align:center;width:36px;}
+  td.chk input{width:16px;height:16px;cursor:pointer;accent-color:var(--primary);}
+  thead th.chk-col{width:36px;text-align:center;}
+  td input{width:100%;border:1px solid transparent;background:transparent;padding:4px 5px;border-radius:6px;font:inherit;font-size:12.5px;}
+  td input:focus{border-color:var(--primary);background:#fff;outline:none;}
+  td.mono input{font-family:Consolas,Monaco,monospace;}
+  td.field-warn input{border-color:var(--warn-border);background:#fffbea;}
+  td.field-warn input:focus{border-color:var(--warn);box-shadow:0 0 0 3px rgba(217,119,6,.15);}
+  td.field-err input{border-color:var(--err-border);background:#fff5f5;}
+  td.field-err input:focus{border-color:var(--err);box-shadow:0 0 0 3px rgba(220,38,38,.15);}
+  td.src{text-align:center;font-size:11px;white-space:nowrap;}
+  td.warn-col{font-size:11.5px;max-width:240px;line-height:1.45;}
+  td.warn-col .w-warn{color:#92400e;}
+  td.warn-col .w-err{color:#991b1b;font-weight:700;}
+  .sig-info{font-size:11px;color:var(--muted);margin-top:2px;}
+  .empty{padding:26px;text-align:center;color:var(--muted);}
+  .note{margin-top:14px;padding:10px 14px;font-size:12px;color:#5a6b7d;background:#fff8e6;border:1px solid #f3e0a8;border-radius:10px;line-height:1.5;}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;margin-top:10px;color:var(--muted);}
+  .legend .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle;}
+  @media(max-width:600px){body{padding:10px;}header h1{font-size:17px;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>📷 PDF → Excel | Gemini Vision + Cảnh báo Đỏ/Vàng + Lưu trữ</h1>
+    <p>Đọc ảnh bằng Gemini — cảnh báo CCCD &lt; 12 số (đỏ), thiếu chữ ký / thiếu-sai tên dưới chữ ký (vàng)</p>
+  </header>
+
+  <div class="restore-msg" id="restoreMsg"></div>
+
+  <div class="panel">
+    <div class="keybox">
+      <h3>🔷 Gemini API Key</h3>
+      <div class="row">
+        <input type="password" id="geminiKey" placeholder="AIza...">
+        <button class="btn-ghost" id="testGemini">🧪 Test Gemini</button>
+      </div>
+      <div class="hint">Lấy key tại <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a>. Key lưu localStorage.</div>
+    </div>
+
+    <div class="dropzone" id="dropzone">
+      <div class="icon">📂</div>
+      <p><b>Kéo thả PDF</b> hoặc <b>bấm chọn</b> — có thể thêm nhiều file liên tiếp</p>
+      <p>Ảnh trang scan được gửi trực tiếp tới Gemini Vision</p>
+      <div class="file-name" id="fileName"></div>
+      <input type="file" id="fileInput" accept="application/pdf" multiple hidden>
+    </div>
+
+    <div class="options">
+      <label>Model Vision:
+        <select id="optVisionModel">
+          <option value="gemini-3.8-flash" selected>Gemini 3.8 Flash (khuyến nghị)</option>
+          <option value="gemini-3.6-flash">gemini-3.6-flash</option>
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (rẻ, nhanh)</option>
+        </select>
+      </label>
+      <label>Độ phân giải ảnh:
+        <select id="optScale">
+          <option value="1.5">1.5x</option>
+          <option value="2" selected>2x</option>
+          <option value="2.5">2.5x (nét nhất)</option>
+        </select>
+      </label>
+      <label>Concurrency:
+        <select id="optConcurrency">
+          <option value="2">2</option>
+          <option value="4" selected>4</option>
+          <option value="6">6</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="optWarn" checked> Bật cảnh báo</label>
+      <label><input type="checkbox" id="optAppend" checked> Nối tiếp dữ liệu cũ</label>
+    </div>
+
+    <div class="progress" id="progress"><div class="progress-bar" id="progressBar"></div></div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="toolbar">
+    <input type="search" id="search" placeholder="🔍 Tìm...">
+    <label title="Chỉ hiển thị dòng có cảnh báo (đỏ hoặc vàng)">
+      <input type="checkbox" id="filterWarn"> ⚠️ Chỉ hiện dòng cần kiểm tra
+    </label>
+    <button class="btn-primary" id="exportBtn" disabled>⬇️ Xuất Excel (tất cả)</button>
+    <button class="btn-ghost" id="exportSelBtn" disabled>⬇️ Xuất Excel (đã chọn)</button>
+    <button class="btn-ghost" id="csvBtn" disabled>Xuất CSV</button>
+    <button class="btn-warn" id="markAllBtn" disabled>✔️ Đánh dấu tất cả đã KT</button>
+    <button class="btn-danger" id="deleteSelBtn" disabled>🗑️ Xoá dòng đã chọn</button>
+    <button class="btn-danger" id="clearBtn" disabled>🗑️ Xoá toàn bộ</button>
+    <span class="selected-info" id="selectedInfo"></span>
+    <span class="count" id="count"></span>
+  </div>
+
+  <div class="table-card">
+    <table>
+      <thead><tr>
+        <th class="chk-col"><input type="checkbox" id="selectAll" title="Chọn tất cả"></th>
+        <th>STT</th><th>Họ và tên</th><th>Ngày sinh</th><th>Số CCCD</th>
+        <th>Số điện thoại</th><th>Số tài khoản</th><th>Tên ngân hàng</th>
+        <th>Chủ tài khoản</th><th>Chữ ký / Tên dưới ký</th>
+        <th>Cảnh báo</th><th>Nguồn</th>
+      </tr></thead>
+      <tbody id="tbody"><tr><td colspan="12" class="empty">Chưa có dữ liệu.</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="legend">
+    <span><span class="dot" style="background:#fef2f2;border:1px solid #dc2626"></span>Lỗi đỏ — cần sửa ngay (CCCD &lt; 12 số)</span>
+    <span><span class="dot" style="background:#fef3c7"></span>Cảnh báo vàng — nên kiểm tra (chữ ký, tên dưới ký, độ tin cậy...)</span>
+    <span><span class="dot" style="background:#dcfce7"></span>Đã kiểm tra</span>
+  </div>
+
+  <div class="note">
+    <b>Quy tắc cảnh báo:</b><br>
+    🔴 <b>Đỏ:</b> Số CCCD không đủ 12 chữ số.<br>
+    🟡 <b>Vàng:</b> Cuối trang bên phải không có chữ ký; HOẶC không có họ tên ghi dưới chữ ký; HOẶC họ tên dưới chữ ký khác với họ tên ở mục [01].<br>
+    🟡 <b>Vàng khác:</b> AI độ tin cậy thấp (&lt;75%), CCCD sai định dạng, SĐT ≠ 10 số, STK trùng SĐT, STK độ dài bất thường, tên ngân hàng lạ, họ tên có số, ngày sinh không hợp lệ.<br>
+    <b>Lưu trữ:</b> Tự động lưu vào IndexedDB — tắt trình duyệt mở lại vẫn còn.
+  </div>
+</div>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+  "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+
+const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
+
+/* ===== STORAGE (IndexedDB) ===== */
+const DB_NAME = 'bhyt_db';
+const STORE_NAME = 'state';
+const STATE_KEY = 'data_v2';
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
+    };
+    req.onsuccess = (e) => resolve(e.target.result);
+    req.onerror = (e) => reject(e.target.error);
+  });
+}
+async function saveState(state) {
+  try {
+    const db = await openDB();
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    tx.objectStore(STORE_NAME).put(state, STATE_KEY);
+    await new Promise(r => tx.oncomplete = r);
+    db.close();
+  } catch (err) { console.warn('Lưu DB lỗi:', err); }
+}
+async function loadState() {
+  try {
+    const db = await openDB();
+    const tx = db.transaction(STORE_NAME, 'readonly');
+    const req = tx.objectStore(STORE_NAME).get(STATE_KEY);
+    const result = await new Promise(res => req.onsuccess = () => res(req.result));
+    db.close();
+    return result || null;
+  } catch (err) { console.warn('Đọc DB lỗi:', err); return null; }
+}
+async function deleteState() {
+  try {
+    const db = await openDB();
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    tx.objectStore(STORE_NAME).delete(STATE_KEY);
+    await new Promise(r => tx.oncomplete = r);
+    db.close();
+  } catch (err) { console.warn(err); }
+}
+
+/* ===== STATE ===== */
+let data = [];
+let currentFile = null;
+
+const $ = id => document.getElementById(id);
+const tbody = $('tbody'), countEl = $('count'), statusEl = $('status');
+const progressEl = $('progress'), progressBar = $('progressBar');
+const exportBtn = $('exportBtn'), csvBtn = $('csvBtn'), clearBtn = $('clearBtn'),
+      markAllBtn = $('markAllBtn'), exportSelBtn = $('exportSelBtn'), deleteSelBtn = $('deleteSelBtn');
+const geminiKeyInput = $('geminiKey');
+const filterWarn = $('filterWarn');
+const selectAllChk = $('selectAll');
+const selectedInfo = $('selectedInfo');
+
+geminiKeyInput.value = localStorage.getItem('gemini_key') || '';
+geminiKeyInput.addEventListener('input', () => localStorage.setItem('gemini_key', geminiKeyInput.value.trim()));
+
+const dropzone = $('dropzone'), fileInput = $('fileInput');
+dropzone.addEventListener('click', () => fileInput.click());
+dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('drag'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag'));
+dropzone.addEventListener('drop', e => {
+  e.preventDefault(); dropzone.classList.remove('drag');
+  const files = Array.from(e.dataTransfer.files).filter(f => f.type === 'application/pdf');
+  if (files.length) handleFiles(files);
+});
+fileInput.addEventListener('change', e => {
+  const files = Array.from(e.target.files);
+  if (files.length) handleFiles(files);
+  fileInput.value = '';
+});
+
+/* ===== TEST GEMINI ===== */
+$('testGemini').addEventListener('click', async () => {
+  const key = geminiKeyInput.value.trim();
+  if (!key) return alert('Nhập Gemini key');
+  const model = $('optVisionModel').value;
+  statusEl.innerHTML = `🧪 Test Gemini (${model})...`;
+  try {
+    const r = await fetch(`${GEMINI_BASE}/${model}:generateContent?key=${key}`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ contents:[{parts:[{text:'1+1=?'}]}] })
+    });
+    if (!r.ok) { const t = await r.text(); statusEl.innerHTML = `<span class="err">❌ HTTP ${r.status}</span>: ${escHtml(t.slice(0,200))}`; return; }
+    const j = await r.json();
+    statusEl.innerHTML = `<span class="ok">✅ Gemini OK!</span> ${escHtml(j.candidates?.[0]?.content?.parts?.[0]?.text || '')}`;
+  } catch(err){ statusEl.innerHTML = `<span class="err">❌ Lỗi mạng:</span> ${escHtml(err.message)}`; }
+});
+
+function esc(s){ return String(s??'').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+function escHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+
+async function runWithConcurrency(tasks, limit, onProgress) {
+  let i = 0, done = 0;
+  const results = new Array(tasks.length);
+  async function worker() {
+    while (i < tasks.length) {
+      const idx = i++;
+      try { results[idx] = await tasks[idx](); }
+      catch (err) { results[idx] = { error: err.message }; }
+      done++;
+      if (onProgress) onProgress(done, tasks.length);
+    }
+  }
+  const workers = Array.from({length: Math.min(limit, tasks.length)}, () => worker());
+  await Promise.all(workers);
+  return results;
+}
+
+async function renderPageToDataURL(page, scale) {
+  const viewport = page.getViewport({ scale });
+  const canvas = document.createElement('canvas');
+  canvas.width = viewport.width; canvas.height = viewport.height;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = 'white';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  await page.render({ canvasContext: ctx, viewport }).promise;
+  return canvas.toDataURL('image/jpeg', 0.85);
+}
+
+/* ===== XỬ LÝ NHIỀU FILE ===== */
+async function handleFiles(files) {
+  const gKey = geminiKeyInput.value.trim();
+  if (!gKey) { alert('Cần Gemini API key.'); return; }
+
+  const appendMode = $('optAppend').checked;
+  const scale = parseFloat($('optScale').value);
+  const concurrency = parseInt($('optConcurrency').value);
+  const visionModel = $('optVisionModel').value;
+
+  let nextPage = appendMode && data.length ? Math.max(...data.map(r => +r.stt || 0)) : 0;
+  if (!appendMode) { data = []; }
+
+  currentFile = files[0];
+  $('fileName').textContent = `📎 ${files.map(f => f.name).join(', ')}`;
+  statusEl.textContent = 'Đang đọc PDF...';
+  progressEl.classList.add('show'); progressBar.style.width = '0%';
+  setButtonsBusy(true);
+
+  const t0 = performance.now();
+  try {
+    const allPages = [];
+    for (let fIdx = 0; fIdx < files.length; fIdx++) {
+      const file = files[fIdx];
+      const buf = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+      for (let p = 1; p <= pdf.numPages; p++) {
+        nextPage++;
+        allPages.push({ fileIdx: fIdx, filePage: p, globalPage: nextPage, _pdf: pdf, sourceFile: file.name });
+      }
+    }
+    statusEl.innerHTML = `<span class="tag vision">VISION</span> Đang xử lý ${allPages.length} trang...`;
+
+    const tasks = allPages.map(info => async () => {
+      const page = await info._pdf.getPage(info.filePage);
+      const dataURL = await renderPageToDataURL(page, scale);
+      const parsed = await geminiExtract(dataURL, info.globalPage, gKey, visionModel);
+      return normalizeResult({ ...parsed, page: info.globalPage, sourceFile: info.sourceFile });
+    });
+
+    const results = await runWithConcurrency(tasks, concurrency, (done, total) => {
+      progressBar.style.width = `${(done/total)*100}%`;
+      statusEl.innerHTML = `<span class="tag vision">VISION</span> ${done}/${total} trang xong`;
+    });
+
+    const newRows = results.map((r, idx) => {
+      const gpage = allPages[idx].globalPage;
+      if (r && r.error) {
+        return {
+          stt: gpage, hoTen:'', ngaySinh:'', cccd:'', dienThoai:'', soTaiKhoan:'', nganHang:'', chuTaiKhoan:'',
+          coChuKy: false, tenDuoiChuKy: '', source:'err', sourceFile: allPages[idx].sourceFile,
+          error: r.error, warnings:['Lỗi xử lý: '+r.error], fieldWarn:{}, severity:'err',
+          checked: false, _selected: false
+        };
+      }
+      r._selected = false;
+      return r;
+    });
+
+    data = data.concat(newRows);
+    await persist();
+    applyFilterAndRender();
+    progressBar.style.width = '100%';
+
+    const errCount = data.filter(r => r.severity === 'err').length;
+    const warnCount = data.filter(r => r.severity === 'warn' && !r.checked).length;
+    const sec = ((performance.now() - t0)/1000).toFixed(1);
+    statusEl.innerHTML = `<span class="ok">✅ Xong ${allPages.length} trang trong ${sec}s.</span> ` +
+      `Tổng: <b>${data.length}</b> dòng. ` +
+      `${errCount ? `<span class="err">${errCount} lỗi đỏ</span>` : '0 lỗi đỏ'}, ` +
+      `${warnCount ? `<span class="warn-txt">${warnCount} cảnh báo vàng</span>` : 'không có cảnh báo vàng'}.`;
+
+  } catch (err) {
+    console.error(err);
+    statusEl.innerHTML = `<span class="err">❌ Lỗi:</span> ${escHtml(err.message)}`;
+  } finally {
+    setButtonsBusy(false);
+  }
+}
+
+/* ===== GEMINI EXTRACT (CHỊU LỖI JSON + RETRY) ===== */
+async function geminiExtract(dataURL, pageNo, key, model) {
+  const promptFull = `Bạn là trợ lý trích xuất tờ khai BHXH/BHYT Việt Nam (mẫu TK1-TS hoặc mẫu BHYT cũ).
+Ảnh là 1 trang scan có chữ in + CHỮ VIẾT TAY. Hãy đọc kỹ các dòng viết tay, kể cả chữ ký cuối trang.
+
+TRẢ VỀ JSON THUẦN (không markdown) đúng cấu trúc:
+{
+  "hoTen": "Họ tên ở mục [01]. Họ và tên",
+  "ngaySinh": "dd/mm/yyyy (mục [03])",
+  "cccd": "chỉ chữ số (mục [04] hoặc Mã số BHXH) — CỐ GẮNG ĐỌC ĐỦ 12 SỐ",
+  "dienThoai": "chỉ chữ số 10 số (mục [07])",
+  "soTaiKhoan": "CHỈ lấy từ dòng 'Số tài khoản:' hoặc 'STK:' — giữ nguyên số, dấu chấm như ảnh",
+  "nganHang": "CHỈ lấy từ dòng 'Tên ngân hàng:' — chuẩn hóa về tên chính thức",
+  "chuTaiKhoan": "Nếu dòng STK/Ngân hàng có kèm tên chủ tài khoản → ghi tên; không có → ''",
+  "coChuKy": true/false — CUỐI TRANG BÊN PHẢI (khu vực 'NGƯỜI KÊ KHAI') CÓ CHỮ KÝ VIẾT TAY KHÔNG,
+  "tenDuoiChuKy": "Họ tên viết/gõ ngay dưới chữ ký ở góc dưới bên phải trang (nếu có). Đây thường là tên người kê khai viết lại. Không có → ''",
+  "confidence": {
+    "hoTen": 0.0-1.0, "ngaySinh": 0.0-1.0, "cccd": 0.0-1.0,
+    "dienThoai": 0.0-1.0, "soTaiKhoan": 0.0-1.0, "nganHang": 0.0-1.0, "chuTaiKhoan": 0.0-1.0
+  }
+}
+
+QUY TẮC QUAN TRỌNG:
+1) "coChuKy": chỉ true khi THỰC SỰ thấy nét ký tay ở vùng cuối trang bên phải (cạnh chữ "NGƯỜI KÊ KHAI"). Nếu vùng đó trống, chỉ có dòng chữ in → false.
+2) "tenDuoiChuKy": tên thường được viết tay hoặc in ngay dưới chữ ký (VD: "Nguyễn Thị Mỹ Lê", "Nguyen Thi My Le"). Đọc đầy đủ có dấu nếu thấy. Không có → "".
+3) CCCD: cố gắng đọc đủ 12 chữ số. Nếu ảnh mờ/thiếu số thì ghi những gì thấy và đặt confidence thấp.
+4) KHÔNG bịa số/tên nếu không thấy. Không lấy SĐT làm STK.
+5) Số tài khoản có thể có dấu chấm: "3617.04.04.72.2.70", "692.024.645" — giữ nguyên.
+6) Ngân hàng viết tắt: M.B. Bank / M.B. Banlc / M.B. banh / 11B Bank / M/BĐCunK → MB Bank; Saeemhank → Sacombank; BIDV/B1DV → BIDV; PG → PG Bank; H13. Ban K → HDBank; VCB/Vietcombank → Vietcombank; Agribank → Agribank; Vikki → Vikki Bank; NH Vĩnh Long → Ngân hàng Vĩnh Long.
+7) Chỉ trả JSON, không giải thích.`;
+
+  const promptShort = `Trích xuất từ ảnh tờ khai BHYT Việt Nam, trả JSON thuần:
+{"hoTen":"","ngaySinh":"dd/mm/yyyy","cccd":"","dienThoai":"","soTaiKhoan":"","nganHang":"","chuTaiKhoan":"","coChuKy":false,"tenDuoiChuKy":""}
+coChuKy = true nếu cuối trang bên phải có chữ ký tay. tenDuoiChuKy = họ tên ghi ngay dưới chữ ký (nếu có).
+Chỉ trả JSON, không giải thích. Không bịa số nếu không thấy.`;
+
+  const buildBody = (prompt) => ({
+    contents: [{
+      parts: [
+        { text: prompt },
+        { inline_data: { mime_type: 'image/jpeg', data: dataURL.split(',')[1] } }
+      ]
+    }],
+    generationConfig: {
+      temperature: 0,
+      responseMimeType: 'application/json',
+      maxOutputTokens: 2200
+    }
+  });
+
+  let lastErr;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const prompt = attempt === 1 ? promptFull : promptShort;
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 90000);
+      const resp = await fetch(`${GEMINI_BASE}/${model}:generateContent?key=${key}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(buildBody(prompt)),
+        signal: controller.signal
+      });
+      clearTimeout(timer);
+
+      if (!resp.ok) { const txt = await resp.text(); throw new Error(`HTTP ${resp.status}: ${txt.slice(0,200)}`); }
+      const json = await resp.json();
+      const finishReason = json.candidates?.[0]?.finishReason;
+      if (finishReason && finishReason !== 'STOP' && finishReason !== 'MAX_TOKENS') {
+        throw new Error(`Gemini finishReason=${finishReason}`);
+      }
+      const text = json.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      if (!text.trim()) throw new Error('Gemini trả text rỗng');
+
+      const parsed = tolerantJsonParse(text);
+      if (parsed) {
+        parsed.page = pageNo;
+        if (!parsed.confidence) parsed.confidence = {};
+        return parsed;
+      }
+      throw new Error('Không parse được JSON: ' + text.slice(0,120));
+    } catch (err) {
+      lastErr = err;
+      console.warn(`Trang ${pageNo} attempt ${attempt} lỗi:`, err.message);
+      if (attempt < 2) await sleep(800);
+    }
+  }
+
+  return {
+    page: pageNo,
+    hoTen: '', ngaySinh: '', cccd: '', dienThoai: '',
+    soTaiKhoan: '', nganHang: '', chuTaiKhoan: '',
+    coChuKy: false, tenDuoiChuKy: '',
+    confidence: {},
+    _parseError: lastErr ? lastErr.message : 'Gemini không trả JSON'
+  };
+}
+
+/* ===== PARSE JSON CHỊU LỖI ===== */
+function tolerantJsonParse(text) {
+  if (!text) return null;
+  let t = String(text).trim();
+  t = t.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
+  try { return JSON.parse(t); } catch {}
+
+  const start = t.indexOf('{');
+  if (start === -1) return null;
+  let depth = 0, inStr = false, esc = false, end = -1;
+  for (let i = start; i < t.length; i++) {
+    const ch = t[i];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (ch === '\\') esc = true;
+      else if (ch === '"') inStr = false;
+    } else {
+      if (ch === '"') inStr = true;
+      else if (ch === '{') depth++;
+      else if (ch === '}') { depth--; if (depth === 0) { end = i; break; } }
+    }
+  }
+  if (end === -1) return null;
+  let sub = t.slice(start, end + 1);
+  sub = sub.replace(/,\s*([}\]])/g, '$1');
+  try { return JSON.parse(sub); } catch {}
+
+  try {
+    let fixed = sub;
+    const opens = (fixed.match(/\{/g)||[]).length;
+    const closes = (fixed.match(/\}/g)||[]).length;
+    if (opens > closes) fixed += '}'.repeat(opens - closes);
+    return JSON.parse(fixed);
+  } catch {}
+  return null;
+}
+
+/* ===== CHUẨN HÓA TÊN ĐỂ SO SÁNH ===== */
+function normNameForCompare(s) {
+  return String(s || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')     // bỏ dấu tiếng Việt
+    .replace(/đ/gi, 'd')
+    .toLowerCase()
+    .replace(/[^a-z\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/* ===== HẬU XỬ LÝ + CẢNH BÁO ===== */
+const KNOWN_BANKS = ['vietcombank','bidv','agribank','vietinbank','techcombank','sacombank','tpbank','vib','shb','mb bank','ngân hàng vĩnh long','vikki bank','hdbank','pg bank','acb','mbbank','ocb','msb','seabank','namabank','bacabank','lpbank'];
+
+function normalizeResult(r) {
+  const page = r.stt ?? r.page ?? '';
+  const conf = r.confidence || {};
+  const raw = {
+    hoTen: r.hoTen || '',
+    ngaySinh: r.ngaySinh || '',
+    cccd: r.cccd || '',
+    dienThoai: r.dienThoai || '',
+    soTaiKhoan: r.soTaiKhoan || '',
+    nganHang: r.nganHang || '',
+    chuTaiKhoan: r.chuTaiKhoan || '',
+    coChuKy: r.coChuKy === true || String(r.coChuKy).toLowerCase() === 'true',
+    tenDuoiChuKy: r.tenDuoiChuKy || ''
+  };
+  const result = {
+    stt: page,
+    hoTen: cleanName(raw.hoTen),
+    ngaySinh: normalizeDate(raw.ngaySinh),
+    cccd: digitsOnly(raw.cccd),
+    dienThoai: normalizePhone(raw.dienThoai),
+    soTaiKhoan: normalizeSTK(raw.soTaiKhoan),
+    nganHang: normalizeBank(raw.nganHang),
+    chuTaiKhoan: cleanName(raw.chuTaiKhoan),
+    coChuKy: raw.coChuKy,
+    tenDuoiChuKy: cleanName(raw.tenDuoiChuKy),
+    source: 'vision',
+    sourceFile: r.sourceFile || '',
+    error: r.error || null,
+    warnings: [],
+    fieldWarn: {},
+    severity: 'ok',   // 'ok' | 'warn' | 'err'
+    confidence: conf,
+    checked: false,
+    _selected: false
+  };
+
+  if (r._parseError) {
+    result.warnings.push(`Không đọc được tự động: ${r._parseError}`);
+    result.fieldWarn['_all'] = 'Gemini không trả JSON — cần kiểm tra ảnh gốc';
+    ['hoTen','ngaySinh','cccd','dienThoai','soTaiKhoan','nganHang','chuTaiKhoan','tenDuoiChuKy'].forEach(f => {
+      result.fieldWarn[f] = 'Gemini không trả JSON — cần kiểm tra ảnh gốc';
+    });
+    result.severity = 'warn';
+  } else if ($('optWarn').checked) {
+    validate(result, conf);
+  }
+  return result;
+}
+
+function validate(r, conf) {
+  // Helper: thêm cảnh báo vàng
+  const addWarn = (field, msg) => {
+    if (field && !r.fieldWarn[field]) r.fieldWarn[field] = msg;
+    r.warnings.push({ level: 'warn', field, msg });
+  };
+  // Helper: thêm cảnh báo đỏ
+  const addErr = (field, msg) => {
+    if (field && !r.fieldWarn[field]) r.fieldWarn[field] = msg;
+    r.warnings.push({ level: 'err', field, msg });
+  };
+
+  /* ===== 1) CẢNH BÁO ĐỎ: CCCD KHÔNG ĐỦ 12 SỐ ===== */
+  if (!r.cccd) {
+    addErr('cccd', 'Không có số CCCD');
+  } else if (r.cccd.length !== 12) {
+    addErr('cccd', `Số CCCD chỉ có ${r.cccd.length} số — phải đủ 12 số`);
+  }
+
+  /* ===== 2) CẢNH BÁO VÀNG: CHỮ KÝ & TÊN DƯỚI CHỮ KÝ ===== */
+  if (!r.coChuKy) {
+    addWarn(null, 'Cuối trang bên phải không có chữ ký');
+  } else {
+    // Có chữ ký → kiểm tra tên dưới chữ ký
+    if (!r.tenDuoiChuKy) {
+      addWarn(null, 'Có chữ ký nhưng không ghi họ tên bên dưới');
+    } else {
+      const n1 = normNameForCompare(r.hoTen);
+      const n2 = normNameForCompare(r.tenDuoiChuKy);
+      if (n1 && n2 && n1 !== n2) {
+        // Kiểm tra xem có phải cùng người nhưng viết khác (tên đảo thứ tự / thiếu từ đệm)
+        const samePerson = isSamePersonName(n1, n2);
+        if (!samePerson) {
+          addWarn(null, `Họ tên dưới chữ ký ("${r.tenDuoiChuKy}") khác họ tên ở mục [01] ("${r.hoTen}")`);
+        }
+      }
+    }
+  }
+
+  /* ===== 3) CẢNH BÁO VÀNG KHÁC ===== */
+  if (!r.hoTen) addWarn('hoTen', 'Không đọc được họ tên');
+  if (!r.soTaiKhoan) addWarn('soTaiKhoan', 'Không đọc được số tài khoản');
+  if (!r.nganHang) addWarn('nganHang', 'Không đọc được tên ngân hàng');
+
+  const lowFields = ['hoTen','ngaySinh','cccd','dienThoai','soTaiKhoan','nganHang','chuTaiKhoan'];
+  lowFields.forEach(f => {
+    const c = conf[f];
+    if (typeof c === 'number' && c < 0.75 && r[f]) {
+      addWarn(f, `AI chỉ chắc ${(c*100).toFixed(0)}%`);
+    }
+  });
+
+  if (r.dienThoai && r.dienThoai.length !== 10) addWarn('dienThoai', `SĐT không hợp lệ (${r.dienThoai.length} số)`);
+  if (r.soTaiKhoan && r.dienThoai && r.soTaiKhoan.replace(/\./g,'') === r.dienThoai) addWarn('soTaiKhoan', 'STK trùng SĐT — kiểm tra lại');
+  if (r.soTaiKhoan) {
+    const d = r.soTaiKhoan.replace(/\D/g,'');
+    if (d.length < 6 || d.length > 19) addWarn('soTaiKhoan', `STK có ${d.length} số — bất thường`);
+  }
+  if (r.nganHang) {
+    const low = r.nganHang.toLowerCase();
+    const known = KNOWN_BANKS.some(b => low.includes(b) || b.includes(low));
+    if (!known) addWarn('nganHang', `Ngân hàng "${r.nganHang}" không khớp danh sách chuẩn`);
+  }
+  if (r.hoTen) {
+    if (r.hoTen.length < 4) addWarn('hoTen', 'Họ tên quá ngắn');
+    else if (/[0-9]/.test(r.hoTen)) addWarn('hoTen', 'Họ tên có chứa số');
+  }
+  if (r.ngaySinh) {
+    const okDate = /^\d{2}\/\d{2}\/\d{4}$/.test(r.ngaySinh);
+    if (!okDate) addWarn('ngaySinh', `Ngày sinh không đúng định dạng (${r.ngaySinh})`);
+    else {
+      const [dd, mm, yyyy] = r.ngaySinh.split('/').map(Number);
+      const d = new Date(yyyy, mm-1, dd);
+      if (d.getFullYear() !== yyyy || d.getMonth() !== mm-1 || d.getDate() !== dd) addWarn('ngaySinh', 'Ngày sinh không hợp lệ');
+    }
+  }
+
+  /* ===== TÍNH SEVERITY ===== */
+  const hasErr = r.warnings.some(w => w.level === 'err');
+  const hasWarn = r.warnings.some(w => w.level === 'warn');
+  r.severity = hasErr ? 'err' : (hasWarn ? 'warn' : 'ok');
+}
+
+/* So sánh 2 tên có khả năng cùng 1 người (đảo thứ tự, thiếu tên đệm...) */
+function isSamePersonName(n1, n2) {
+  if (!n1 || !n2) return false;
+  if (n1 === n2) return true;
+  const t1 = n1.split(' ').filter(Boolean);
+  const t2 = n2.split(' ').filter(Boolean);
+  if (!t1.length || !t2.length) return false;
+  // Nếu tên cuối (tên gọi) khác → không cùng người
+  if (t1[t1.length - 1] !== t2[t2.length - 1]) return false;
+  // Có ít nhất 2 từ chung (kể cả họ hoặc đệm)
+  const set1 = new Set(t1), set2 = new Set(t2);
+  let common = 0;
+  set1.forEach(x => { if (set2.has(x)) common++; });
+  return common >= 2;
+}
+
+function digitsOnly(s){ return String(s||'').replace(/\D/g,''); }
+function normalizePhone(s) {
+  let d = digitsOnly(s);
+  if (d.startsWith('84') && d.length === 11) d = '0' + d.slice(2);
+  return d;
+}
+function normalizeSTK(s) {
+  if (!s) return '';
+  let t = String(s).trim();
+  if (/^[\s._\-]*$/.test(t)) return '';
+  t = t.replace(/[Oo]/g, '0').replace(/[lI|]/g, '1');
+  t = t.replace(/[^0-9.]/g, '');
+  t = t.replace(/\.{2,}/g, '.').replace(/^\.+|\.+$/g, '');
+  return t;
+}
+function normalizeDate(s) {
+  if (!s) return '';
+  s = String(s).trim();
+  let m = s.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);
+  if (m) return `${m[1].padStart(2,'0')}/${m[2].padStart(2,'0')}/${m[3]}`;
+  m = s.match(/(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/);
+  if (m) return `${m[3].padStart(2,'0')}/${m[2].padStart(2,'0')}/${m[1]}`;
+  return s;
+}
+function cleanName(s) {
+  return String(s || '').replace(/[.]{2,}/g,' ').replace(/\s+/g,' ').replace(/^[\s.\-]+|[\s.\-]+$/g,'').trim();
+}
+function normalizeBank(s) {
+  if (!s) return '';
+  const t = String(s).toLowerCase().replace(/\s+/g, ' ').trim();
+  if (!t || /^[_.\-]+$/.test(t)) return '';
+  if (t.includes('vikki')) return 'Vikki Bank';
+  if (t.includes('vietcombank') || t.includes('vietcom') || /\bvcb\b/.test(t)) return 'Vietcombank';
+  if (t.includes('bidv') || /b1dv/.test(t)) return 'BIDV';
+  if (t.includes('agribank') || t.includes('agri')) return 'Agribank';
+  if (t.includes('vietinbank') || t.includes('vietin')) return 'VietinBank';
+  if (t.includes('techcombank') || t.includes('techcom')) return 'Techcombank';
+  if (t.includes('sacombank') || t.includes('saco') || t.includes('saeem')) return 'Sacombank';
+  if (t.includes('tpbank') || /\btp\b/.test(t)) return 'TPBank';
+  if (t.includes('vib')) return 'VIB';
+  if (t.includes('shb')) return 'SHB';
+  if (/\bmb\b/.test(t) || t.includes('m/b') || t.includes('m.b') || t.includes('mb bank') || t.includes('mbbank') || t.includes('quân đội') || t.includes('banlc') || t.includes('banh') || t.includes('11b')) return 'MB Bank';
+  if (t.includes('vĩnh long') || t.includes('vinh long')) return 'Ngân hàng Vĩnh Long';
+  if (t.includes('pg')) return 'PG Bank';
+  if (t.includes('hdbank') || t.includes('hd bank') || t.includes('h13')) return 'HDBank';
+  return String(s).trim();
+}
+
+/* ===== PERSIST ===== */
+async function persist() {
+  const state = {
+    data: data.map(r => ({ ...r, _selected: false })),
+    lastUpdate: Date.now()
+  };
+  await saveState(state);
+}
+
+/* ===== RENDER ===== */
+function warningsAsText(r) {
+  return (r.warnings || []).map(w => typeof w === 'string' ? w : w.msg).join('; ');
+}
+
+function render(rows) {
+  tbody.innerHTML = '';
+  if (!rows.length) { tbody.innerHTML = `<tr><td colspan="12" class="empty">Không có dữ liệu.</td></tr>`; countEl.textContent=''; updateSelectedInfo(); return; }
+  rows.forEach((r) => {
+    const realIdx = data.indexOf(r);
+    const hasErrSev = r.severity === 'err' && !r.checked;
+    const hasWarnSev = r.severity === 'warn' && !r.checked;
+    const hasErr = !!r.error;
+    const checked = !!r.checked;
+    const selected = !!r._selected;
+
+    const tr = document.createElement('tr');
+    if (hasErr) tr.classList.add('row-err');
+    else if (hasErrSev) tr.classList.add('row-err');
+    else if (hasWarnSev) tr.classList.add('row-warn');
+    else if (checked) tr.classList.add('row-checked');
+
+    const fw = r.fieldWarn || {};
+    const errFields = new Set((r.warnings||[]).filter(w=>typeof w==='object' && w.level==='err').map(w=>w.field));
+    const warnFields = new Set((r.warnings||[]).filter(w=>typeof w==='object' && w.level==='warn').map(w=>w.field));
+
+    const fClass = (field) => {
+      if (checked) return '';
+      if (errFields.has(field)) return 'field-err';
+      if (warnFields.has(field)) return 'field-warn';
+      if (fw[field]) return 'field-warn';
+      return '';
+    };
+
+    // Cột Cảnh báo: hiển thị đỏ trước, vàng sau
+    let warnHtml = '';
+    if (hasErr) {
+      warnHtml = `<span class="tag err">ERR</span>${esc(r.error)}`;
+    } else if ((r.warnings||[]).length) {
+      const errMsgs = (r.warnings||[]).filter(w=>typeof w==='object' && w.level==='err').map(w=>w.msg);
+      const warnMsgs = (r.warnings||[]).filter(w=>typeof w==='object' && w.level==='warn').map(w=>w.msg);
+      const strMsgs = (r.warnings||[]).filter(w=>typeof w==='string');
+      const parts = [];
+      errMsgs.forEach(m => parts.push(`<div class="w-err">🔴 ${esc(m)}</div>`));
+      warnMsgs.forEach(m => parts.push(`<div class="w-warn">🟡 ${esc(m)}</div>`));
+      strMsgs.forEach(m => parts.push(`<div class="w-warn">🟡 ${esc(m)}</div>`));
+      warnHtml = parts.join('');
+    }
+
+    // Cột Chữ ký / Tên dưới ký
+    let sigHtml = '';
+    if (r.error) sigHtml = '';
+    else {
+      const okSig = r.coChuKy === true;
+      const ten = r.tenDuoiChuKy || '';
+      const mismatch = okSig && ten && normNameForCompare(r.hoTen) !== normNameForCompare(ten) && !isSamePersonName(normNameForCompare(r.hoTen), normNameForCompare(ten));
+      const sigBadge = okSig ? `<span class="tag checked">✍️ Có ký</span>` : `<span class="tag warn">Thiếu ký</span>`;
+      let tenBadge = '';
+      if (!ten) tenBadge = `<span class="tag warn">Thiếu tên</span>`;
+      else if (mismatch) tenBadge = `<span class="tag warn">Khác tên</span>`;
+      else tenBadge = `<span class="tag checked">Khớp tên</span>`;
+      sigHtml = `<div>${sigBadge} ${tenBadge}</div>` +
+                `<div class="sig-info">Tên dưới ký: ${ten ? esc(ten) : '<i>(trống)</i>'}</div>`;
+    }
+
+    const srcBadge = hasErr
+      ? `<span class="tag err">LỖI</span>`
+      : (checked ? `<span class="tag checked">✔ Đã KT</span>` : `<span class="tag vision">VISION</span>`);
+
+    tr.innerHTML = `
+      <td class="chk"><input type="checkbox" class="row-select" data-idx="${realIdx}" ${selected ? 'checked' : ''}></td>
+      <td class="stt">${r.stt}</td>
+      <td class="${fClass('hoTen')}"><input data-idx="${realIdx}" data-field="hoTen" value="${esc(r.hoTen)}" title="${esc(fw.hoTen||'')}"></td>
+      <td class="mono ${fClass('ngaySinh')}"><input data-idx="${realIdx}" data-field="ngaySinh" value="${esc(r.ngaySinh)}" title="${esc(fw.ngaySinh||'')}"></td>
+      <td class="mono ${fClass('cccd')}"><input data-idx="${realIdx}" data-field="cccd" value="${esc(r.cccd)}" title="${esc(fw.cccd||'')}"></td>
+      <td class="mono ${fClass('dienThoai')}"><input data-idx="${realIdx}" data-field="dienThoai" value="${esc(r.dienThoai)}" title="${esc(fw.dienThoai||'')}"></td>
+      <td class="mono ${fClass('soTaiKhoan')}"><input data-idx="${realIdx}" data-field="soTaiKhoan" value="${esc(r.soTaiKhoan)}" title="${esc(fw.soTaiKhoan||'')}"></td>
+      <td class="${fClass('nganHang')}"><input data-idx="${realIdx}" data-field="nganHang" value="${esc(r.nganHang)}" title="${esc(fw.nganHang||'')}"></td>
+      <td class="${fClass('chuTaiKhoan')}"><input data-idx="${realIdx}" data-field="chuTaiKhoan" value="${esc(r.chuTaiKhoan)}" title="${esc(fw.chuTaiKhoan||'')}"></td>
+      <td>${sigHtml}</td>
+      <td class="warn-col">${warnHtml}</td>
+      <td class="src">${srcBadge}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+  countEl.textContent = `Hiển thị ${rows.length}/${data.length} dòng`;
+  syncSelectAllCheckbox(rows);
+  updateSelectedInfo();
+}
+
+function syncSelectAllCheckbox(visibleRows) {
+  if (!visibleRows.length) { selectAllChk.checked = false; return; }
+  selectAllChk.checked = visibleRows.every(r => r._selected);
+}
+
+function updateSelectedInfo() {
+  const selCount = data.filter(r => r._selected).length;
+  selectedInfo.textContent = selCount ? `Đã chọn ${selCount} dòng` : '';
+  deleteSelBtn.disabled = selCount === 0;
+  exportSelBtn.disabled = selCount === 0;
+  updateMainButtons();
+}
+
+function setButtonsBusy(busy) {
+  const hasData = data.length > 0;
+  exportBtn.disabled = csvBtn.disabled = clearBtn.disabled = markAllBtn.disabled = busy || !hasData;
+  updateSelectedInfo();
+}
+
+function updateMainButtons() {
+  const hasData = data.length > 0;
+  exportBtn.disabled = csvBtn.disabled = clearBtn.disabled = markAllBtn.disabled = !hasData;
+}
+
+/* ===== SỰ KIỆN Ô ===== */
+tbody.addEventListener('input', e => {
+  const inp = e.target.closest('input[data-field]'); if (!inp) return;
+  const idx = +inp.dataset.idx;
+  const field = inp.dataset.field;
+  data[idx][field] = inp.value.trim();
+  // Xóa cảnh báo của trường vừa sửa
+  if (data[idx].fieldWarn && data[idx].fieldWarn[field]) delete data[idx].fieldWarn[field];
+  data[idx].warnings = (data[idx].warnings || []).filter(w => {
+    if (typeof w === 'string') return true;
+    return w.field !== field;
+  });
+  data[idx].checked = true;
+  // Tính lại severity
+  const hasErr = (data[idx].warnings||[]).some(w => typeof w === 'object' && w.level === 'err');
+  const hasWarn = (data[idx].warnings||[]).some(w => (typeof w === 'object' && w.level === 'warn') || typeof w === 'string');
+  data[idx].severity = hasErr ? 'err' : (hasWarn ? 'warn' : 'ok');
+
+  persist();
+  applyFilterAndRender();
+});
+
+/* Tick chọn dòng */
+tbody.addEventListener('change', e => {
+  const chk = e.target.closest('input.row-select'); if (!chk) return;
+  const idx = +chk.dataset.idx;
+  data[idx]._selected = chk.checked;
+  updateSelectedInfo();
+  const visibleRows = getFilteredRows();
+  syncSelectAllCheckbox(visibleRows);
+});
+
+selectAllChk.addEventListener('change', () => {
+  const visibleRows = getFilteredRows();
+  visibleRows.forEach(r => r._selected = selectAllChk.checked);
+  applyFilterAndRender();
+});
+
+function getFilteredRows() {
+  const q = $('search').value.trim().toLowerCase();
+  const onlyWarn = filterWarn.checked;
+  return data.filter(r => {
+    const hasWarnOrErr = (r.warnings && r.warnings.length > 0) || r.error;
+    if (onlyWarn && !hasWarnOrErr) return false;
+    if (!q) return true;
+    return ['stt','hoTen','ngaySinh','cccd','dienThoai','soTaiKhoan','nganHang','chuTaiKhoan','tenDuoiChuKy']
+      .some(k => String(r[k]).toLowerCase().includes(q));
+  });
+}
+
+function applyFilterAndRender() {
+  render(getFilteredRows());
+}
+
+$('search').addEventListener('input', applyFilterAndRender);
+filterWarn.addEventListener('change', applyFilterAndRender);
+
+markAllBtn.addEventListener('click', () => {
+  data.forEach(r => r.checked = true);
+  persist();
+  applyFilterAndRender();
+});
+
+/* ===== XOÁ ===== */
+deleteSelBtn.addEventListener('click', async () => {
+  const selCount = data.filter(r => r._selected).length;
+  if (!selCount) return;
+  if (!confirm(`Xoá ${selCount} dòng đã chọn?`)) return;
+  data = data.filter(r => !r._selected);
+  await persist();
+  applyFilterAndRender();
+  statusEl.innerHTML = `<span class="ok">🗑️ Đã xoá ${selCount} dòng.</span> Còn lại ${data.length} dòng.`;
+});
+
+clearBtn.addEventListener('click', async () => {
+  if (!data.length) return;
+  if (!confirm(`Xoá TOÀN BỘ ${data.length} dòng? Hành động không thể hoàn tác.`)) return;
+  data = [];
+  await deleteState();
+  $('fileName').textContent = '';
+  statusEl.textContent = '';
+  progressEl.classList.remove('show');
+  render([]);
+});
+
+/* ===== XUẤT ===== */
+function exportRows(rows, suffix) {
+  const mapped = rows.map(r => ({
+    "STT": r.stt,
+    "Họ và tên": r.hoTen,
+    "Ngày sinh": r.ngaySinh,
+    "Số CCCD": r.cccd,
+    "Số điện thoại": r.dienThoai,
+    "Số tài khoản": r.soTaiKhoan,
+    "Tên ngân hàng": r.nganHang,
+    "Chủ tài khoản": r.chuTaiKhoan,
+    "Có chữ ký": r.coChuKy ? 'Có' : 'Không',
+    "Tên dưới chữ ký": r.tenDuoiChuKy,
+    "Cảnh báo": warningsAsText(r),
+    "Mức độ": r.error ? 'LỖI' : (r.checked ? 'Đã kiểm tra' : (r.severity === 'err' ? 'ĐỎ' : (r.severity === 'warn' ? 'VÀNG' : 'OK'))),
+    "File nguồn": r.sourceFile || ''
+  }));
+  const ws = XLSX.utils.json_to_sheet(mapped);
+  ws['!cols'] = [{wch:8},{wch:24},{wch:14},{wch:18},{wch:16},{wch:26},{wch:24},{wch:24},{wch:14},{wch:22},{wch:60},{wch:14},{wch:30}];
+
+  // Tô màu theo severity
+  const range = XLSX.utils.decode_range(ws['!ref']);
+  for (let r = range.s.r + 1; r <= range.e.r; r++) {
+    const item = rows[r - 1];
+    if (!item) continue;
+    let fill = null;
+    if (item.checked) fill = 'FFF0FDF4'; // xanh nhạt
+    else if (item.error || item.severity === 'err') fill = 'FFFEE2E2'; // đỏ nhạt
+    else if (item.severity === 'warn') fill = 'FFFEF3C7'; // vàng nhạt
+    if (fill) {
+      for (let c = range.s.c; c <= range.e.c; c++) {
+        const cell = ws[XLSX.utils.encode_cell({ r, c })];
+        if (cell) cell.s = { fill: { fgColor: { rgb: fill } } };
+      }
+    }
+  }
+
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "BHYT");
+  const base = (currentFile?.name || 'BHYT').replace(/\.pdf$/i,'');
+  XLSX.writeFile(wb, `${base}${suffix||''}.xlsx`);
+}
+
+exportBtn.addEventListener('click', () => { if (!data.length) return; exportRows(data, ''); });
+exportSelBtn.addEventListener('click', () => { const sel = data.filter(r => r._selected); if (!sel.length) return; exportRows(sel, '_selected'); });
+
+csvBtn.addEventListener('click', () => {
+  if (!data.length) return;
+  const headers = ["STT","Họ và tên","Ngày sinh","Số CCCD","Số điện thoại","Số tài khoản","Tên ngân hàng","Chủ tài khoản","Có chữ ký","Tên dưới chữ ký","Cảnh báo","Mức độ","File nguồn"];
+  const lines = [headers.join(",")];
+  data.forEach(r => lines.push([
+    r.stt, r.hoTen, r.ngaySinh, r.cccd, r.dienThoai, r.soTaiKhoan, r.nganHang, r.chuTaiKhoan,
+    r.coChuKy ? 'Có' : 'Không', r.tenDuoiChuKy, warningsAsText(r),
+    r.error ? 'LỖI' : (r.checked ? 'Đã kiểm tra' : (r.severity === 'err' ? 'ĐỎ' : (r.severity === 'warn' ? 'VÀNG' : 'OK'))),
+    r.sourceFile || ''
+  ].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")));
+  const blob = new Blob(["\uFEFF"+lines.join("\n")],{type:"text/csv;charset=utf-8;"});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = (currentFile?.name || 'BHYT').replace(/\.pdf$/i,'') + '.csv'; a.click();
+});
+
+/* ===== KHÔI PHỤC ===== */
+(async function init() {
+  const state = await loadState();
+  if (state && Array.isArray(state.data) && state.data.length) {
+    // Tương thích ngược: chuẩn hóa dữ liệu cũ chưa có severity / warnings object
+    data = state.data.map(r => {
+      const x = { ...r, _selected: false };
+      if (!Array.isArray(x.warnings)) x.warnings = [];
+      if (!x.severity) {
+        const hasErr = x.warnings.some(w => typeof w === 'object' && w.level === 'err');
+        const hasWarn = x.warnings.length > 0;
+        x.severity = hasErr ? 'err' : (hasWarn ? 'warn' : 'ok');
+      }
+      if (typeof x.coChuKy !== 'boolean') x.coChuKy = false;
+      if (typeof x.tenDuoiChuKy !== 'string') x.tenDuoiChuKy = '';
+      return x;
+    });
+    render(data);
+    const msg = $('restoreMsg');
+    const t = new Date(state.lastUpdate || Date.now());
+    msg.textContent = `♻️ Đã khôi phục ${data.length} dòng từ lần làm việc trước (cập nhật lúc ${t.toLocaleString('vi-VN')}).`;
+    msg.classList.add('show');
+    setButtonsBusy(false);
+    statusEl.innerHTML = `<span class="ok">♻️ Đã khôi phục dữ liệu.</span> Có thể thêm file PDF mới để nối tiếp.`;
+  } else {
+    setButtonsBusy(false);
+  }
+})();
+</script>
+</body>
+</html>
