@@ -7,28 +7,27 @@
 
   <!-- ========== META SEO / SOCIAL SHARE ========== -->
   <meta name="description" content="Chúc các bạn TST, Chúc các bạn ngành BHXH, chúc tất cả mọi người một năm mới tràn đầy niềm vui, sức khoẻ và thành công! Happy New Year 2027 🎉">
+  <meta name="robots" content="index, follow">
 
-  <!-- Open Graph (Facebook, Zalo, Messenger, Telegram...) -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="Happy New Year 2027 🎉 Chúc Mừng Năm Mới">
   <meta property="og:description" content="Chúc các bạn TST, Chúc các bạn ngành BHXH, chúc tất cả mọi người một năm mới tràn đầy niềm vui, sức khoẻ và thành công!">
   <meta property="og:image" content="https://javaweb.pro/thumbnail.png">
+  <meta property="og:image:secure_url" content="https://javaweb.pro/thumbnail.png">
+  <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Happy New Year 2027 - Chúc Mừng Năm Mới">
-  <meta property="og:url" content="https://javaweb.pro/happynewyear2027">
-  <meta property="og:site_name" content="Happy New Year 2027">
+  <meta property="og:url" content="https://javaweb.pro/happynewyear2027.html">
+  <meta property="og:site_name" content="Javaweb.pro">
 
-  <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Happy New Year 2027 🎉 Chúc Mừng Năm Mới">
   <meta name="twitter:description" content="Chúc các bạn TST, Chúc các bạn ngành BHXH, chúc tất cả mọi người một năm mới tràn đầy niềm vui, sức khoẻ và thành công!">
   <meta name="twitter:image" content="https://javaweb.pro/thumbnail.png">
 
-  <!-- Favicon -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎉</text></svg>">
 
-  <!-- ========== STYLE ========== -->
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -38,6 +37,10 @@
       --glow1: rgba(255, 215, 0, 0.12); --glow2: rgba(255, 80, 120, 0.15);
       --accent: #ffd966; --accent-border: rgba(255, 215, 0, 0.5);
       --accent-bg: rgba(255, 215, 0, 0.08); --accent-shadow: rgba(255, 215, 0, 0.15);
+    }
+
+    html, body {
+      -webkit-tap-highlight-color: transparent; /* Bỏ highlight xanh khi chạm trên mobile */
     }
 
     body {
@@ -67,6 +70,7 @@
       50% { opacity: 1; transform: scale(1.3); }
     }
 
+    /* Pháo hoa nền CSS */
     .fireworks {
       position: fixed; inset: 0; z-index: 2;
       pointer-events: none; overflow: hidden;
@@ -80,20 +84,12 @@
       100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
     }
 
-    /* Pháo hoa thật (dùng cho click) */
-    .real-fireworks {
-      position: fixed; inset: 0; z-index: 3;
-      pointer-events: none; overflow: hidden;
-    }
-    .particle {
-      position: absolute; border-radius: 50%;
+    /* ===== CANVAS PHÁO HOA THẬT (GIỌT DÀI) ===== */
+    #fwCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
       pointer-events: none;
-      will-change: transform, opacity;
-    }
-    .trail {
-      position: absolute; border-radius: 50%;
-      pointer-events: none;
-      will-change: transform, opacity;
     }
 
     .hero {
@@ -109,6 +105,7 @@
       font-weight: 600; margin-bottom: 1.5rem;
       backdrop-filter: blur(6px); box-shadow: 0 0 25px var(--accent-shadow);
       transition: all 1s ease; animation: badgeFloat 4s ease-in-out infinite;
+      background-color: var(--accent-bg);
     }
     @keyframes badgeFloat {
       0%, 100% { transform: translateY(0); }
@@ -142,18 +139,21 @@
       100% { background-position: 300% 50%; }
     }
 
-    /* Lời chúc — clickable */
+    /* ===== LỜI CHÚC — BỎ NỀN XANH KHI CHẠM/ACTIVE ===== */
     .wishes {
       display: flex; flex-direction: column; align-items: center;
       gap: 0.55rem; margin-bottom: 2.4rem;
       cursor: pointer;
       transition: transform 0.25s ease;
+      background: transparent !important;
+      outline: none;
+      -webkit-tap-highlight-color: transparent;
+      border-radius: 16px;
     }
-    .wishes:hover {
-      transform: scale(1.02);
-    }
+    .wishes:hover { transform: scale(1.02); }
     .wishes:active {
       transform: scale(0.98);
+      background: transparent !important;
     }
     .wishes::after {
       content: '👆 Nhấn để bắn pháo hoa';
@@ -178,6 +178,7 @@
         wishFadeIn 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards,
         wishFloat 4.5s ease-in-out infinite;
       transition: color 1s ease;
+      background: transparent !important;
     }
     .wish-line:nth-child(1) { animation-delay: 0.3s, 0.3s; }
     .wish-line:nth-child(2) { animation-delay: 0.7s, 0.7s; }
@@ -248,6 +249,8 @@
       transition: transform 0.3s, box-shadow 0.3s, background 1s ease;
       text-decoration: none;
       animation: btnPulse 3s ease-in-out infinite;
+      -webkit-tap-highlight-color: transparent;
+      outline: none;
     }
     @keyframes btnPulse {
       0%, 100% { box-shadow: 0 12px 40px var(--accent-shadow); }
@@ -258,7 +261,10 @@
       box-shadow: 0 18px 55px var(--accent-shadow);
       animation-play-state: paused;
     }
-    .btn:active { transform: scale(0.98); }
+    .btn:active {
+      transform: scale(0.98);
+      background: linear-gradient(135deg, var(--c1), var(--c3) 55%, var(--c2));
+    }
 
     .footer-note {
       position: fixed; bottom: 1.4rem; left: 0; right: 0;
@@ -291,6 +297,69 @@
     }
     .theme-indicator b { color: var(--accent); transition: color 1s ease; }
 
+    /* Nút bật/tắt nhạc */
+    .music-toggle {
+      position: fixed;
+      top: 1.4rem;
+      left: 1.6rem;
+      z-index: 30;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 1px solid var(--accent-border);
+      background: var(--accent-bg);
+      color: var(--accent);
+      font-size: 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 0 25px var(--accent-shadow);
+      transition: all 0.4s ease;
+      animation: musicPulse 2.2s ease-in-out infinite;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .music-toggle:hover { transform: scale(1.1); border-color: var(--accent); }
+    .music-toggle.muted {
+      color: rgba(255, 255, 255, 0.45);
+      border-color: rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.05);
+      animation: none;
+    }
+    @keyframes musicPulse {
+      0%, 100% { box-shadow: 0 0 15px var(--accent-shadow); }
+      50% { box-shadow: 0 0 32px var(--accent); }
+    }
+
+    .audio-hint {
+      position: fixed;
+      bottom: 3.5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      padding: 0.6rem 1.4rem;
+      border-radius: 40px;
+      background: rgba(0, 0, 0, 0.55);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      font-size: 0.85rem;
+      letter-spacing: 1px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+      animation: hintBounce 1.8s ease-in-out infinite;
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+    .audio-hint.hidden {
+      opacity: 0;
+      transform: translateX(-50%) translateY(20px);
+      pointer-events: none;
+    }
+    @keyframes hintBounce {
+      0%, 100% { transform: translateX(-50%) translateY(0); }
+      50% { transform: translateX(-50%) translateY(-6px); }
+    }
+
     .hero, .badge, .btn, .time-box, .glow { transition: all 1s ease; }
   </style>
 </head>
@@ -300,9 +369,19 @@
   <div class="glow"></div>
   <div class="stars" id="stars"></div>
   <div class="fireworks" id="fireworks"></div>
-  <div class="real-fireworks" id="realFireworks"></div>
+
+  <!-- CANVAS PHÁO HOA THẬT (GIỌT DÀI) -->
+  <canvas id="fwCanvas"></canvas>
 
   <div class="theme-indicator">THEME <b id="themeNum">01</b>/20</div>
+
+  <button class="music-toggle" id="musicToggle" title="Bật/Tắt nhạc" aria-label="Bật/Tắt nhạc">🔊</button>
+  <div class="audio-hint hidden" id="audioHint">🎵 Chạm vào màn hình để bật nhạc</div>
+
+  <audio id="bgMusic" loop preload="auto">
+    <source src="https://javaweb.pro/nhac.mp3" type="audio/mpeg">
+    <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+  </audio>
 
   <main class="hero">
     <div class="badge" id="badge">✨ Chào đón năm mới ✨</div>
@@ -312,7 +391,6 @@
       <span>2027</span>
     </h1>
 
-    <!-- CLICK VÀO ĐÂY ĐỂ BẮN PHÁO HOA + ĐỔI THEME -->
     <div class="wishes" id="wishes">
       <p class="wish-line"><strong>Chúc các bạn TST</strong></p>
       <p class="wish-line"><strong>Chúc các bạn ngành BHXH</strong></p>
@@ -347,6 +425,70 @@
   <div class="footer-note">MADE WITH ❤️ FOR 2027</div>
 
   <script>
+    /* ================== NHẠC NỀN ================== */
+    const bgMusic = document.getElementById('bgMusic');
+    const musicToggle = document.getElementById('musicToggle');
+    const audioHint = document.getElementById('audioHint');
+    let musicPlaying = false;
+
+    bgMusic.volume = 0.55;
+
+    function updateMusicButton() {
+      if (musicPlaying) {
+        musicToggle.textContent = '🔊';
+        musicToggle.classList.remove('muted');
+      } else {
+        musicToggle.textContent = '🔇';
+        musicToggle.classList.add('muted');
+      }
+    }
+
+    function tryPlayMusic() {
+      const promise = bgMusic.play();
+      if (promise !== undefined) {
+        promise.then(() => {
+          musicPlaying = true;
+          updateMusicButton();
+          audioHint.classList.add('hidden');
+        }).catch(() => {
+          musicPlaying = false;
+          updateMusicButton();
+          audioHint.classList.remove('hidden');
+        });
+      }
+    }
+
+    window.addEventListener('load', () => {
+      setTimeout(tryPlayMusic, 400);
+    });
+
+    function playOnFirstInteraction() {
+      if (!musicPlaying) tryPlayMusic();
+      document.removeEventListener('click', playOnFirstInteraction);
+      document.removeEventListener('touchstart', playOnFirstInteraction);
+      document.removeEventListener('keydown', playOnFirstInteraction);
+    }
+    document.addEventListener('click', playOnFirstInteraction, { once: true });
+    document.addEventListener('touchstart', playOnFirstInteraction, { once: true });
+    document.addEventListener('keydown', playOnFirstInteraction, { once: true });
+
+    musicToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (musicPlaying) {
+        bgMusic.pause();
+        musicPlaying = false;
+        updateMusicButton();
+      } else {
+        bgMusic.play().then(() => {
+          musicPlaying = true;
+          updateMusicButton();
+          audioHint.classList.add('hidden');
+        }).catch(() => {
+          audioHint.classList.remove('hidden');
+        });
+      }
+    });
+
     /* ================== SAO LẤP LÁNH ================== */
     const starsContainer = document.getElementById('stars');
     for (let i = 0; i < 120; i++) {
@@ -392,154 +534,169 @@
     setTimeout(() => autoFireworks(), 500);
     setInterval(autoFireworks, 1800);
 
-    /* ================== PHÁO HOA THẬT (CHO CLICK) ================== */
-    const realFW = document.getElementById('realFireworks');
-    let particleCount = 0;
-    const MAX_PARTICLES = 600; // giới hạn để không lag
+    /* ================== CANVAS PHÁO HOA THẬT (GIỌT DÀI) ================== */
+    const canvas = document.getElementById('fwCanvas');
+    const ctx = canvas.getContext('2d');
 
-    function canAddParticles(n) {
-      return particleCount + n <= MAX_PARTICLES;
+    function resizeCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      canvas.style.width = window.innerWidth + 'px';
+      canvas.style.height = window.innerHeight + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
 
-    // Tạo 1 hạt particle rơi với trail (vệt lửa)
-    function createParticle(x, y, color, opts = {}) {
-      if (!canAddParticles(1)) return;
-      particleCount++;
+    // Danh sách hạt pháo hoa
+    const particles = [];
+    const rockets = [];
+    const MAX_PARTICLES = 900;
 
-      const size = opts.size || (2 + Math.random() * 4);
-      const life = opts.life || (900 + Math.random() * 1400);
+    // Lớp pháo hoa thật: mỗi hạt có vệt đuôi dài (giọt)
+    function spawnParticle(x, y, color, opts = {}) {
+      if (particles.length >= MAX_PARTICLES) return;
       const angle = opts.angle !== undefined ? opts.angle : Math.random() * Math.PI * 2;
-      const speed = opts.speed || (60 + Math.random() * 200);
-      const gravity = opts.gravity !== undefined ? opts.gravity : 220;
-      const friction = opts.friction !== undefined ? opts.friction : 0.985;
+      const speed = opts.speed !== undefined ? opts.speed : (80 + Math.random() * 240);
+      const size = opts.size || (1.6 + Math.random() * 2.2);
+      const life = opts.life || (1000 + Math.random() * 1500);
+      const gravity = opts.gravity !== undefined ? opts.gravity : 160;
+      const friction = opts.friction !== undefined ? opts.friction : 0.972;
 
-      const el = document.createElement('div');
-      el.className = 'particle';
-      el.style.width = size + 'px';
-      el.style.height = size + 'px';
-      el.style.background = color;
-      el.style.boxShadow = `0 0 ${size * 3}px ${size}px ${color}`;
-      el.style.left = x + 'px';
-      el.style.top = y + 'px';
-      el.style.opacity = '1';
-      realFW.appendChild(el);
-
-      let vx = Math.cos(angle) * speed;
-      let vy = Math.sin(angle) * speed;
-      let px = x, py = y;
-      const start = performance.now();
-      let trailTimer = 0;
-      const trailColor = color;
-
-      function animate(now) {
-        const t = now - start;
-        if (t > life) {
-          el.remove();
-          particleCount--;
-          return;
-        }
-
-        // Vật lý đơn giản
-        vx *= friction;
-        vy = vy * friction + gravity * 0.016;
-        px += vx * 0.016;
-        py += vy * 0.016;
-
-        const progress = t / life;
-        const opacity = Math.max(0, 1 - progress);
-        const scale = Math.max(0.3, 1 - progress * 0.7);
-
-        el.style.transform = `translate(${px - x}px, ${py - y}px) scale(${scale})`;
-        el.style.opacity = opacity;
-
-        // Tạo vệt lửa (trail) mỗi vài frame
-        trailTimer += 16;
-        if (trailTimer > 40 && progress < 0.7 && canAddParticles(1)) {
-          trailTimer = 0;
-          createTrail(px, py, trailColor, size * 0.7, 300 + Math.random() * 200);
-        }
-
-        requestAnimationFrame(animate);
-      }
-      requestAnimationFrame(animate);
+      particles.push({
+        x, y,
+        prevX: x, prevY: y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        color,
+        size,
+        life,
+        age: 0,
+        gravity,
+        friction,
+        brightness: 1,
+        twinkle: Math.random() < 0.3,
+        trailWidth: size * 0.8
+      });
     }
 
-    // Vệt lửa phía sau hạt
-    function createTrail(x, y, color, size, life) {
-      if (!canAddParticles(1)) return;
-      particleCount++;
-
-      const el = document.createElement('div');
-      el.className = 'trail';
-      el.style.width = size + 'px';
-      el.style.height = size + 'px';
-      el.style.background = color;
-      el.style.boxShadow = `0 0 ${size * 2}px ${size * 0.6}px ${color}88`;
-      el.style.left = x + 'px';
-      el.style.top = y + 'px';
-      el.style.opacity = '0.7';
-      realFW.appendChild(el);
-
-      const start = performance.now();
-      function animate(now) {
-        const t = now - start;
-        if (t > life) {
-          el.remove();
-          particleCount--;
-          return;
-        }
-        const p = t / life;
-        el.style.opacity = String((1 - p) * 0.6);
-        el.style.transform = `scale(${1 - p * 0.6})`;
-        requestAnimationFrame(animate);
-      }
-      requestAnimationFrame(animate);
-    }
-
-    // Tạo 1 quả pháo hoa nhiều tầng, nhiều màu
-    function createRealFirework(cx, cy, palette, opts = {}) {
+    // Tạo 1 quả pháo hoa nhiều tầng
+    function spawnFirework(cx, cy, palette, opts = {}) {
       const layers = opts.layers || 3;
       const perLayer = opts.perLayer || 26;
+      const base = opts.baseSpeed || 180;
 
       for (let layer = 0; layer < layers; layer++) {
         setTimeout(() => {
-          const count = perLayer + Math.floor(Math.random() * 12);
-          const baseSpeed = 90 + layer * 80 + Math.random() * 40;
-          const color = palette[Math.floor(Math.random() * palette.length)];
-          const color2 = palette[Math.floor(Math.random() * palette.length)];
+          const count = perLayer + Math.floor(Math.random() * 10);
+          const speed = base + layer * 70;
+          const colorA = palette[Math.floor(Math.random() * palette.length)];
+          const colorB = palette[Math.floor(Math.random() * palette.length)];
+          const colorC = palette[Math.floor(Math.random() * palette.length)];
 
-          // Vòng chính
           for (let i = 0; i < count; i++) {
-            const angle = (Math.PI * 2 * i) / count + Math.random() * 0.25;
-            const speed = baseSpeed * (0.75 + Math.random() * 0.55);
-            createParticle(cx, cy, Math.random() < 0.5 ? color : color2, {
+            const angle = (Math.PI * 2 * i) / count + Math.random() * 0.2;
+            const s = speed * (0.7 + Math.random() * 0.6);
+            const col = Math.random() < 0.4 ? colorA : (Math.random() < 0.5 ? colorB : colorC);
+            spawnParticle(cx, cy, col, {
               angle,
-              speed,
-              size: 2.2 + Math.random() * 3.5,
-              life: 1000 + Math.random() * 1400,
-              gravity: 180 + Math.random() * 80,
-              friction: 0.978
+              speed: s,
+              size: 1.8 + Math.random() * 2.4,
+              life: 1100 + Math.random() * 1500,
+              gravity: 150 + Math.random() * 80,
+              friction: 0.974
             });
           }
 
-          // Thêm "hoa giấy" – các hạt lấp lánh bay chậm
-          if (layer === 0) {
-            for (let i = 0; i < 10; i++) {
-              createParticle(cx, cy, '#ffffff', {
-                angle: Math.random() * Math.PI * 2,
-                speed: 40 + Math.random() * 60,
-                size: 1.5 + Math.random() * 2,
-                life: 1500 + Math.random() * 800,
-                gravity: 60,
-                friction: 0.965
-              });
-            }
+          // Tia lửa trắng lấp lánh
+          for (let i = 0; i < 8; i++) {
+            spawnParticle(cx, cy, '#ffffff', {
+              angle: Math.random() * Math.PI * 2,
+              speed: 30 + Math.random() * 60,
+              size: 1 + Math.random() * 1.4,
+              life: 1400 + Math.random() * 900,
+              gravity: 50,
+              friction: 0.965
+            });
           }
-        }, layer * 120);
+        }, layer * 140);
       }
     }
 
-    // Bắn một loạt pháo hoa hoành tráng
+    // Vòng lặp render canvas
+    let lastTime = performance.now();
+
+    function renderCanvas(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      // Xóa mờ dần tạo vệt (composite lighter cho sáng đẹp)
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+      ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+
+      ctx.globalCompositeOperation = 'lighter';
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.age += dt * 1000;
+
+        if (p.age >= p.life) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        // Vật lý
+        p.vx *= p.friction;
+        p.vy = p.vy * p.friction + p.gravity * dt;
+        p.prevX = p.x;
+        p.prevY = p.y;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+
+        const progress = p.age / p.life;
+        const opacity = Math.max(0, 1 - progress);
+        const twinkleFactor = p.twinkle ? (0.6 + Math.random() * 0.4) : 1;
+        const alpha = opacity * twinkleFactor;
+
+        // Vẽ GIỌT DÀI: nối từ vị trí cũ đến vị trí mới
+        ctx.beginPath();
+        ctx.lineCap = 'round';
+        ctx.lineWidth = p.trailWidth * (1 - progress * 0.4);
+        ctx.strokeStyle = p.color;
+        ctx.globalAlpha = alpha;
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = p.color;
+        ctx.moveTo(p.prevX, p.prevY);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+
+        // Đầu giọt sáng rực
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * (1 - progress * 0.3), 0, Math.PI * 2);
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = Math.min(1, alpha * 1.2);
+        ctx.fill();
+
+        // Tâm trắng
+        if (p.size > 2) {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * 0.4, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.globalAlpha = alpha * 0.7;
+          ctx.fill();
+        }
+      }
+
+      ctx.globalAlpha = 1;
+      ctx.shadowBlur = 0;
+      requestAnimationFrame(renderCanvas);
+    }
+
+    requestAnimationFrame(renderCanvas);
+
+    /* ================== ĐẠI TIỆC PHÁO HOA ================== */
     function grandFinale(cx, cy, palette) {
       const spots = [
         { x: cx, y: cy, delay: 0 },
@@ -551,12 +708,32 @@
       ];
       spots.forEach(s => {
         setTimeout(() => {
-          createRealFirework(s.x, s.y, palette, {
+          spawnFirework(s.x, s.y, palette, {
             layers: 3 + Math.floor(Math.random() * 2),
-            perLayer: 22 + Math.floor(Math.random() * 10)
+            perLayer: 24 + Math.floor(Math.random() * 12),
+            baseSpeed: 170 + Math.random() * 50
           });
         }, s.delay);
       });
+    }
+
+    function celebrateAtClick(cx, cy) {
+      const palette = fireworkPalettes[themeIndex];
+      spawnFirework(cx, cy, palette, { layers: 4, perLayer: 32, baseSpeed: 190 });
+      setTimeout(() => {
+        spawnFirework(
+          window.innerWidth * (0.15 + Math.random() * 0.15),
+          window.innerHeight * (0.2 + Math.random() * 0.25),
+          palette, { layers: 3, perLayer: 26, baseSpeed: 170 }
+        );
+      }, 220);
+      setTimeout(() => {
+        spawnFirework(
+          window.innerWidth * (0.7 + Math.random() * 0.15),
+          window.innerHeight * (0.2 + Math.random() * 0.25),
+          palette, { layers: 3, perLayer: 26, baseSpeed: 170 }
+        );
+      }, 400);
     }
 
     /* ================== ĐỒNG HỒ ĐẾM NGƯỢC ================== */
@@ -729,31 +906,9 @@
 
     applyTheme(0);
 
-    // Tự động đổi theme mỗi 10 giây
     let autoThemeTimer = setInterval(nextTheme, 10000);
 
     /* ================== CLICK VÀO LỜI CHÚC ================== */
-    function celebrateAtClick(cx, cy) {
-      const palette = fireworkPalettes[themeIndex];
-      // Bắn 1 quả lớn ngay điểm click
-      createRealFirework(cx, cy, palette, { layers: 4, perLayer: 30 });
-      // Bắn thêm 2 quả hai bên
-      setTimeout(() => {
-        createRealFirework(
-          window.innerWidth * (0.15 + Math.random() * 0.15),
-          window.innerHeight * (0.2 + Math.random() * 0.25),
-          palette, { layers: 3, perLayer: 26 }
-        );
-      }, 200);
-      setTimeout(() => {
-        createRealFirework(
-          window.innerWidth * (0.7 + Math.random() * 0.15),
-          window.innerHeight * (0.2 + Math.random() * 0.25),
-          palette, { layers: 3, perLayer: 26 }
-        );
-      }, 380);
-    }
-
     const wishesEl = document.getElementById('wishes');
     wishesEl.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -761,9 +916,7 @@
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
       celebrateAtClick(cx, cy);
-      // Đổi theme ngay lập tức khi click
       nextTheme();
-      // Reset auto timer để không đổi ngay sau đó
       clearInterval(autoThemeTimer);
       autoThemeTimer = setInterval(nextTheme, 10000);
     });
@@ -772,20 +925,17 @@
     document.getElementById('celebrateBtn').addEventListener('click', (e) => {
       e.preventDefault();
       const palette = fireworkPalettes[themeIndex];
-      // Đại tiệc pháo hoa
       grandFinale(window.innerWidth / 2, window.innerHeight * 0.4, palette);
-      // Đổi theme
       nextTheme();
       clearInterval(autoThemeTimer);
       autoThemeTimer = setInterval(nextTheme, 10000);
     });
 
-    // Click vào khoảng trống nền → bắn pháo hoa nhỏ + đổi theme
+    // Click nền → pháo hoa nhỏ
     document.addEventListener('click', (e) => {
-      // Bỏ qua nếu click vào wishes hoặc nút (đã xử lý riêng)
-      if (e.target.closest('#wishes') || e.target.closest('.btn')) return;
+      if (e.target.closest('#wishes') || e.target.closest('.btn') || e.target.closest('#musicToggle')) return;
       const palette = fireworkPalettes[themeIndex];
-      createRealFirework(e.clientX, e.clientY, palette, { layers: 2, perLayer: 18 });
+      spawnFirework(e.clientX, e.clientY, palette, { layers: 2, perLayer: 16, baseSpeed: 150 });
     });
   </script>
 </body>
