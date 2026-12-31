@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Happy New Year 2027 🎉 Chúc Mừng Năm Mới</title>
 
   <!-- ========== META SEO / SOCIAL SHARE ========== -->
@@ -40,7 +40,7 @@
     }
 
     html, body {
-      -webkit-tap-highlight-color: transparent; /* Bỏ highlight xanh khi chạm trên mobile */
+      -webkit-tap-highlight-color: transparent;
     }
 
     body {
@@ -70,21 +70,21 @@
       50% { opacity: 1; transform: scale(1.3); }
     }
 
-    /* Pháo hoa nền CSS */
+    /* Pháo hoa nền CSS (nhẹ) */
     .fireworks {
       position: fixed; inset: 0; z-index: 2;
       pointer-events: none; overflow: hidden;
     }
     .spark {
-      position: absolute; width: 6px; height: 6px; border-radius: 50%;
-      animation: burst 2.8s infinite ease-out;
+      position: absolute; width: 3px; height: 3px; border-radius: 50%;
+      animation: burst 2.6s infinite ease-out;
     }
     @keyframes burst {
       0% { transform: translate(0,0) scale(1); opacity: 1; }
       100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
     }
 
-    /* ===== CANVAS PHÁO HOA THẬT (GIỌT DÀI) ===== */
+    /* CANVAS PHÁO HOA THẬT */
     #fwCanvas {
       position: fixed;
       inset: 0;
@@ -105,7 +105,6 @@
       font-weight: 600; margin-bottom: 1.5rem;
       backdrop-filter: blur(6px); box-shadow: 0 0 25px var(--accent-shadow);
       transition: all 1s ease; animation: badgeFloat 4s ease-in-out infinite;
-      background-color: var(--accent-bg);
     }
     @keyframes badgeFloat {
       0%, 100% { transform: translateY(0); }
@@ -139,7 +138,7 @@
       100% { background-position: 300% 50%; }
     }
 
-    /* ===== LỜI CHÚC — BỎ NỀN XANH KHI CHẠM/ACTIVE ===== */
+    /* Lời chúc — bỏ nền xanh khi chạm */
     .wishes {
       display: flex; flex-direction: column; align-items: center;
       gap: 0.55rem; margin-bottom: 2.4rem;
@@ -263,7 +262,6 @@
     }
     .btn:active {
       transform: scale(0.98);
-      background: linear-gradient(135deg, var(--c1), var(--c3) 55%, var(--c2));
     }
 
     .footer-note {
@@ -370,7 +368,6 @@
   <div class="stars" id="stars"></div>
   <div class="fireworks" id="fireworks"></div>
 
-  <!-- CANVAS PHÁO HOA THẬT (GIỌT DÀI) -->
   <canvas id="fwCanvas"></canvas>
 
   <div class="theme-indicator">THEME <b id="themeNum">01</b>/20</div>
@@ -491,21 +488,21 @@
 
     /* ================== SAO LẤP LÁNH ================== */
     const starsContainer = document.getElementById('stars');
-    for (let i = 0; i < 120; i++) {
+    for (let i = 0; i < 90; i++) {
       const star = document.createElement('span');
       star.style.left = Math.random() * 100 + '%';
       star.style.top = Math.random() * 100 + '%';
       star.style.animationDelay = (Math.random() * 3) + 's';
       star.style.animationDuration = (2 + Math.random() * 3) + 's';
-      star.style.width = star.style.height = (1 + Math.random() * 2.5) + 'px';
+      star.style.width = star.style.height = (1 + Math.random() * 2) + 'px';
       starsContainer.appendChild(star);
     }
 
-    /* ================== PHÁO HOA NỀN (CSS) ================== */
+    /* ================== PHÁO HOA NỀN CSS (nhẹ) ================== */
     const fireworksContainer = document.getElementById('fireworks');
     let currentColors = ['#ffd700', '#ff5f6d', '#ffb347', '#fbbf24', '#ff8a00'];
 
-    function createBurst(centerX, centerY, count = 18, radius = 180) {
+    function createBurst(centerX, centerY, count = 14, radius = 150) {
       for (let i = 0; i < count; i++) {
         const spark = document.createElement('span');
         spark.className = 'spark';
@@ -517,56 +514,59 @@
         spark.style.top = centerY + 'px';
         const color = currentColors[Math.floor(Math.random() * currentColors.length)];
         spark.style.background = color;
-        spark.style.boxShadow = `0 0 12px 4px ${color}aa`;
-        spark.style.animationDelay = (Math.random() * 0.4) + 's';
-        spark.style.animationDuration = (2 + Math.random() * 1.5) + 's';
+        spark.style.boxShadow = `0 0 6px 2px ${color}aa`;
+        spark.style.animationDelay = (Math.random() * 0.3) + 's';
+        spark.style.animationDuration = (1.8 + Math.random() * 1.2) + 's';
         fireworksContainer.appendChild(spark);
-        setTimeout(() => spark.remove(), 3500);
+        setTimeout(() => spark.remove(), 3000);
       }
     }
 
     function autoFireworks() {
       const x = Math.random() * window.innerWidth;
-      const y = Math.random() * (window.innerHeight * 0.6);
-      createBurst(x, y, 16 + Math.floor(Math.random() * 10), 140 + Math.random() * 120);
+      const y = Math.random() * (window.innerHeight * 0.55);
+      createBurst(x, y, 12 + Math.floor(Math.random() * 6), 110 + Math.random() * 90);
     }
 
     setTimeout(() => autoFireworks(), 500);
-    setInterval(autoFireworks, 1800);
+    setInterval(autoFireworks, 2200);
 
-    /* ================== CANVAS PHÁO HOA THẬT (GIỌT DÀI) ================== */
+    /* ================== CANVAS PHÁO HOA THẬT (MẢNH, NHANH, ĐẸP) ================== */
     const canvas = document.getElementById('fwCanvas');
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { alpha: true });
+    let W = window.innerWidth;
+    let H = window.innerHeight;
+    let DPR = Math.min(window.devicePixelRatio || 1, 2); // Giới hạn DPR = 2 để không lag trên mobile
 
     function resizeCanvas() {
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = window.innerWidth * dpr;
-      canvas.height = window.innerHeight * dpr;
-      canvas.style.width = window.innerWidth + 'px';
-      canvas.style.height = window.innerHeight + 'px';
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = W * DPR;
+      canvas.height = H * DPR;
+      canvas.style.width = W + 'px';
+      canvas.style.height = H + 'px';
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     }
     resizeCanvas();
     window.addEventListener('resize', resizeCanvas);
 
-    // Danh sách hạt pháo hoa
     const particles = [];
-    const rockets = [];
-    const MAX_PARTICLES = 900;
+    const MAX_PARTICLES = 520; // vừa đủ đẹp, mượt trên mobile
 
-    // Lớp pháo hoa thật: mỗi hạt có vệt đuôi dài (giọt)
+    // Tạo 1 hạt pháo hoa mảnh
     function spawnParticle(x, y, color, opts = {}) {
       if (particles.length >= MAX_PARTICLES) return;
       const angle = opts.angle !== undefined ? opts.angle : Math.random() * Math.PI * 2;
-      const speed = opts.speed !== undefined ? opts.speed : (80 + Math.random() * 240);
-      const size = opts.size || (1.6 + Math.random() * 2.2);
-      const life = opts.life || (1000 + Math.random() * 1500);
-      const gravity = opts.gravity !== undefined ? opts.gravity : 160;
-      const friction = opts.friction !== undefined ? opts.friction : 0.972;
+      const speed = opts.speed !== undefined ? opts.speed : (90 + Math.random() * 230);
+      const size = opts.size || (0.9 + Math.random() * 1.3);
+      const life = opts.life || (900 + Math.random() * 1200);
+      const gravity = opts.gravity !== undefined ? opts.gravity : 140;
+      const friction = opts.friction !== undefined ? opts.friction : 0.978;
+      const trailLen = opts.trailLen || (14 + Math.random() * 18);
 
       particles.push({
         x, y,
-        prevX: x, prevY: y,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed,
         color,
@@ -575,73 +575,78 @@
         age: 0,
         gravity,
         friction,
-        brightness: 1,
-        twinkle: Math.random() < 0.3,
-        trailWidth: size * 0.8
+        trailX: x - Math.cos(angle) * trailLen,
+        trailY: y - Math.sin(angle) * trailLen,
+        twinkle: Math.random() < 0.25,
+        fadeColor: opts.fadeColor || null
       });
     }
 
-    // Tạo 1 quả pháo hoa nhiều tầng
+    // Tạo 1 quả pháo hoa nhiều lớp, màu tách lớp rõ
     function spawnFirework(cx, cy, palette, opts = {}) {
-      const layers = opts.layers || 3;
-      const perLayer = opts.perLayer || 26;
-      const base = opts.baseSpeed || 180;
+      const layers = opts.layers || 2;
+      const perLayer = opts.perLayer || 24;
+      const baseSpeed = opts.baseSpeed || 170;
 
       for (let layer = 0; layer < layers; layer++) {
         setTimeout(() => {
-          const count = perLayer + Math.floor(Math.random() * 10);
-          const speed = base + layer * 70;
-          const colorA = palette[Math.floor(Math.random() * palette.length)];
-          const colorB = palette[Math.floor(Math.random() * palette.length)];
-          const colorC = palette[Math.floor(Math.random() * palette.length)];
+          const count = perLayer + Math.floor(Math.random() * 8);
+          const speed = baseSpeed + layer * 60;
+          // Màu chính cho vòng ngoài, màu sáng hơn cho vòng trong
+          const colorOuter = palette[Math.floor(Math.random() * palette.length)];
+          const colorInner = palette[Math.floor(Math.random() * palette.length)];
 
           for (let i = 0; i < count; i++) {
-            const angle = (Math.PI * 2 * i) / count + Math.random() * 0.2;
-            const s = speed * (0.7 + Math.random() * 0.6);
-            const col = Math.random() < 0.4 ? colorA : (Math.random() < 0.5 ? colorB : colorC);
+            const angle = (Math.PI * 2 * i) / count + Math.random() * 0.18;
+            const s = speed * (0.72 + Math.random() * 0.55);
+            const col = (layer === 0) ? colorOuter : colorInner;
             spawnParticle(cx, cy, col, {
               angle,
               speed: s,
-              size: 1.8 + Math.random() * 2.4,
-              life: 1100 + Math.random() * 1500,
-              gravity: 150 + Math.random() * 80,
-              friction: 0.974
+              size: 0.9 + Math.random() * 1.2,
+              life: 950 + Math.random() * 1250,
+              gravity: 130 + Math.random() * 70,
+              friction: 0.977,
+              trailLen: 14 + Math.random() * 16
             });
           }
 
-          // Tia lửa trắng lấp lánh
-          for (let i = 0; i < 8; i++) {
-            spawnParticle(cx, cy, '#ffffff', {
-              angle: Math.random() * Math.PI * 2,
-              speed: 30 + Math.random() * 60,
-              size: 1 + Math.random() * 1.4,
-              life: 1400 + Math.random() * 900,
-              gravity: 50,
-              friction: 0.965
-            });
+          // Tia lửa trắng vàng li ti ở tâm (chỉ lớp 0)
+          if (layer === 0) {
+            for (let i = 0; i < 8; i++) {
+              spawnParticle(cx, cy, '#fff7d6', {
+                angle: Math.random() * Math.PI * 2,
+                speed: 35 + Math.random() * 55,
+                size: 0.7 + Math.random() * 0.8,
+                life: 1200 + Math.random() * 700,
+                gravity: 50,
+                friction: 0.97,
+                trailLen: 8 + Math.random() * 8
+              });
+            }
           }
-        }, layer * 140);
+        }, layer * 130);
       }
     }
 
-    // Vòng lặp render canvas
     let lastTime = performance.now();
 
     function renderCanvas(now) {
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      const dt = Math.min(0.04, (now - lastTime) / 1000);
       lastTime = now;
 
-      // Xóa mờ dần tạo vệt (composite lighter cho sáng đẹp)
+      // Xóa mờ dần nhẹ để tạo đuôi tan tự nhiên (không bết sáng)
       ctx.globalCompositeOperation = 'destination-out';
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
-      ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+      ctx.fillRect(0, 0, W, H);
 
+      // Cộng sáng nhẹ nhàng
       ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
 
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.age += dt * 1000;
-
         if (p.age >= p.life) {
           particles.splice(i, 1);
           continue;
@@ -650,47 +655,36 @@
         // Vật lý
         p.vx *= p.friction;
         p.vy = p.vy * p.friction + p.gravity * dt;
-        p.prevX = p.x;
-        p.prevY = p.y;
+
+        // Vị trí đuôi bám theo đầu một khoảng ngắn → tạo giọt dài
+        const trailFactor = 0.78;
+        p.trailX = p.trailX * trailFactor + p.x * (1 - trailFactor);
+        p.trailY = p.trailY * trailFactor + p.y * (1 - trailFactor);
+
         p.x += p.vx * dt;
         p.y += p.vy * dt;
 
         const progress = p.age / p.life;
-        const opacity = Math.max(0, 1 - progress);
-        const twinkleFactor = p.twinkle ? (0.6 + Math.random() * 0.4) : 1;
-        const alpha = opacity * twinkleFactor;
+        const alpha = Math.max(0, (1 - progress) * (p.twinkle ? (0.55 + Math.random() * 0.45) : 1));
 
-        // Vẽ GIỌT DÀI: nối từ vị trí cũ đến vị trí mới
+        // Vẽ GIỌT MẢNH: đường nối từ đuôi đến đầu
         ctx.beginPath();
-        ctx.lineCap = 'round';
-        ctx.lineWidth = p.trailWidth * (1 - progress * 0.4);
+        ctx.lineWidth = Math.max(0.6, p.size * (1 - progress * 0.55));
         ctx.strokeStyle = p.color;
-        ctx.globalAlpha = alpha;
-        ctx.shadowBlur = 12;
-        ctx.shadowColor = p.color;
-        ctx.moveTo(p.prevX, p.prevY);
+        ctx.globalAlpha = alpha * 0.85;
+        ctx.moveTo(p.trailX, p.trailY);
         ctx.lineTo(p.x, p.y);
         ctx.stroke();
 
-        // Đầu giọt sáng rực
+        // Đầu giọt nhỏ, sáng hơn
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size * (1 - progress * 0.3), 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, Math.max(0.5, p.size * (1 - progress * 0.4)), 0, Math.PI * 2);
         ctx.fillStyle = p.color;
-        ctx.globalAlpha = Math.min(1, alpha * 1.2);
+        ctx.globalAlpha = Math.min(1, alpha * 1.15);
         ctx.fill();
-
-        // Tâm trắng
-        if (p.size > 2) {
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size * 0.4, 0, Math.PI * 2);
-          ctx.fillStyle = '#ffffff';
-          ctx.globalAlpha = alpha * 0.7;
-          ctx.fill();
-        }
       }
 
       ctx.globalAlpha = 1;
-      ctx.shadowBlur = 0;
       requestAnimationFrame(renderCanvas);
     }
 
@@ -700,18 +694,17 @@
     function grandFinale(cx, cy, palette) {
       const spots = [
         { x: cx, y: cy, delay: 0 },
-        { x: window.innerWidth * 0.2, y: window.innerHeight * 0.28, delay: 180 },
-        { x: window.innerWidth * 0.8, y: window.innerHeight * 0.28, delay: 320 },
-        { x: window.innerWidth * 0.35, y: window.innerHeight * 0.22, delay: 480 },
-        { x: window.innerWidth * 0.65, y: window.innerHeight * 0.22, delay: 620 },
-        { x: window.innerWidth * 0.5, y: window.innerHeight * 0.15, delay: 800 }
+        { x: W * 0.22, y: H * 0.28, delay: 160 },
+        { x: W * 0.78, y: H * 0.28, delay: 280 },
+        { x: W * 0.38, y: H * 0.22, delay: 420 },
+        { x: W * 0.62, y: H * 0.22, delay: 540 }
       ];
       spots.forEach(s => {
         setTimeout(() => {
           spawnFirework(s.x, s.y, palette, {
-            layers: 3 + Math.floor(Math.random() * 2),
-            perLayer: 24 + Math.floor(Math.random() * 12),
-            baseSpeed: 170 + Math.random() * 50
+            layers: 2,
+            perLayer: 22 + Math.floor(Math.random() * 8),
+            baseSpeed: 160 + Math.random() * 40
           });
         }, s.delay);
       });
@@ -719,21 +712,21 @@
 
     function celebrateAtClick(cx, cy) {
       const palette = fireworkPalettes[themeIndex];
-      spawnFirework(cx, cy, palette, { layers: 4, perLayer: 32, baseSpeed: 190 });
+      spawnFirework(cx, cy, palette, { layers: 2, perLayer: 28, baseSpeed: 175 });
       setTimeout(() => {
         spawnFirework(
-          window.innerWidth * (0.15 + Math.random() * 0.15),
-          window.innerHeight * (0.2 + Math.random() * 0.25),
-          palette, { layers: 3, perLayer: 26, baseSpeed: 170 }
+          W * (0.18 + Math.random() * 0.14),
+          H * (0.22 + Math.random() * 0.2),
+          palette, { layers: 2, perLayer: 22, baseSpeed: 160 }
         );
-      }, 220);
+      }, 180);
       setTimeout(() => {
         spawnFirework(
-          window.innerWidth * (0.7 + Math.random() * 0.15),
-          window.innerHeight * (0.2 + Math.random() * 0.25),
-          palette, { layers: 3, perLayer: 26, baseSpeed: 170 }
+          W * (0.68 + Math.random() * 0.14),
+          H * (0.22 + Math.random() * 0.2),
+          palette, { layers: 2, perLayer: 22, baseSpeed: 160 }
         );
-      }, 400);
+      }, 340);
     }
 
     /* ================== ĐỒNG HỒ ĐẾM NGƯỢC ================== */
@@ -829,27 +822,28 @@
         accent:'#a78bfa', border:'rgba(139,92,246,0.5)', acbg:'rgba(139,92,246,0.08)', shadow:'rgba(139,92,246,0.18)' }
     ];
 
+    // Bảng màu pháo hoa tách lớp rõ (màu đậm + màu sáng) — không bết trắng
     const fireworkPalettes = [
-      ['#ffd700','#ff5f6d','#ffb347','#fbbf24','#ff8a00','#fff8dc'],
-      ['#ff4d4d','#ff9a3c','#ffd93d','#ff6b6b','#ffa94d','#fff0e0'],
-      ['#34d399','#22d3ee','#a7f3d0','#6ee7b7','#67e8f9','#ecfeff'],
-      ['#c084fc','#f472b6','#e9d5ff','#d8b4fe','#f0abfc','#fce7f3'],
-      ['#60a5fa','#38bdf8','#bfdbfe','#93c5fd','#7dd3fc','#eff6ff'],
-      ['#fb7185','#fda4af','#fecdd3','#f9a8d4','#fbcfe8','#fff1f2'],
-      ['#4ade80','#a3e635','#bbf7d0','#86efac','#bef264','#f0fdf4'],
-      ['#fb923c','#f97316','#fed7aa','#fdba74','#ffedd5','#fff7ed'],
-      ['#a855f7','#6366f1','#ddd6fe','#c4b5fd','#818cf8','#eef2ff'],
-      ['#e11d48','#f43f5e','#fda4af','#fb7185','#fecdd3','#fff1f2'],
-      ['#facc15','#a3e635','#fef08a','#fde047','#d9f99d','#fefce8'],
-      ['#67e8f9','#a5f3fc','#cffafe','#22d3ee','#ecfeff','#f0fdff'],
-      ['#e879f9','#f472b6','#fae8ff','#f0abfc','#fbcfe8','#fdf4ff'],
-      ['#84cc16','#65a30d','#d9f99d','#a3e635','#bef264','#f7fee7'],
-      ['#f59e0b','#ef4444','#fde68a','#fbbf24','#fca5a5','#fffbeb'],
-      ['#3b82f6','#1d4ed8','#93c5fd','#60a5fa','#bfdbfe','#eff6ff'],
-      ['#f87171','#fb923c','#fecaca','#fca5a5','#fdba74','#fff7ed'],
-      ['#2dd4bf','#14b8a6','#99f6e4','#5eead4','#ccfbf1','#f0fdfa'],
-      ['#d97706','#f59e0b','#fde68a','#fbbf24','#fef3c7','#fffbeb'],
-      ['#8b5cf6','#ec4899','#e9d5ff','#a78bfa','#f9a8d4','#fdf4ff']
+      ['#ffd700','#ff8a00','#ffb347','#ffe066','#ff5f6d','#fff1a8'],
+      ['#ff4d4d','#ff7b3c','#ffd93d','#ff6b6b','#ffa94d','#ffe0b2'],
+      ['#34d399','#22d3ee','#6ee7b7','#67e8f9','#a7f3d0','#bae6fd'],
+      ['#c084fc','#f472b6','#d8b4fe','#f9a8d4','#a855f7','#fbcfe8'],
+      ['#60a5fa','#38bdf8','#93c5fd','#7dd3fc','#3b82f6','#bfdbfe'],
+      ['#fb7185','#f472b6','#fda4af','#fbcfe8','#f43f5e','#ffe4e6'],
+      ['#4ade80','#a3e635','#86efac','#bef264','#22c55e','#d9f99d'],
+      ['#fb923c','#f97316','#fdba74','#ffedd5','#ef4444','#fed7aa'],
+      ['#a855f7','#6366f1','#c4b5fd','#818cf8','#8b5cf6','#ddd6fe'],
+      ['#e11d48','#f43f5e','#fb7185','#fecdd3','#ff4d6d','#ffe4e6'],
+      ['#facc15','#a3e635','#fde047','#d9f99d','#f59e0b','#fef08a'],
+      ['#67e8f9','#22d3ee','#a5f3fc','#cffafe','#38bdf8','#ecfeff'],
+      ['#e879f9','#f472b6','#f0abfc','#fbcfe8','#d946ef','#fae8ff'],
+      ['#84cc16','#65a30d','#a3e635','#bef264','#4d7c0f','#d9f99d'],
+      ['#f59e0b','#ef4444','#fbbf24','#fca5a5','#d97706','#fde68a'],
+      ['#3b82f6','#1d4ed8','#60a5fa','#bfdbfe','#2563eb','#93c5fd'],
+      ['#f87171','#fb923c','#fca5a5','#fdba74','#ef4444','#fecaca'],
+      ['#2dd4bf','#14b8a6','#5eead4','#ccfbf1','#0d9488','#99f6e4'],
+      ['#d97706','#f59e0b','#fbbf24','#fef3c7','#b45309','#fde68a'],
+      ['#8b5cf6','#ec4899','#a78bfa','#f9a8d4','#7c3aed','#e9d5ff']
     ];
 
     let themeIndex = 0;
@@ -925,7 +919,7 @@
     document.getElementById('celebrateBtn').addEventListener('click', (e) => {
       e.preventDefault();
       const palette = fireworkPalettes[themeIndex];
-      grandFinale(window.innerWidth / 2, window.innerHeight * 0.4, palette);
+      grandFinale(W / 2, H * 0.4, palette);
       nextTheme();
       clearInterval(autoThemeTimer);
       autoThemeTimer = setInterval(nextTheme, 10000);
@@ -935,7 +929,7 @@
     document.addEventListener('click', (e) => {
       if (e.target.closest('#wishes') || e.target.closest('.btn') || e.target.closest('#musicToggle')) return;
       const palette = fireworkPalettes[themeIndex];
-      spawnFirework(e.clientX, e.clientY, palette, { layers: 2, perLayer: 16, baseSpeed: 150 });
+      spawnFirework(e.clientX, e.clientY, palette, { layers: 1, perLayer: 18, baseSpeed: 150 });
     });
   </script>
 </body>
