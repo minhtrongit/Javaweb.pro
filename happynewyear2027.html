@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Happy New Year 2027 🎉 Chúc Mừng Năm Mới</title>
+
+  <!-- ========== META SEO / SOCIAL SHARE ========== -->
+  <meta name="description" content="Chúc các bạn TST, Chúc các bạn ngành BHXH, chúc tất cả mọi người một năm mới tràn đầy niềm vui, sức khoẻ và thành công! Happy New Year 2027 🎉">
+
+  <!-- Open Graph (Facebook, Zalo, Messenger, Telegram...) -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Happy New Year 2027 🎉 Chúc Mừng Năm Mới">
+  <meta property="og:description" content="Chúc các bạn TST, Chúc các bạn ngành BHXH, chúc tất cả mọi người một năm mới tràn đầy niềm vui, sức khoẻ và thành công!">
+  <meta property="og:image" content="https://happy-new-year-2027.vercel.app/thumbnail.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Happy New Year 2027 - Chúc Mừng Năm Mới">
+  <meta property="og:url" content="https://happy-new-year-2027.vercel.app/">
+  <meta property="og:site_name" content="Happy New Year 2027">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Happy New Year 2027 🎉 Chúc Mừng Năm Mới">
+  <meta name="twitter:description" content="Chúc các bạn TST, Chúc các bạn ngành BHXH, chúc tất cả mọi người một năm mới tràn đầy niềm vui, sức khoẻ và thành công!">
+  <meta name="twitter:image" content="https://happy-new-year-2027.vercel.app/thumbnail.png">
+
+  <!-- Favicon (icon nhỏ trên tab trình duyệt) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎉</text></svg>">
+
+  <!-- ========== STYLE ========== -->
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --c1: #ffd700;
+      --c2: #ff5f6d;
+      --c3: #ffb347;
+      --bg1: #14162e;
+      --bg2: #070810;
+      --glow1: rgba(255, 215, 0, 0.12);
+      --glow2: rgba(255, 80, 120, 0.15);
+      --accent: #ffd966;
+      --accent-border: rgba(255, 215, 0, 0.5);
+      --accent-bg: rgba(255, 215, 0, 0.08);
+      --accent-shadow: rgba(255, 215, 0, 0.15);
+    }
+
+    body {
+      font-family: 'Segoe UI', 'Poppins', system-ui, sans-serif;
+      background: #0b0c1e;
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Nền sao + gradient */
+    .background {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 20% 30%, var(--glow1), transparent 55%),
+        radial-gradient(ellipse at 80% 70%, var(--glow2), transparent 55%),
+        radial-gradient(ellipse at 50% 50%, var(--bg1) 0%, var(--bg2) 100%);
+      z-index: 0;
+      transition: background 1s ease;
+    }
+
+    /* Sao lấp lánh */
+    .stars {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+    .stars span {
+      position: absolute;
+      width: 2px;
+      height: 2px;
+      background: #fff;
+      border-radius: 50%;
+      opacity: 0.7;
+      animation: twinkle 3s infinite ease-in-out;
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.15; transform: scale(0.8); }
+      50% { opacity: 1; transform: scale(1.3); }
+    }
+
+    /* Pháo hoa CSS */
+    .fireworks {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .spark {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      animation: burst 2.8s infinite ease-out;
+    }
+    @keyframes burst {
+      0% { transform: translate(0,0) scale(1); opacity: 1; }
+      100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+    }
+
+    /* Nội dung chính */
+    .hero {
+      position: relative;
+      z-index: 10;
+      text-align: center;
+      padding: 2rem 1.5rem;
+      max-width: 900px;
+      width: 100%;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.45rem 1.4rem;
+      border-radius: 50px;
+      border: 1px solid var(--accent-border);
+      background: var(--accent-bg);
+      color: var(--accent);
+      font-size: 0.85rem;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      font-weight: 600;
+      margin-bottom: 1.5rem;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 0 25px var(--accent-shadow);
+      transition: all 1s ease;
+      animation: badgeFloat 4s ease-in-out infinite;
+    }
+    @keyframes badgeFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+
+    h1 {
+      font-size: clamp(2.8rem, 9vw, 6.2rem);
+      line-height: 1.05;
+      font-weight: 800;
+      letter-spacing: -1px;
+      background: linear-gradient(180deg, #fff 0%, var(--c1) 55%, var(--c3) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 60px var(--accent-shadow);
+      margin-bottom: 1.2rem;
+      transition: all 1s ease;
+      animation: titleShine 6s ease-in-out infinite;
+    }
+    @keyframes titleShine {
+      0%, 100% { filter: brightness(1); transform: scale(1); }
+      50% { filter: brightness(1.15); transform: scale(1.015); }
+    }
+    h1 span {
+      display: block;
+      font-size: 0.65em;
+      letter-spacing: 2px;
+      margin-top: 0.3rem;
+      background: linear-gradient(90deg, var(--c3), var(--c2), var(--c1), var(--c3));
+      background-size: 300% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: gradientFlow 5s linear infinite;
+    }
+    @keyframes gradientFlow {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 300% 50%; }
+    }
+
+    /* Lời chúc xuống dòng + hiệu ứng động */
+    .wishes {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.55rem;
+      margin-bottom: 2.4rem;
+    }
+    .wish-line {
+      font-size: clamp(1rem, 2.4vw, 1.28rem);
+      font-weight: 400;
+      letter-spacing: 0.4px;
+      line-height: 1.6;
+      color: rgba(255, 255, 255, 0.85);
+      opacity: 0;
+      transform: translateY(18px);
+      animation:
+        wishFadeIn 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards,
+        wishFloat 4.5s ease-in-out infinite;
+      transition: color 1s ease;
+    }
+    .wish-line:nth-child(1) { animation-delay: 0.3s, 0.3s; }
+    .wish-line:nth-child(2) { animation-delay: 0.7s, 0.7s; }
+    .wish-line:nth-child(3) { animation-delay: 1.1s, 1.1s; }
+    @keyframes wishFadeIn {
+      0% { opacity: 0; transform: translateY(18px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes wishFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    .wish-line strong {
+      font-weight: 700;
+      color: var(--accent);
+      transition: color 1s ease;
+      position: relative;
+      display: inline-block;
+      animation: strongGlow 3.2s ease-in-out infinite;
+    }
+    @keyframes strongGlow {
+      0%, 100% {
+        text-shadow: 0 0 6px var(--accent-shadow);
+        filter: brightness(1);
+      }
+      50% {
+        text-shadow: 0 0 18px var(--accent), 0 0 30px var(--accent-shadow);
+        filter: brightness(1.25);
+      }
+    }
+    .wish-line.wish-long {
+      font-size: clamp(0.92rem, 2.1vw, 1.12rem);
+      max-width: 620px;
+      color: rgba(255, 255, 255, 0.78);
+    }
+
+    /* Đồng hồ đếm ngược */
+    .countdown {
+      display: flex;
+      justify-content: center;
+      gap: clamp(0.7rem, 2.5vw, 1.8rem);
+      margin-bottom: 2.4rem;
+      flex-wrap: wrap;
+    }
+    .time-box {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      padding: 1.1rem 1.4rem;
+      min-width: 92px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+      transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s;
+    }
+    .time-box:hover {
+      transform: translateY(-6px);
+      border-color: var(--accent-border);
+      box-shadow: 0 8px 30px var(--accent-shadow);
+    }
+    .time-box .number {
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 800;
+      background: linear-gradient(180deg, #fff, var(--c1));
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1;
+      transition: all 1s ease;
+    }
+    .time-box .label {
+      font-size: 0.72rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.55);
+      margin-top: 0.4rem;
+    }
+
+    /* Nút hành động */
+    .btn {
+      display: inline-block;
+      padding: 1rem 2.8rem;
+      border-radius: 60px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: #1a1300;
+      background: linear-gradient(135deg, var(--c1), var(--c3) 55%, var(--c2));
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 12px 40px var(--accent-shadow);
+      transition: transform 0.3s, box-shadow 0.3s, background 1s ease;
+      text-decoration: none;
+      animation: btnPulse 3s ease-in-out infinite;
+    }
+    @keyframes btnPulse {
+      0%, 100% { box-shadow: 0 12px 40px var(--accent-shadow); }
+      50% { box-shadow: 0 12px 55px var(--accent); }
+    }
+    .btn:hover {
+      transform: translateY(-4px) scale(1.03);
+      box-shadow: 0 18px 55px var(--accent-shadow);
+      animation-play-state: paused;
+    }
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    /* Dòng chữ nhỏ dưới cùng */
+    .footer-note {
+      position: fixed;
+      bottom: 1.4rem;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 0.78rem;
+      color: rgba(255, 255, 255, 0.35);
+      letter-spacing: 2px;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    /* Trang trí quầng sáng */
+    .glow {
+      position: fixed;
+      width: 600px;
+      height: 600px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--accent-shadow), transparent 70%);
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 1;
+      pointer-events: none;
+      animation: pulseGlow 6s ease-in-out infinite;
+      transition: background 1s ease;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.6; transform: translate(-50%, -50%) scale(1); }
+      50% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+    }
+
+    /* Chỉ báo theme */
+    .theme-indicator {
+      position: fixed;
+      top: 1.4rem;
+      right: 1.6rem;
+      z-index: 20;
+      font-size: 0.72rem;
+      letter-spacing: 2px;
+      color: rgba(255, 255, 255, 0.4);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 0.35rem 0.9rem;
+      border-radius: 40px;
+      backdrop-filter: blur(8px);
+      transition: all 1s ease;
+    }
+    .theme-indicator b {
+      color: var(--accent);
+      transition: color 1s ease;
+    }
+
+    .hero, .badge, .btn, .time-box, .glow {
+      transition: all 1s ease;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="background"></div>
+  <div class="glow"></div>
+  <div class="stars" id="stars"></div>
+  <div class="fireworks" id="fireworks"></div>
+
+  <div class="theme-indicator">THEME <b id="themeNum">01</b>/20</div>
+
+  <main class="hero">
+    <div class="badge" id="badge">✨ Chào đón năm mới ✨</div>
+
+    <h1>
+      HAPPY NEW YEAR
+      <span>2027</span>
+    </h1>
+
+    <div class="wishes" id="wishes">
+      <p class="wish-line"><strong>Chúc các bạn TST</strong></p>
+      <p class="wish-line"><strong>Chúc các bạn ngành BHXH</strong></p>
+      <p class="wish-line wish-long">
+        Chúc tất cả mọi người một năm mới tràn đầy
+        <strong>niềm vui, sức khoẻ và thành công!</strong>
+      </p>
+    </div>
+
+    <div class="countdown" id="countdown">
+      <div class="time-box">
+        <div class="number" id="days">00</div>
+        <div class="label">Ngày</div>
+      </div>
+      <div class="time-box">
+        <div class="number" id="hours">00</div>
+        <div class="label">Giờ</div>
+      </div>
+      <div class="time-box">
+        <div class="number" id="minutes">00</div>
+        <div class="label">Phút</div>
+      </div>
+      <div class="time-box">
+        <div class="number" id="seconds">00</div>
+        <div class="label">Giây</div>
+      </div>
+    </div>
+
+    <a href="#" class="btn" id="celebrateBtn">🎉 Chúc Mừng Năm Mới</a>
+  </main>
+
+  <div class="footer-note">MADE WITH ❤️ FOR 2027</div>
+
+  <script>
+    /* ================== SAO LẤP LÁNH ================== */
+    const starsContainer = document.getElementById('stars');
+    for (let i = 0; i < 120; i++) {
+      const star = document.createElement('span');
+      star.style.left = Math.random() * 100 + '%';
+      star.style.top = Math.random() * 100 + '%';
+      star.style.animationDelay = (Math.random() * 3) + 's';
+      star.style.animationDuration = (2 + Math.random() * 3) + 's';
+      star.style.width = star.style.height = (1 + Math.random() * 2.5) + 'px';
+      starsContainer.appendChild(star);
+    }
+
+    /* ================== PHÁO HOA ================== */
+    const fireworksContainer = document.getElementById('fireworks');
+    let currentColors = ['#ffd700', '#ff5f6d', '#ffb347', '#fbbf24', '#ff8a00'];
+
+    function createBurst(centerX, centerY, count = 18, radius = 180) {
+      for (let i = 0; i < count; i++) {
+        const spark = document.createElement('span');
+        spark.className = 'spark';
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+        const dist = radius * (0.6 + Math.random() * 0.6);
+        spark.style.setProperty('--tx', Math.cos(angle) * dist + 'px');
+        spark.style.setProperty('--ty', Math.sin(angle) * dist + 'px');
+        spark.style.left = centerX + 'px';
+        spark.style.top = centerY + 'px';
+        const color = currentColors[Math.floor(Math.random() * currentColors.length)];
+        spark.style.background = color;
+        spark.style.boxShadow = `0 0 12px 4px ${color}aa`;
+        spark.style.animationDelay = (Math.random() * 0.4) + 's';
+        spark.style.animationDuration = (2 + Math.random() * 1.5) + 's';
+        fireworksContainer.appendChild(spark);
+        setTimeout(() => spark.remove(), 3500);
+      }
+    }
+
+    function autoFireworks() {
+      const x = Math.random() * window.innerWidth;
+      const y = Math.random() * (window.innerHeight * 0.6);
+      createBurst(x, y, 16 + Math.floor(Math.random() * 10), 140 + Math.random() * 120);
+    }
+
+    setTimeout(() => autoFireworks(), 500);
+    setInterval(autoFireworks, 1800);
+
+    document.getElementById('celebrateBtn').addEventListener('click', (e) => {
+      e.preventDefault();
+      for (let i = 0; i < 5; i++) {
+        setTimeout(() => {
+          const x = window.innerWidth * (0.2 + Math.random() * 0.6);
+          const y = window.innerHeight * (0.2 + Math.random() * 0.5);
+          createBurst(x, y, 26, 220);
+        }, i * 150);
+      }
+    });
+
+    /* ================== ĐỒNG HỒ ĐẾM NGƯỢC ================== */
+    const targetDate = new Date('2027-01-01T00:00:00').getTime();
+
+    function updateCountdown() {
+      const now = new Date().getTime();
+      const diff = targetDate - now;
+
+      if (diff <= 0) {
+        document.getElementById('days').textContent = '00';
+        document.getElementById('hours').textContent = '00';
+        document.getElementById('minutes').textContent = '00';
+        document.getElementById('seconds').textContent = '00';
+        return;
+      }
+
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+      const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+      document.getElementById('days').textContent = String(days).padStart(2, '0');
+      document.getElementById('hours').textContent = String(hours).padStart(2, '0');
+      document.getElementById('minutes').textContent = String(minutes).padStart(2, '0');
+      document.getElementById('seconds').textContent = String(seconds).padStart(2, '0');
+    }
+
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+
+    /* ================== 20 THEME GIAO DIỆN ================== */
+    const themes = [
+      { c1:'#ffd700', c2:'#ff5f6d', c3:'#ffb347', bg1:'#14162e', bg2:'#070810',
+        glow1:'rgba(255,215,0,0.12)', glow2:'rgba(255,80,120,0.15)',
+        accent:'#ffd966', border:'rgba(255,215,0,0.5)', acbg:'rgba(255,215,0,0.08)', shadow:'rgba(255,215,0,0.15)' },
+      { c1:'#ff4d4d', c2:'#ff9a3c', c3:'#ffd93d', bg1:'#1a0a0a', bg2:'#0a0505',
+        glow1:'rgba(255,77,77,0.18)', glow2:'rgba(255,154,60,0.15)',
+        accent:'#ff8a80', border:'rgba(255,77,77,0.5)', acbg:'rgba(255,77,77,0.08)', shadow:'rgba(255,77,77,0.18)' },
+      { c1:'#34d399', c2:'#22d3ee', c3:'#a7f3d0', bg1:'#0a1f1a', bg2:'#05100d',
+        glow1:'rgba(52,211,153,0.15)', glow2:'rgba(34,211,238,0.15)',
+        accent:'#6ee7b7', border:'rgba(52,211,153,0.5)', acbg:'rgba(52,211,153,0.08)', shadow:'rgba(52,211,153,0.18)' },
+      { c1:'#c084fc', c2:'#f472b6', c3:'#e9d5ff', bg1:'#1a0f2e', bg2:'#0b0616',
+        glow1:'rgba(192,132,252,0.15)', glow2:'rgba(244,114,182,0.15)',
+        accent:'#d8b4fe', border:'rgba(192,132,252,0.5)', acbg:'rgba(192,132,252,0.08)', shadow:'rgba(192,132,252,0.18)' },
+      { c1:'#60a5fa', c2:'#38bdf8', c3:'#bfdbfe', bg1:'#0a142e', bg2:'#050a18',
+        glow1:'rgba(96,165,250,0.15)', glow2:'rgba(56,189,248,0.15)',
+        accent:'#93c5fd', border:'rgba(96,165,250,0.5)', acbg:'rgba(96,165,250,0.08)', shadow:'rgba(96,165,250,0.18)' },
+      { c1:'#fb7185', c2:'#fda4af', c3:'#fecdd3', bg1:'#2a0f18', bg2:'#12070b',
+        glow1:'rgba(251,113,133,0.15)', glow2:'rgba(253,164,175,0.15)',
+        accent:'#fda4af', border:'rgba(251,113,133,0.5)', acbg:'rgba(251,113,133,0.08)', shadow:'rgba(251,113,133,0.18)' },
+      { c1:'#4ade80', c2:'#a3e635', c3:'#bbf7d0', bg1:'#0a1f10', bg2:'#05100a',
+        glow1:'rgba(74,222,128,0.15)', glow2:'rgba(163,230,53,0.12)',
+        accent:'#86efac', border:'rgba(74,222,128,0.5)', acbg:'rgba(74,222,128,0.08)', shadow:'rgba(74,222,128,0.18)' },
+      { c1:'#fb923c', c2:'#f97316', c3:'#fed7aa', bg1:'#1f1208', bg2:'#0d0805',
+        glow1:'rgba(251,146,60,0.15)', glow2:'rgba(249,115,22,0.15)',
+        accent:'#fdba74', border:'rgba(251,146,60,0.5)', acbg:'rgba(251,146,60,0.08)', shadow:'rgba(251,146,60,0.18)' },
+      { c1:'#a855f7', c2:'#6366f1', c3:'#ddd6fe', bg1:'#140a24', bg2:'#080414',
+        glow1:'rgba(168,85,247,0.15)', glow2:'rgba(99,102,241,0.15)',
+        accent:'#c4b5fd', border:'rgba(168,85,247,0.5)', acbg:'rgba(168,85,247,0.08)', shadow:'rgba(168,85,247,0.18)' },
+      { c1:'#e11d48', c2:'#f43f5e', c3:'#fda4af', bg1:'#1f0510', bg2:'#0d0206',
+        glow1:'rgba(225,29,72,0.18)', glow2:'rgba(244,63,94,0.15)',
+        accent:'#fb7185', border:'rgba(225,29,72,0.5)', acbg:'rgba(225,29,72,0.08)', shadow:'rgba(225,29,72,0.18)' },
+      { c1:'#facc15', c2:'#a3e635', c3:'#fef08a', bg1:'#1a1a08', bg2:'#0a0a04',
+        glow1:'rgba(250,204,21,0.15)', glow2:'rgba(163,230,53,0.12)',
+        accent:'#fde047', border:'rgba(250,204,21,0.5)', acbg:'rgba(250,204,21,0.08)', shadow:'rgba(250,204,21,0.18)' },
+      { c1:'#67e8f9', c2:'#a5f3fc', c3:'#cffafe', bg1:'#061a1f', bg2:'#030d10',
+        glow1:'rgba(103,232,249,0.15)', glow2:'rgba(165,243,252,0.12)',
+        accent:'#a5f3fc', border:'rgba(103,232,249,0.5)', acbg:'rgba(103,232,249,0.08)', shadow:'rgba(103,232,249,0.18)' },
+      { c1:'#e879f9', c2:'#f472b6', c3:'#fae8ff', bg1:'#1f0a24', bg2:'#0d0410',
+        glow1:'rgba(232,121,249,0.15)', glow2:'rgba(244,114,182,0.15)',
+        accent:'#f0abfc', border:'rgba(232,121,249,0.5)', acbg:'rgba(232,121,249,0.08)', shadow:'rgba(232,121,249,0.18)' },
+      { c1:'#84cc16', c2:'#65a30d', c3:'#d9f99d', bg1:'#0f1a05', bg2:'#070d02',
+        glow1:'rgba(132,204,22,0.15)', glow2:'rgba(101,163,13,0.15)',
+        accent:'#a3e635', border:'rgba(132,204,22,0.5)', acbg:'rgba(132,204,22,0.08)', shadow:'rgba(132,204,22,0.18)' },
+      { c1:'#f59e0b', c2:'#ef4444', c3:'#fde68a', bg1:'#1f1205', bg2:'#0d0702',
+        glow1:'rgba(245,158,11,0.15)', glow2:'rgba(239,68,68,0.15)',
+        accent:'#fbbf24', border:'rgba(245,158,11,0.5)', acbg:'rgba(245,158,11,0.08)', shadow:'rgba(245,158,11,0.18)' },
+      { c1:'#3b82f6', c2:'#1d4ed8', c3:'#93c5fd', bg1:'#071029', bg2:'#030814',
+        glow1:'rgba(59,130,246,0.15)', glow2:'rgba(29,78,216,0.15)',
+        accent:'#60a5fa', border:'rgba(59,130,246,0.5)', acbg:'rgba(59,130,246,0.08)', shadow:'rgba(59,130,246,0.18)' },
+      { c1:'#f87171', c2:'#fb923c', c3:'#fecaca', bg1:'#1f0a0a', bg2:'#0d0404',
+        glow1:'rgba(248,113,113,0.15)', glow2:'rgba(251,146,60,0.15)',
+        accent:'#fca5a5', border:'rgba(248,113,113,0.5)', acbg:'rgba(248,113,113,0.08)', shadow:'rgba(248,113,113,0.18)' },
+      { c1:'#2dd4bf', c2:'#14b8a6', c3:'#99f6e4', bg1:'#051a18', bg2:'#020d0c',
+        glow1:'rgba(45,212,191,0.15)', glow2:'rgba(20,184,166,0.15)',
+        accent:'#5eead4', border:'rgba(45,212,191,0.5)', acbg:'rgba(45,212,191,0.08)', shadow:'rgba(45,212,191,0.18)' },
+      { c1:'#d97706', c2:'#f59e0b', c3:'#fde68a', bg1:'#1a1205', bg2:'#0a0602',
+        glow1:'rgba(217,119,6,0.15)', glow2:'rgba(245,158,11,0.15)',
+        accent:'#fbbf24', border:'rgba(217,119,6,0.5)', acbg:'rgba(217,119,6,0.08)', shadow:'rgba(217,119,6,0.18)' },
+      { c1:'#8b5cf6', c2:'#ec4899', c3:'#e9d5ff', bg1:'#150a24', bg2:'#0a0410',
+        glow1:'rgba(139,92,246,0.15)', glow2:'rgba(236,72,153,0.15)',
+        accent:'#a78bfa', border:'rgba(139,92,246,0.5)', acbg:'rgba(139,92,246,0.08)', shadow:'rgba(139,92,246,0.18)' }
+    ];
+
+    const fireworkPalettes = [
+      ['#ffd700','#ff5f6d','#ffb347','#fbbf24','#ff8a00'],
+      ['#ff4d4d','#ff9a3c','#ffd93d','#ff6b6b','#ffa94d'],
+      ['#34d399','#22d3ee','#a7f3d0','#6ee7b7','#67e8f9'],
+      ['#c084fc','#f472b6','#e9d5ff','#d8b4fe','#f0abfc'],
+      ['#60a5fa','#38bdf8','#bfdbfe','#93c5fd','#7dd3fc'],
+      ['#fb7185','#fda4af','#fecdd3','#f9a8d4','#fbcfe8'],
+      ['#4ade80','#a3e635','#bbf7d0','#86efac','#bef264'],
+      ['#fb923c','#f97316','#fed7aa','#fdba74','#ffedd5'],
+      ['#a855f7','#6366f1','#ddd6fe','#c4b5fd','#818cf8'],
+      ['#e11d48','#f43f5e','#fda4af','#fb7185','#fecdd3'],
+      ['#facc15','#a3e635','#fef08a','#fde047','#d9f99d'],
+      ['#67e8f9','#a5f3fc','#cffafe','#22d3ee','#ecfeff'],
+      ['#e879f9','#f472b6','#fae8ff','#f0abfc','#fbcfe8'],
+      ['#84cc16','#65a30d','#d9f99d','#a3e635','#bef264'],
+      ['#f59e0b','#ef4444','#fde68a','#fbbf24','#fca5a5'],
+      ['#3b82f6','#1d4ed8','#93c5fd','#60a5fa','#bfdbfe'],
+      ['#f87171','#fb923c','#fecaca','#fca5a5','#fdba74'],
+      ['#2dd4bf','#14b8a6','#99f6e4','#5eead4','#ccfbf1'],
+      ['#d97706','#f59e0b','#fde68a','#fbbf24','#fef3c7'],
+      ['#8b5cf6','#ec4899','#e9d5ff','#a78bfa','#f9a8d4']
+    ];
+
+    let themeIndex = 0;
+    const themeNumEl = document.getElementById('themeNum');
+
+    function applyTheme(index) {
+      const t = themes[index];
+      const root = document.documentElement;
+
+      root.style.setProperty('--c1', t.c1);
+      root.style.setProperty('--c2', t.c2);
+      root.style.setProperty('--c3', t.c3);
+      root.style.setProperty('--bg1', t.bg1);
+      root.style.setProperty('--bg2', t.bg2);
+      root.style.setProperty('--glow1', t.glow1);
+      root.style.setProperty('--glow2', t.glow2);
+      root.style.setProperty('--accent', t.accent);
+      root.style.setProperty('--accent-border', t.border);
+      root.style.setProperty('--accent-bg', t.acbg);
+      root.style.setProperty('--accent-shadow', t.shadow);
+
+      currentColors = fireworkPalettes[index];
+      themeNumEl.textContent = String(index + 1).padStart(2, '0');
+
+      const badges = [
+        '✨ Chào đón năm mới ✨',
+        '🎊 Đón Tết 2027 🎊',
+        '🌟 Khởi đầu rực rỡ 🌟',
+        '🎆 Đêm giao thừa 🎆',
+        '🥂 Nâng ly chào 2027 🥂',
+        '🎇 Bừng sáng năm mới 🎇',
+        '🍀 May mắn cả năm 🍀',
+        '💫 Vạn sự như ý 💫',
+        '🎉 Hân hoan đón xuân 🎉',
+        '❤️ An khang thịnh vượng ❤️',
+        '🌈 Cầu mong bình an 🌈',
+        '🏮 Đón xuân sum vầy 🏮',
+        '🎁 Phát tài phát lộc 🎁',
+        '🌺 Hoa nở đón năm mới 🌺',
+        '⭐ Thành công rực rỡ ⭐',
+        '🔥 Nhiệt huyết 2027 🔥',
+        '💎 Quý giá từng khoảnh khắc 💎',
+        '🌙 Đêm huyền diệu 🌙',
+        '☀️ Ngày rạng rỡ ☀️',
+        '🎯 Chinh phục đỉnh cao 🎯'
+      ];
+      document.getElementById('badge').textContent = badges[index];
+    }
+
+    applyTheme(0);
+
+    setInterval(() => {
+      themeIndex = (themeIndex + 1) % themes.length;
+      applyTheme(themeIndex);
+    }, 10000);
+  </script>
+</body>
+</html>
