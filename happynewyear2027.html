@@ -94,7 +94,8 @@
 
     .hero {
       position: relative; z-index: 10; text-align: center;
-      padding: 2rem 1.5rem; max-width: 900px; width: 100%;
+      padding: 2rem 1.5rem 4.5rem; /* chừa đáy cho nút loa + theme */
+      max-width: 900px; width: 100%;
     }
 
     .badge {
@@ -138,7 +139,7 @@
       100% { background-position: 300% 50%; }
     }
 
-    /* Lời chúc — bỏ nền xanh khi chạm */
+    /* Lời chúc */
     .wishes {
       display: flex; flex-direction: column; align-items: center;
       gap: 0.55rem; margin-bottom: 2.4rem;
@@ -260,15 +261,83 @@
       box-shadow: 0 18px 55px var(--accent-shadow);
       animation-play-state: paused;
     }
-    .btn:active {
-      transform: scale(0.98);
+    .btn:active { transform: scale(0.98); }
+
+    /* ===== THANH DƯỚI: NÚT LOA + THEME + FOOTER ===== */
+    .bottom-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.9rem 1.2rem calc(0.9rem + env(safe-area-inset-bottom));
+      pointer-events: none; /* để không chặn click nền */
+    }
+    .bottom-bar > * {
+      pointer-events: auto;
     }
 
+    /* Nút bật/tắt nhạc — góc dưới trái */
+    .music-toggle {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid var(--accent-border);
+      background: var(--accent-bg);
+      color: var(--accent);
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 0 20px var(--accent-shadow);
+      transition: all 0.4s ease;
+      animation: musicPulse 2.2s ease-in-out infinite;
+      -webkit-tap-highlight-color: transparent;
+      flex-shrink: 0;
+    }
+    .music-toggle:hover { transform: scale(1.1); border-color: var(--accent); }
+    .music-toggle.muted {
+      color: rgba(255, 255, 255, 0.45);
+      border-color: rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.05);
+      animation: none;
+    }
+    @keyframes musicPulse {
+      0%, 100% { box-shadow: 0 0 12px var(--accent-shadow); }
+      50% { box-shadow: 0 0 26px var(--accent); }
+    }
+
+    /* Chỉ báo theme — góc dưới phải */
+    .theme-indicator {
+      font-size: 0.72rem;
+      letter-spacing: 2px;
+      color: rgba(255, 255, 255, 0.55);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 0.4rem 0.95rem;
+      border-radius: 40px;
+      backdrop-filter: blur(8px);
+      transition: all 1s ease;
+      white-space: nowrap;
+    }
+    .theme-indicator b { color: var(--accent); transition: color 1s ease; }
+
+    /* Dòng chữ nhỏ giữa thanh dưới */
     .footer-note {
-      position: fixed; bottom: 1.4rem; left: 0; right: 0;
-      text-align: center; font-size: 0.78rem;
-      color: rgba(255, 255, 255, 0.35); letter-spacing: 2px;
-      z-index: 10; pointer-events: none;
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(1.5rem + env(safe-area-inset-bottom));
+      font-size: 0.68rem;
+      color: rgba(255, 255, 255, 0.3);
+      letter-spacing: 2px;
+      pointer-events: none;
+      white-space: nowrap;
     }
 
     .glow {
@@ -284,55 +353,9 @@
       50% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
     }
 
-    .theme-indicator {
-      position: fixed; top: 1.4rem; right: 1.6rem; z-index: 20;
-      font-size: 0.72rem; letter-spacing: 2px;
-      color: rgba(255, 255, 255, 0.4);
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      padding: 0.35rem 0.9rem; border-radius: 40px;
-      backdrop-filter: blur(8px); transition: all 1s ease;
-    }
-    .theme-indicator b { color: var(--accent); transition: color 1s ease; }
-
-    /* Nút bật/tắt nhạc */
-    .music-toggle {
-      position: fixed;
-      top: 1.4rem;
-      left: 1.6rem;
-      z-index: 30;
-      width: 46px;
-      height: 46px;
-      border-radius: 50%;
-      border: 1px solid var(--accent-border);
-      background: var(--accent-bg);
-      color: var(--accent);
-      font-size: 1.25rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      backdrop-filter: blur(8px);
-      box-shadow: 0 0 25px var(--accent-shadow);
-      transition: all 0.4s ease;
-      animation: musicPulse 2.2s ease-in-out infinite;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .music-toggle:hover { transform: scale(1.1); border-color: var(--accent); }
-    .music-toggle.muted {
-      color: rgba(255, 255, 255, 0.45);
-      border-color: rgba(255, 255, 255, 0.2);
-      background: rgba(255, 255, 255, 0.05);
-      animation: none;
-    }
-    @keyframes musicPulse {
-      0%, 100% { box-shadow: 0 0 15px var(--accent-shadow); }
-      50% { box-shadow: 0 0 32px var(--accent); }
-    }
-
     .audio-hint {
       position: fixed;
-      bottom: 3.5rem;
+      bottom: calc(4.2rem + env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%);
       z-index: 30;
@@ -347,6 +370,7 @@
       box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
       animation: hintBounce 1.8s ease-in-out infinite;
       transition: opacity 0.5s ease, transform 0.5s ease;
+      white-space: nowrap;
     }
     .audio-hint.hidden {
       opacity: 0;
@@ -359,6 +383,14 @@
     }
 
     .hero, .badge, .btn, .time-box, .glow { transition: all 1s ease; }
+
+    /* Mobile nhỏ: thu gọn footer-note để không đè theme/loa */
+    @media (max-width: 480px) {
+      .footer-note { display: none; }
+      .bottom-bar { padding-left: 1rem; padding-right: 1rem; }
+      .theme-indicator { font-size: 0.65rem; padding: 0.35rem 0.75rem; }
+      .music-toggle { width: 40px; height: 40px; font-size: 1rem; }
+    }
   </style>
 </head>
 <body>
@@ -370,9 +402,6 @@
 
   <canvas id="fwCanvas"></canvas>
 
-  <div class="theme-indicator">THEME <b id="themeNum">01</b>/20</div>
-
-  <button class="music-toggle" id="musicToggle" title="Bật/Tắt nhạc" aria-label="Bật/Tắt nhạc">🔊</button>
   <div class="audio-hint hidden" id="audioHint">🎵 Chạm vào màn hình để bật nhạc</div>
 
   <audio id="bgMusic" loop preload="auto">
@@ -419,7 +448,12 @@
     <a href="#" class="btn" id="celebrateBtn">🎉 Chúc Mừng Năm Mới</a>
   </main>
 
-  <div class="footer-note">MADE WITH ❤️ FOR 2027</div>
+  <!-- THANH DƯỚI: LOA TRÁI — FOOTER GIỮA — THEME PHẢI -->
+  <div class="bottom-bar">
+    <button class="music-toggle" id="musicToggle" title="Bật/Tắt nhạc" aria-label="Bật/Tắt nhạc">🔊</button>
+    <div class="footer-note">MADE WITH ❤️ FOR 2027</div>
+    <div class="theme-indicator">THEME <b id="themeNum">01</b>/20</div>
+  </div>
 
   <script>
     /* ================== NHẠC NỀN ================== */
@@ -531,12 +565,12 @@
     setTimeout(() => autoFireworks(), 500);
     setInterval(autoFireworks, 2200);
 
-    /* ================== CANVAS PHÁO HOA THẬT (MẢNH, NHANH, ĐẸP) ================== */
+    /* ================== CANVAS PHÁO HOA THẬT ================== */
     const canvas = document.getElementById('fwCanvas');
     const ctx = canvas.getContext('2d', { alpha: true });
     let W = window.innerWidth;
     let H = window.innerHeight;
-    let DPR = Math.min(window.devicePixelRatio || 1, 2); // Giới hạn DPR = 2 để không lag trên mobile
+    let DPR = Math.min(window.devicePixelRatio || 1, 2);
 
     function resizeCanvas() {
       W = window.innerWidth;
@@ -552,9 +586,8 @@
     window.addEventListener('resize', resizeCanvas);
 
     const particles = [];
-    const MAX_PARTICLES = 520; // vừa đủ đẹp, mượt trên mobile
+    const MAX_PARTICLES = 520;
 
-    // Tạo 1 hạt pháo hoa mảnh
     function spawnParticle(x, y, color, opts = {}) {
       if (particles.length >= MAX_PARTICLES) return;
       const angle = opts.angle !== undefined ? opts.angle : Math.random() * Math.PI * 2;
@@ -577,12 +610,10 @@
         friction,
         trailX: x - Math.cos(angle) * trailLen,
         trailY: y - Math.sin(angle) * trailLen,
-        twinkle: Math.random() < 0.25,
-        fadeColor: opts.fadeColor || null
+        twinkle: Math.random() < 0.25
       });
     }
 
-    // Tạo 1 quả pháo hoa nhiều lớp, màu tách lớp rõ
     function spawnFirework(cx, cy, palette, opts = {}) {
       const layers = opts.layers || 2;
       const perLayer = opts.perLayer || 24;
@@ -592,7 +623,6 @@
         setTimeout(() => {
           const count = perLayer + Math.floor(Math.random() * 8);
           const speed = baseSpeed + layer * 60;
-          // Màu chính cho vòng ngoài, màu sáng hơn cho vòng trong
           const colorOuter = palette[Math.floor(Math.random() * palette.length)];
           const colorInner = palette[Math.floor(Math.random() * palette.length)];
 
@@ -611,7 +641,6 @@
             });
           }
 
-          // Tia lửa trắng vàng li ti ở tâm (chỉ lớp 0)
           if (layer === 0) {
             for (let i = 0; i < 8; i++) {
               spawnParticle(cx, cy, '#fff7d6', {
@@ -635,12 +664,10 @@
       const dt = Math.min(0.04, (now - lastTime) / 1000);
       lastTime = now;
 
-      // Xóa mờ dần nhẹ để tạo đuôi tan tự nhiên (không bết sáng)
       ctx.globalCompositeOperation = 'destination-out';
       ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
       ctx.fillRect(0, 0, W, H);
 
-      // Cộng sáng nhẹ nhàng
       ctx.globalCompositeOperation = 'lighter';
       ctx.lineCap = 'round';
 
@@ -652,11 +679,9 @@
           continue;
         }
 
-        // Vật lý
         p.vx *= p.friction;
         p.vy = p.vy * p.friction + p.gravity * dt;
 
-        // Vị trí đuôi bám theo đầu một khoảng ngắn → tạo giọt dài
         const trailFactor = 0.78;
         p.trailX = p.trailX * trailFactor + p.x * (1 - trailFactor);
         p.trailY = p.trailY * trailFactor + p.y * (1 - trailFactor);
@@ -667,7 +692,6 @@
         const progress = p.age / p.life;
         const alpha = Math.max(0, (1 - progress) * (p.twinkle ? (0.55 + Math.random() * 0.45) : 1));
 
-        // Vẽ GIỌT MẢNH: đường nối từ đuôi đến đầu
         ctx.beginPath();
         ctx.lineWidth = Math.max(0.6, p.size * (1 - progress * 0.55));
         ctx.strokeStyle = p.color;
@@ -676,7 +700,6 @@
         ctx.lineTo(p.x, p.y);
         ctx.stroke();
 
-        // Đầu giọt nhỏ, sáng hơn
         ctx.beginPath();
         ctx.arc(p.x, p.y, Math.max(0.5, p.size * (1 - progress * 0.4)), 0, Math.PI * 2);
         ctx.fillStyle = p.color;
@@ -822,7 +845,6 @@
         accent:'#a78bfa', border:'rgba(139,92,246,0.5)', acbg:'rgba(139,92,246,0.08)', shadow:'rgba(139,92,246,0.18)' }
     ];
 
-    // Bảng màu pháo hoa tách lớp rõ (màu đậm + màu sáng) — không bết trắng
     const fireworkPalettes = [
       ['#ffd700','#ff8a00','#ffb347','#ffe066','#ff5f6d','#fff1a8'],
       ['#ff4d4d','#ff7b3c','#ffd93d','#ff6b6b','#ffa94d','#ffe0b2'],
