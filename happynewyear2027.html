@@ -25,89 +25,54 @@
   <meta name="twitter:description" content="Chúc các bạn TST, Chúc các bạn ngành BHXH, chúc tất cả mọi người một năm mới tràn đầy niềm vui, sức khoẻ và thành công!">
   <meta name="twitter:image" content="https://happy-new-year-2027.vercel.app/thumbnail.png">
 
-  <!-- Favicon (icon nhỏ trên tab trình duyệt) -->
+  <!-- Favicon -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎉</text></svg>">
 
   <!-- ========== STYLE ========== -->
   <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
 
     :root {
-      --c1: #ffd700;
-      --c2: #ff5f6d;
-      --c3: #ffb347;
-      --bg1: #14162e;
-      --bg2: #070810;
-      --glow1: rgba(255, 215, 0, 0.12);
-      --glow2: rgba(255, 80, 120, 0.15);
-      --accent: #ffd966;
-      --accent-border: rgba(255, 215, 0, 0.5);
-      --accent-bg: rgba(255, 215, 0, 0.08);
-      --accent-shadow: rgba(255, 215, 0, 0.15);
+      --c1: #ffd700; --c2: #ff5f6d; --c3: #ffb347;
+      --bg1: #14162e; --bg2: #070810;
+      --glow1: rgba(255, 215, 0, 0.12); --glow2: rgba(255, 80, 120, 0.15);
+      --accent: #ffd966; --accent-border: rgba(255, 215, 0, 0.5);
+      --accent-bg: rgba(255, 215, 0, 0.08); --accent-shadow: rgba(255, 215, 0, 0.15);
     }
 
     body {
       font-family: 'Segoe UI', 'Poppins', system-ui, sans-serif;
-      background: #0b0c1e;
-      color: #fff;
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      position: relative;
+      background: #0b0c1e; color: #fff;
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      overflow: hidden; position: relative;
+      user-select: none;
     }
 
-    /* Nền sao + gradient */
     .background {
-      position: fixed;
-      inset: 0;
+      position: fixed; inset: 0;
       background:
         radial-gradient(ellipse at 20% 30%, var(--glow1), transparent 55%),
         radial-gradient(ellipse at 80% 70%, var(--glow2), transparent 55%),
         radial-gradient(ellipse at 50% 50%, var(--bg1) 0%, var(--bg2) 100%);
-      z-index: 0;
-      transition: background 1s ease;
+      z-index: 0; transition: background 1s ease;
     }
 
-    /* Sao lấp lánh */
-    .stars {
-      position: fixed;
-      inset: 0;
-      z-index: 1;
-      pointer-events: none;
-    }
+    .stars { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
     .stars span {
-      position: absolute;
-      width: 2px;
-      height: 2px;
-      background: #fff;
-      border-radius: 50%;
-      opacity: 0.7;
-      animation: twinkle 3s infinite ease-in-out;
+      position: absolute; width: 2px; height: 2px; background: #fff;
+      border-radius: 50%; opacity: 0.7; animation: twinkle 3s infinite ease-in-out;
     }
     @keyframes twinkle {
       0%, 100% { opacity: 0.15; transform: scale(0.8); }
       50% { opacity: 1; transform: scale(1.3); }
     }
 
-    /* Pháo hoa CSS */
     .fireworks {
-      position: fixed;
-      inset: 0;
-      z-index: 2;
-      pointer-events: none;
-      overflow: hidden;
+      position: fixed; inset: 0; z-index: 2;
+      pointer-events: none; overflow: hidden;
     }
     .spark {
-      position: absolute;
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
+      position: absolute; width: 6px; height: 6px; border-radius: 50%;
       animation: burst 2.8s infinite ease-out;
     }
     @keyframes burst {
@@ -115,32 +80,35 @@
       100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
     }
 
-    /* Nội dung chính */
+    /* Pháo hoa thật (dùng cho click) */
+    .real-fireworks {
+      position: fixed; inset: 0; z-index: 3;
+      pointer-events: none; overflow: hidden;
+    }
+    .particle {
+      position: absolute; border-radius: 50%;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+    .trail {
+      position: absolute; border-radius: 50%;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
     .hero {
-      position: relative;
-      z-index: 10;
-      text-align: center;
-      padding: 2rem 1.5rem;
-      max-width: 900px;
-      width: 100%;
+      position: relative; z-index: 10; text-align: center;
+      padding: 2rem 1.5rem; max-width: 900px; width: 100%;
     }
 
     .badge {
-      display: inline-block;
-      padding: 0.45rem 1.4rem;
-      border-radius: 50px;
-      border: 1px solid var(--accent-border);
-      background: var(--accent-bg);
-      color: var(--accent);
-      font-size: 0.85rem;
-      letter-spacing: 4px;
-      text-transform: uppercase;
-      font-weight: 600;
-      margin-bottom: 1.5rem;
-      backdrop-filter: blur(6px);
-      box-shadow: 0 0 25px var(--accent-shadow);
-      transition: all 1s ease;
-      animation: badgeFloat 4s ease-in-out infinite;
+      display: inline-block; padding: 0.45rem 1.4rem;
+      border-radius: 50px; border: 1px solid var(--accent-border);
+      background: var(--accent-bg); color: var(--accent);
+      font-size: 0.85rem; letter-spacing: 4px; text-transform: uppercase;
+      font-weight: 600; margin-bottom: 1.5rem;
+      backdrop-filter: blur(6px); box-shadow: 0 0 25px var(--accent-shadow);
+      transition: all 1s ease; animation: badgeFloat 4s ease-in-out infinite;
     }
     @keyframes badgeFloat {
       0%, 100% { transform: translateY(0); }
@@ -149,16 +117,12 @@
 
     h1 {
       font-size: clamp(2.8rem, 9vw, 6.2rem);
-      line-height: 1.05;
-      font-weight: 800;
-      letter-spacing: -1px;
+      line-height: 1.05; font-weight: 800; letter-spacing: -1px;
       background: linear-gradient(180deg, #fff 0%, var(--c1) 55%, var(--c3) 100%);
-      -webkit-background-clip: text;
-      background-clip: text;
+      -webkit-background-clip: text; background-clip: text;
       -webkit-text-fill-color: transparent;
       text-shadow: 0 0 60px var(--accent-shadow);
-      margin-bottom: 1.2rem;
-      transition: all 1s ease;
+      margin-bottom: 1.2rem; transition: all 1s ease;
       animation: titleShine 6s ease-in-out infinite;
     }
     @keyframes titleShine {
@@ -166,14 +130,10 @@
       50% { filter: brightness(1.15); transform: scale(1.015); }
     }
     h1 span {
-      display: block;
-      font-size: 0.65em;
-      letter-spacing: 2px;
-      margin-top: 0.3rem;
+      display: block; font-size: 0.65em; letter-spacing: 2px; margin-top: 0.3rem;
       background: linear-gradient(90deg, var(--c3), var(--c2), var(--c1), var(--c3));
       background-size: 300% 100%;
-      -webkit-background-clip: text;
-      background-clip: text;
+      -webkit-background-clip: text; background-clip: text;
       -webkit-text-fill-color: transparent;
       animation: gradientFlow 5s linear infinite;
     }
@@ -182,22 +142,38 @@
       100% { background-position: 300% 50%; }
     }
 
-    /* Lời chúc xuống dòng + hiệu ứng động */
+    /* Lời chúc — clickable */
     .wishes {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 0.55rem;
-      margin-bottom: 2.4rem;
+      display: flex; flex-direction: column; align-items: center;
+      gap: 0.55rem; margin-bottom: 2.4rem;
+      cursor: pointer;
+      transition: transform 0.25s ease;
     }
+    .wishes:hover {
+      transform: scale(1.02);
+    }
+    .wishes:active {
+      transform: scale(0.98);
+    }
+    .wishes::after {
+      content: '👆 Nhấn để bắn pháo hoa';
+      display: block;
+      margin-top: 0.6rem;
+      font-size: 0.78rem;
+      letter-spacing: 1.5px;
+      color: rgba(255, 255, 255, 0.45);
+      animation: hintPulse 2s ease-in-out infinite;
+    }
+    @keyframes hintPulse {
+      0%, 100% { opacity: 0.4; }
+      50% { opacity: 0.95; }
+    }
+
     .wish-line {
       font-size: clamp(1rem, 2.4vw, 1.28rem);
-      font-weight: 400;
-      letter-spacing: 0.4px;
-      line-height: 1.6;
+      font-weight: 400; letter-spacing: 0.4px; line-height: 1.6;
       color: rgba(255, 255, 255, 0.85);
-      opacity: 0;
-      transform: translateY(18px);
+      opacity: 0; transform: translateY(18px);
       animation:
         wishFadeIn 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards,
         wishFloat 4.5s ease-in-out infinite;
@@ -215,22 +191,14 @@
       50% { transform: translateY(-4px); }
     }
     .wish-line strong {
-      font-weight: 700;
-      color: var(--accent);
+      font-weight: 700; color: var(--accent);
       transition: color 1s ease;
-      position: relative;
-      display: inline-block;
+      position: relative; display: inline-block;
       animation: strongGlow 3.2s ease-in-out infinite;
     }
     @keyframes strongGlow {
-      0%, 100% {
-        text-shadow: 0 0 6px var(--accent-shadow);
-        filter: brightness(1);
-      }
-      50% {
-        text-shadow: 0 0 18px var(--accent), 0 0 30px var(--accent-shadow);
-        filter: brightness(1.25);
-      }
+      0%, 100% { text-shadow: 0 0 6px var(--accent-shadow); filter: brightness(1); }
+      50% { text-shadow: 0 0 18px var(--accent), 0 0 30px var(--accent-shadow); filter: brightness(1.25); }
     }
     .wish-line.wish-long {
       font-size: clamp(0.92rem, 2.1vw, 1.12rem);
@@ -240,18 +208,14 @@
 
     /* Đồng hồ đếm ngược */
     .countdown {
-      display: flex;
-      justify-content: center;
+      display: flex; justify-content: center;
       gap: clamp(0.7rem, 2.5vw, 1.8rem);
-      margin-bottom: 2.4rem;
-      flex-wrap: wrap;
+      margin-bottom: 2.4rem; flex-wrap: wrap;
     }
     .time-box {
       background: rgba(255, 255, 255, 0.05);
       border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 18px;
-      padding: 1.1rem 1.4rem;
-      min-width: 92px;
+      border-radius: 18px; padding: 1.1rem 1.4rem; min-width: 92px;
       backdrop-filter: blur(12px);
       box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
       transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s;
@@ -262,35 +226,24 @@
       box-shadow: 0 8px 30px var(--accent-shadow);
     }
     .time-box .number {
-      font-size: clamp(2rem, 5vw, 3rem);
-      font-weight: 800;
+      font-size: clamp(2rem, 5vw, 3rem); font-weight: 800;
       background: linear-gradient(180deg, #fff, var(--c1));
-      -webkit-background-clip: text;
-      background-clip: text;
-      -webkit-text-fill-color: transparent;
-      line-height: 1;
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent; line-height: 1;
       transition: all 1s ease;
     }
     .time-box .label {
-      font-size: 0.72rem;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.55);
-      margin-top: 0.4rem;
+      font-size: 0.72rem; letter-spacing: 2px; text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.55); margin-top: 0.4rem;
     }
 
-    /* Nút hành động */
+    /* Nút */
     .btn {
-      display: inline-block;
-      padding: 1rem 2.8rem;
-      border-radius: 60px;
-      font-size: 1.05rem;
-      font-weight: 700;
-      letter-spacing: 1px;
+      display: inline-block; padding: 1rem 2.8rem; border-radius: 60px;
+      font-size: 1.05rem; font-weight: 700; letter-spacing: 1px;
       color: #1a1300;
       background: linear-gradient(135deg, var(--c1), var(--c3) 55%, var(--c2));
-      border: none;
-      cursor: pointer;
+      border: none; cursor: pointer;
       box-shadow: 0 12px 40px var(--accent-shadow);
       transition: transform 0.3s, box-shadow 0.3s, background 1s ease;
       text-decoration: none;
@@ -305,36 +258,20 @@
       box-shadow: 0 18px 55px var(--accent-shadow);
       animation-play-state: paused;
     }
-    .btn:active {
-      transform: scale(0.98);
-    }
+    .btn:active { transform: scale(0.98); }
 
-    /* Dòng chữ nhỏ dưới cùng */
     .footer-note {
-      position: fixed;
-      bottom: 1.4rem;
-      left: 0;
-      right: 0;
-      text-align: center;
-      font-size: 0.78rem;
-      color: rgba(255, 255, 255, 0.35);
-      letter-spacing: 2px;
-      z-index: 10;
-      pointer-events: none;
+      position: fixed; bottom: 1.4rem; left: 0; right: 0;
+      text-align: center; font-size: 0.78rem;
+      color: rgba(255, 255, 255, 0.35); letter-spacing: 2px;
+      z-index: 10; pointer-events: none;
     }
 
-    /* Trang trí quầng sáng */
     .glow {
-      position: fixed;
-      width: 600px;
-      height: 600px;
-      border-radius: 50%;
+      position: fixed; width: 600px; height: 600px; border-radius: 50%;
       background: radial-gradient(circle, var(--accent-shadow), transparent 70%);
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      z-index: 1;
-      pointer-events: none;
+      top: 50%; left: 50%; transform: translate(-50%, -50%);
+      z-index: 1; pointer-events: none;
       animation: pulseGlow 6s ease-in-out infinite;
       transition: background 1s ease;
     }
@@ -343,30 +280,18 @@
       50% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
     }
 
-    /* Chỉ báo theme */
     .theme-indicator {
-      position: fixed;
-      top: 1.4rem;
-      right: 1.6rem;
-      z-index: 20;
-      font-size: 0.72rem;
-      letter-spacing: 2px;
+      position: fixed; top: 1.4rem; right: 1.6rem; z-index: 20;
+      font-size: 0.72rem; letter-spacing: 2px;
       color: rgba(255, 255, 255, 0.4);
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid rgba(255, 255, 255, 0.12);
-      padding: 0.35rem 0.9rem;
-      border-radius: 40px;
-      backdrop-filter: blur(8px);
-      transition: all 1s ease;
+      padding: 0.35rem 0.9rem; border-radius: 40px;
+      backdrop-filter: blur(8px); transition: all 1s ease;
     }
-    .theme-indicator b {
-      color: var(--accent);
-      transition: color 1s ease;
-    }
+    .theme-indicator b { color: var(--accent); transition: color 1s ease; }
 
-    .hero, .badge, .btn, .time-box, .glow {
-      transition: all 1s ease;
-    }
+    .hero, .badge, .btn, .time-box, .glow { transition: all 1s ease; }
   </style>
 </head>
 <body>
@@ -375,6 +300,7 @@
   <div class="glow"></div>
   <div class="stars" id="stars"></div>
   <div class="fireworks" id="fireworks"></div>
+  <div class="real-fireworks" id="realFireworks"></div>
 
   <div class="theme-indicator">THEME <b id="themeNum">01</b>/20</div>
 
@@ -386,6 +312,7 @@
       <span>2027</span>
     </h1>
 
+    <!-- CLICK VÀO ĐÂY ĐỂ BẮN PHÁO HOA + ĐỔI THEME -->
     <div class="wishes" id="wishes">
       <p class="wish-line"><strong>Chúc các bạn TST</strong></p>
       <p class="wish-line"><strong>Chúc các bạn ngành BHXH</strong></p>
@@ -432,7 +359,7 @@
       starsContainer.appendChild(star);
     }
 
-    /* ================== PHÁO HOA ================== */
+    /* ================== PHÁO HOA NỀN (CSS) ================== */
     const fireworksContainer = document.getElementById('fireworks');
     let currentColors = ['#ffd700', '#ff5f6d', '#ffb347', '#fbbf24', '#ff8a00'];
 
@@ -465,16 +392,172 @@
     setTimeout(() => autoFireworks(), 500);
     setInterval(autoFireworks, 1800);
 
-    document.getElementById('celebrateBtn').addEventListener('click', (e) => {
-      e.preventDefault();
-      for (let i = 0; i < 5; i++) {
-        setTimeout(() => {
-          const x = window.innerWidth * (0.2 + Math.random() * 0.6);
-          const y = window.innerHeight * (0.2 + Math.random() * 0.5);
-          createBurst(x, y, 26, 220);
-        }, i * 150);
+    /* ================== PHÁO HOA THẬT (CHO CLICK) ================== */
+    const realFW = document.getElementById('realFireworks');
+    let particleCount = 0;
+    const MAX_PARTICLES = 600; // giới hạn để không lag
+
+    function canAddParticles(n) {
+      return particleCount + n <= MAX_PARTICLES;
+    }
+
+    // Tạo 1 hạt particle rơi với trail (vệt lửa)
+    function createParticle(x, y, color, opts = {}) {
+      if (!canAddParticles(1)) return;
+      particleCount++;
+
+      const size = opts.size || (2 + Math.random() * 4);
+      const life = opts.life || (900 + Math.random() * 1400);
+      const angle = opts.angle !== undefined ? opts.angle : Math.random() * Math.PI * 2;
+      const speed = opts.speed || (60 + Math.random() * 200);
+      const gravity = opts.gravity !== undefined ? opts.gravity : 220;
+      const friction = opts.friction !== undefined ? opts.friction : 0.985;
+
+      const el = document.createElement('div');
+      el.className = 'particle';
+      el.style.width = size + 'px';
+      el.style.height = size + 'px';
+      el.style.background = color;
+      el.style.boxShadow = `0 0 ${size * 3}px ${size}px ${color}`;
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+      el.style.opacity = '1';
+      realFW.appendChild(el);
+
+      let vx = Math.cos(angle) * speed;
+      let vy = Math.sin(angle) * speed;
+      let px = x, py = y;
+      const start = performance.now();
+      let trailTimer = 0;
+      const trailColor = color;
+
+      function animate(now) {
+        const t = now - start;
+        if (t > life) {
+          el.remove();
+          particleCount--;
+          return;
+        }
+
+        // Vật lý đơn giản
+        vx *= friction;
+        vy = vy * friction + gravity * 0.016;
+        px += vx * 0.016;
+        py += vy * 0.016;
+
+        const progress = t / life;
+        const opacity = Math.max(0, 1 - progress);
+        const scale = Math.max(0.3, 1 - progress * 0.7);
+
+        el.style.transform = `translate(${px - x}px, ${py - y}px) scale(${scale})`;
+        el.style.opacity = opacity;
+
+        // Tạo vệt lửa (trail) mỗi vài frame
+        trailTimer += 16;
+        if (trailTimer > 40 && progress < 0.7 && canAddParticles(1)) {
+          trailTimer = 0;
+          createTrail(px, py, trailColor, size * 0.7, 300 + Math.random() * 200);
+        }
+
+        requestAnimationFrame(animate);
       }
-    });
+      requestAnimationFrame(animate);
+    }
+
+    // Vệt lửa phía sau hạt
+    function createTrail(x, y, color, size, life) {
+      if (!canAddParticles(1)) return;
+      particleCount++;
+
+      const el = document.createElement('div');
+      el.className = 'trail';
+      el.style.width = size + 'px';
+      el.style.height = size + 'px';
+      el.style.background = color;
+      el.style.boxShadow = `0 0 ${size * 2}px ${size * 0.6}px ${color}88`;
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+      el.style.opacity = '0.7';
+      realFW.appendChild(el);
+
+      const start = performance.now();
+      function animate(now) {
+        const t = now - start;
+        if (t > life) {
+          el.remove();
+          particleCount--;
+          return;
+        }
+        const p = t / life;
+        el.style.opacity = String((1 - p) * 0.6);
+        el.style.transform = `scale(${1 - p * 0.6})`;
+        requestAnimationFrame(animate);
+      }
+      requestAnimationFrame(animate);
+    }
+
+    // Tạo 1 quả pháo hoa nhiều tầng, nhiều màu
+    function createRealFirework(cx, cy, palette, opts = {}) {
+      const layers = opts.layers || 3;
+      const perLayer = opts.perLayer || 26;
+
+      for (let layer = 0; layer < layers; layer++) {
+        setTimeout(() => {
+          const count = perLayer + Math.floor(Math.random() * 12);
+          const baseSpeed = 90 + layer * 80 + Math.random() * 40;
+          const color = palette[Math.floor(Math.random() * palette.length)];
+          const color2 = palette[Math.floor(Math.random() * palette.length)];
+
+          // Vòng chính
+          for (let i = 0; i < count; i++) {
+            const angle = (Math.PI * 2 * i) / count + Math.random() * 0.25;
+            const speed = baseSpeed * (0.75 + Math.random() * 0.55);
+            createParticle(cx, cy, Math.random() < 0.5 ? color : color2, {
+              angle,
+              speed,
+              size: 2.2 + Math.random() * 3.5,
+              life: 1000 + Math.random() * 1400,
+              gravity: 180 + Math.random() * 80,
+              friction: 0.978
+            });
+          }
+
+          // Thêm "hoa giấy" – các hạt lấp lánh bay chậm
+          if (layer === 0) {
+            for (let i = 0; i < 10; i++) {
+              createParticle(cx, cy, '#ffffff', {
+                angle: Math.random() * Math.PI * 2,
+                speed: 40 + Math.random() * 60,
+                size: 1.5 + Math.random() * 2,
+                life: 1500 + Math.random() * 800,
+                gravity: 60,
+                friction: 0.965
+              });
+            }
+          }
+        }, layer * 120);
+      }
+    }
+
+    // Bắn một loạt pháo hoa hoành tráng
+    function grandFinale(cx, cy, palette) {
+      const spots = [
+        { x: cx, y: cy, delay: 0 },
+        { x: window.innerWidth * 0.2, y: window.innerHeight * 0.28, delay: 180 },
+        { x: window.innerWidth * 0.8, y: window.innerHeight * 0.28, delay: 320 },
+        { x: window.innerWidth * 0.35, y: window.innerHeight * 0.22, delay: 480 },
+        { x: window.innerWidth * 0.65, y: window.innerHeight * 0.22, delay: 620 },
+        { x: window.innerWidth * 0.5, y: window.innerHeight * 0.15, delay: 800 }
+      ];
+      spots.forEach(s => {
+        setTimeout(() => {
+          createRealFirework(s.x, s.y, palette, {
+            layers: 3 + Math.floor(Math.random() * 2),
+            perLayer: 22 + Math.floor(Math.random() * 10)
+          });
+        }, s.delay);
+      });
+    }
 
     /* ================== ĐỒNG HỒ ĐẾM NGƯỢC ================== */
     const targetDate = new Date('2027-01-01T00:00:00').getTime();
@@ -505,7 +588,7 @@
     updateCountdown();
     setInterval(updateCountdown, 1000);
 
-    /* ================== 20 THEME GIAO DIỆN ================== */
+    /* ================== 20 THEME ================== */
     const themes = [
       { c1:'#ffd700', c2:'#ff5f6d', c3:'#ffb347', bg1:'#14162e', bg2:'#070810',
         glow1:'rgba(255,215,0,0.12)', glow2:'rgba(255,80,120,0.15)',
@@ -570,30 +653,53 @@
     ];
 
     const fireworkPalettes = [
-      ['#ffd700','#ff5f6d','#ffb347','#fbbf24','#ff8a00'],
-      ['#ff4d4d','#ff9a3c','#ffd93d','#ff6b6b','#ffa94d'],
-      ['#34d399','#22d3ee','#a7f3d0','#6ee7b7','#67e8f9'],
-      ['#c084fc','#f472b6','#e9d5ff','#d8b4fe','#f0abfc'],
-      ['#60a5fa','#38bdf8','#bfdbfe','#93c5fd','#7dd3fc'],
-      ['#fb7185','#fda4af','#fecdd3','#f9a8d4','#fbcfe8'],
-      ['#4ade80','#a3e635','#bbf7d0','#86efac','#bef264'],
-      ['#fb923c','#f97316','#fed7aa','#fdba74','#ffedd5'],
-      ['#a855f7','#6366f1','#ddd6fe','#c4b5fd','#818cf8'],
-      ['#e11d48','#f43f5e','#fda4af','#fb7185','#fecdd3'],
-      ['#facc15','#a3e635','#fef08a','#fde047','#d9f99d'],
-      ['#67e8f9','#a5f3fc','#cffafe','#22d3ee','#ecfeff'],
-      ['#e879f9','#f472b6','#fae8ff','#f0abfc','#fbcfe8'],
-      ['#84cc16','#65a30d','#d9f99d','#a3e635','#bef264'],
-      ['#f59e0b','#ef4444','#fde68a','#fbbf24','#fca5a5'],
-      ['#3b82f6','#1d4ed8','#93c5fd','#60a5fa','#bfdbfe'],
-      ['#f87171','#fb923c','#fecaca','#fca5a5','#fdba74'],
-      ['#2dd4bf','#14b8a6','#99f6e4','#5eead4','#ccfbf1'],
-      ['#d97706','#f59e0b','#fde68a','#fbbf24','#fef3c7'],
-      ['#8b5cf6','#ec4899','#e9d5ff','#a78bfa','#f9a8d4']
+      ['#ffd700','#ff5f6d','#ffb347','#fbbf24','#ff8a00','#fff8dc'],
+      ['#ff4d4d','#ff9a3c','#ffd93d','#ff6b6b','#ffa94d','#fff0e0'],
+      ['#34d399','#22d3ee','#a7f3d0','#6ee7b7','#67e8f9','#ecfeff'],
+      ['#c084fc','#f472b6','#e9d5ff','#d8b4fe','#f0abfc','#fce7f3'],
+      ['#60a5fa','#38bdf8','#bfdbfe','#93c5fd','#7dd3fc','#eff6ff'],
+      ['#fb7185','#fda4af','#fecdd3','#f9a8d4','#fbcfe8','#fff1f2'],
+      ['#4ade80','#a3e635','#bbf7d0','#86efac','#bef264','#f0fdf4'],
+      ['#fb923c','#f97316','#fed7aa','#fdba74','#ffedd5','#fff7ed'],
+      ['#a855f7','#6366f1','#ddd6fe','#c4b5fd','#818cf8','#eef2ff'],
+      ['#e11d48','#f43f5e','#fda4af','#fb7185','#fecdd3','#fff1f2'],
+      ['#facc15','#a3e635','#fef08a','#fde047','#d9f99d','#fefce8'],
+      ['#67e8f9','#a5f3fc','#cffafe','#22d3ee','#ecfeff','#f0fdff'],
+      ['#e879f9','#f472b6','#fae8ff','#f0abfc','#fbcfe8','#fdf4ff'],
+      ['#84cc16','#65a30d','#d9f99d','#a3e635','#bef264','#f7fee7'],
+      ['#f59e0b','#ef4444','#fde68a','#fbbf24','#fca5a5','#fffbeb'],
+      ['#3b82f6','#1d4ed8','#93c5fd','#60a5fa','#bfdbfe','#eff6ff'],
+      ['#f87171','#fb923c','#fecaca','#fca5a5','#fdba74','#fff7ed'],
+      ['#2dd4bf','#14b8a6','#99f6e4','#5eead4','#ccfbf1','#f0fdfa'],
+      ['#d97706','#f59e0b','#fde68a','#fbbf24','#fef3c7','#fffbeb'],
+      ['#8b5cf6','#ec4899','#e9d5ff','#a78bfa','#f9a8d4','#fdf4ff']
     ];
 
     let themeIndex = 0;
     const themeNumEl = document.getElementById('themeNum');
+
+    const badges = [
+      '✨ Chào đón năm mới ✨',
+      '🎊 Đón Tết 2027 🎊',
+      '🌟 Khởi đầu rực rỡ 🌟',
+      '🎆 Đêm giao thừa 🎆',
+      '🥂 Nâng ly chào 2027 🥂',
+      '🎇 Bừng sáng năm mới 🎇',
+      '🍀 May mắn cả năm 🍀',
+      '💫 Vạn sự như ý 💫',
+      '🎉 Hân hoan đón xuân 🎉',
+      '❤️ An khang thịnh vượng ❤️',
+      '🌈 Cầu mong bình an 🌈',
+      '🏮 Đón xuân sum vầy 🏮',
+      '🎁 Phát tài phát lộc 🎁',
+      '🌺 Hoa nở đón năm mới 🌺',
+      '⭐ Thành công rực rỡ ⭐',
+      '🔥 Nhiệt huyết 2027 🔥',
+      '💎 Quý giá từng khoảnh khắc 💎',
+      '🌙 Đêm huyền diệu 🌙',
+      '☀️ Ngày rạng rỡ ☀️',
+      '🎯 Chinh phục đỉnh cao 🎯'
+    ];
 
     function applyTheme(index) {
       const t = themes[index];
@@ -613,38 +719,74 @@
 
       currentColors = fireworkPalettes[index];
       themeNumEl.textContent = String(index + 1).padStart(2, '0');
-
-      const badges = [
-        '✨ Chào đón năm mới ✨',
-        '🎊 Đón Tết 2027 🎊',
-        '🌟 Khởi đầu rực rỡ 🌟',
-        '🎆 Đêm giao thừa 🎆',
-        '🥂 Nâng ly chào 2027 🥂',
-        '🎇 Bừng sáng năm mới 🎇',
-        '🍀 May mắn cả năm 🍀',
-        '💫 Vạn sự như ý 💫',
-        '🎉 Hân hoan đón xuân 🎉',
-        '❤️ An khang thịnh vượng ❤️',
-        '🌈 Cầu mong bình an 🌈',
-        '🏮 Đón xuân sum vầy 🏮',
-        '🎁 Phát tài phát lộc 🎁',
-        '🌺 Hoa nở đón năm mới 🌺',
-        '⭐ Thành công rực rỡ ⭐',
-        '🔥 Nhiệt huyết 2027 🔥',
-        '💎 Quý giá từng khoảnh khắc 💎',
-        '🌙 Đêm huyền diệu 🌙',
-        '☀️ Ngày rạng rỡ ☀️',
-        '🎯 Chinh phục đỉnh cao 🎯'
-      ];
       document.getElementById('badge').textContent = badges[index];
+    }
+
+    function nextTheme() {
+      themeIndex = (themeIndex + 1) % themes.length;
+      applyTheme(themeIndex);
     }
 
     applyTheme(0);
 
-    setInterval(() => {
-      themeIndex = (themeIndex + 1) % themes.length;
-      applyTheme(themeIndex);
-    }, 10000);
+    // Tự động đổi theme mỗi 10 giây
+    let autoThemeTimer = setInterval(nextTheme, 10000);
+
+    /* ================== CLICK VÀO LỜI CHÚC ================== */
+    function celebrateAtClick(cx, cy) {
+      const palette = fireworkPalettes[themeIndex];
+      // Bắn 1 quả lớn ngay điểm click
+      createRealFirework(cx, cy, palette, { layers: 4, perLayer: 30 });
+      // Bắn thêm 2 quả hai bên
+      setTimeout(() => {
+        createRealFirework(
+          window.innerWidth * (0.15 + Math.random() * 0.15),
+          window.innerHeight * (0.2 + Math.random() * 0.25),
+          palette, { layers: 3, perLayer: 26 }
+        );
+      }, 200);
+      setTimeout(() => {
+        createRealFirework(
+          window.innerWidth * (0.7 + Math.random() * 0.15),
+          window.innerHeight * (0.2 + Math.random() * 0.25),
+          palette, { layers: 3, perLayer: 26 }
+        );
+      }, 380);
+    }
+
+    const wishesEl = document.getElementById('wishes');
+    wishesEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const rect = wishesEl.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      celebrateAtClick(cx, cy);
+      // Đổi theme ngay lập tức khi click
+      nextTheme();
+      // Reset auto timer để không đổi ngay sau đó
+      clearInterval(autoThemeTimer);
+      autoThemeTimer = setInterval(nextTheme, 10000);
+    });
+
+    /* ================== NÚT CHÚC MỪNG ================== */
+    document.getElementById('celebrateBtn').addEventListener('click', (e) => {
+      e.preventDefault();
+      const palette = fireworkPalettes[themeIndex];
+      // Đại tiệc pháo hoa
+      grandFinale(window.innerWidth / 2, window.innerHeight * 0.4, palette);
+      // Đổi theme
+      nextTheme();
+      clearInterval(autoThemeTimer);
+      autoThemeTimer = setInterval(nextTheme, 10000);
+    });
+
+    // Click vào khoảng trống nền → bắn pháo hoa nhỏ + đổi theme
+    document.addEventListener('click', (e) => {
+      // Bỏ qua nếu click vào wishes hoặc nút (đã xử lý riêng)
+      if (e.target.closest('#wishes') || e.target.closest('.btn')) return;
+      const palette = fireworkPalettes[themeIndex];
+      createRealFirework(e.clientX, e.clientY, palette, { layers: 2, perLayer: 18 });
+    });
   </script>
 </body>
 </html>
