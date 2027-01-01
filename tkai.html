@@ -3,8 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PDF/Ảnh → Excel | Gemini Vision + Cảnh báo + Sort + Xem nguồn</title>
+<title>PDF/Ảnh → Excel | QR Web Scan + Gemini nhẹ + Xuất PDF gốc</title>
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
   :root{
@@ -12,11 +14,13 @@
     --ok:#16a34a;--err:#dc2626;--warn:#d97706;
     --warn-bg:#fffbeb;--warn-border:#f59e0b;
     --err-bg:#fef2f2;--err-border:#dc2626;
-    --vision:#0ea5e9;
+    --vision:#0ea5e9;--qr:#7c3aed;--qr-bg:#f3e8ff;--qr-border:#c084fc;
+    --drawer-w:480px;
   }
   *{box-sizing:border-box;}
   body{margin:0;padding:16px;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);}
-  .wrap{max-width:1600px;margin:0 auto;}
+  .wrap{max-width:1650px;margin:0 auto;transition:margin-right .25s;}
+  body.drawer-open .wrap{margin-right:calc(var(--drawer-w) + 16px);}
   header{background:linear-gradient(135deg,var(--primary),#3a9bf0);color:#fff;padding:18px 22px;border-radius:14px;}
   header h1{margin:0 0 4px;font-size:20px;}
   header p{margin:0;opacity:.92;font-size:13px;}
@@ -32,6 +36,11 @@
   .pdf-viewer-box .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
   .pdf-viewer-box .hint{font-size:12px;color:#0b5cad;margin-top:6px;line-height:1.5;}
   .pdf-cache-status{font-size:12px;color:#0369a1;font-weight:600;}
+
+  .qr-box{background:var(--qr-bg);border:1px solid var(--qr-border);border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:13px;}
+  .qr-box h3{margin:0 0 6px;font-size:14px;color:#6b21a8;}
+  .qr-box .hint{font-size:12px;color:#6b21a8;line-height:1.5;}
+  .qr-box code{background:#fff;padding:1px 5px;border-radius:4px;font-size:11.5px;color:#6b21a8;border:1px solid #d8b4fe;}
 
   .dropzone{border:2px dashed var(--border);border-radius:12px;padding:22px;text-align:center;cursor:pointer;background:#fafcff;}
   .dropzone.drag{border-color:var(--primary);background:#eef6ff;}
@@ -61,6 +70,8 @@
   .btn-warn{background:#fff;color:var(--warn);border:1px solid var(--warn-border);}
   .btn-view{background:#fff;color:#0b5cad;border:1px solid #93c5fd;}
   .btn-view:hover:not(:disabled){background:#eef6ff;}
+  .btn-pdf-export{background:#dc2626;color:#fff;}
+  .btn-pdf-export:hover:not(:disabled){background:#b91c1c;}
   .count{font-size:12px;color:var(--muted);margin-left:auto;}
   .selected-info{font-size:12px;color:var(--primary);font-weight:600;}
 
@@ -72,17 +83,19 @@
   .ok{color:var(--ok);font-weight:600;}
   .err{color:var(--err);font-weight:600;}
   .warn-txt{color:var(--warn);font-weight:600;}
+  .qr-txt{color:#7c3aed;font-weight:600;}
   .restore-msg{background:#dcfce7;border:1px solid #86efac;color:#166534;padding:8px 12px;border-radius:8px;font-size:13px;margin-bottom:10px;display:none;}
   .restore-msg.show{display:block;}
 
   .tag{display:inline-block;padding:1px 7px;border-radius:99px;font-size:11px;font-weight:700;margin-right:4px;}
   .tag.vision{background:#e0f2fe;color:#0369a1;}
+  .tag.qr{background:#f3e8ff;color:#6d28d9;}
   .tag.warn{background:#fef3c7;color:#92400e;}
   .tag.err{background:#fee2e2;color:#991b1b;}
   .tag.checked{background:#dcfce7;color:#166534;}
 
   .table-card{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:auto;max-height:75vh;}
-  table{width:100%;border-collapse:collapse;min-width:1850px;}
+  table{width:100%;border-collapse:collapse;min-width:2600px;}
   thead{position:sticky;top:0;z-index:3;}
   thead tr.head-row th{
     background:#f0f5fb;color:#28425e;font-size:12px;padding:9px 10px;text-align:left;
@@ -93,6 +106,7 @@
   thead tr.head-row th .sort-icon{font-size:10px;color:#8ba3bd;margin-left:4px;}
   thead tr.head-row th.sorted{color:var(--primary);}
   thead tr.head-row th.sorted .sort-icon{color:var(--primary);}
+  thead tr.head-row th.qr-th{background:#faf5ff;}
   thead tr.filter-row th{
     background:#f7fafd;padding:4px 6px;border-bottom:2px solid var(--border);
     position:sticky;top:33px;
@@ -113,6 +127,7 @@
   tr.row-warn:hover{background:#fef3c7;}
   tr.row-warn td:first-child{border-left:4px solid var(--warn-border);}
   tr.row-checked{background:#f0fdf4;}
+  tr.row-active{outline:2px solid var(--primary);outline-offset:-2px;}
 
   td.stt{font-weight:700;color:var(--primary);text-align:center;width:55px;}
   td.chk{text-align:center;width:36px;}
@@ -125,12 +140,15 @@
   td.field-warn input:focus{border-color:var(--warn);box-shadow:0 0 0 3px rgba(217,119,6,.15);}
   td.field-err input{border-color:var(--err-border);background:#fff5f5;}
   td.field-err input:focus{border-color:var(--err);box-shadow:0 0 0 3px rgba(220,38,38,.15);}
+  td.field-qr input{border-color:var(--qr-border);background:#faf5ff;}
   td.src{text-align:center;font-size:11px;white-space:nowrap;}
   td.warn-col{font-size:11.5px;max-width:260px;line-height:1.45;}
   td.warn-col .w-warn{color:#92400e;}
   td.warn-col .w-err{color:#991b1b;font-weight:700;}
   td.warn-col .w-note{color:#0369a1;font-style:italic;}
+  td.warn-col .w-qr{color:#7c3aed;font-style:italic;}
   .sig-info{font-size:11px;color:var(--muted);margin-top:2px;}
+  .qr-badge{display:inline-block;background:#f3e8ff;color:#6d28d9;padding:1px 6px;border-radius:99px;font-size:10px;font-weight:700;margin-left:4px;}
   .empty{padding:26px;text-align:center;color:var(--muted);}
   .note{margin-top:14px;padding:10px 14px;font-size:12px;color:#5a6b7d;background:#fff8e6;border:1px solid #f3e0a8;border-radius:10px;line-height:1.5;}
   .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;margin-top:10px;color:var(--muted);}
@@ -145,47 +163,42 @@
   .btn-pdf:hover:not(:disabled){background:#dbeafe;}
   .btn-pdf:disabled{background:#f3f4f6;color:#9ca3af;border-color:#d1d5db;cursor:pointer;}
 
-  .pdf-modal{
-    position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:9999;
-    display:none;align-items:center;justify-content:center;padding:20px;
+  .drawer{
+    position:fixed;top:0;right:0;height:100vh;width:var(--drawer-w);max-width:95vw;
+    background:#fff;border-left:1px solid var(--border);
+    box-shadow:-8px 0 30px rgba(0,0,0,.18);
+    display:flex;flex-direction:column;
+    transform:translateX(105%);transition:transform .25s ease;
+    z-index:9999;
   }
-  .pdf-modal.show{display:flex;}
-  .pdf-modal-box{
-    background:#fff;border-radius:12px;overflow:hidden;width:min(1100px,100%);
-    max-height:92vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.5);
-  }
-  .pdf-modal-header{
-    display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--border);
-    background:#f8fbff;
-  }
-  .pdf-modal-title{font-weight:700;font-size:14px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-  .pdf-modal-controls{display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
-  .pdf-modal-controls button{padding:5px 10px;font-size:12px;border-radius:6px;}
-  .pdf-modal-body{
-    flex:1;overflow:auto;background:#e9edf3;display:flex;justify-content:center;align-items:flex-start;
-    padding:16px;min-height:300px;
-  }
-  .pdf-modal-body canvas, .pdf-modal-body img{
-    background:#fff;box-shadow:0 4px 20px rgba(0,0,0,.15);max-width:100%;height:auto;
-  }
-  .pdf-modal-footer{
-    display:flex;align-items:center;gap:10px;padding:10px 16px;border-top:1px solid var(--border);
-    background:#f8fbff;font-size:12px;color:var(--muted);
-  }
-  .pdf-modal-footer .page-nav{display:flex;gap:6px;align-items:center;margin-left:auto;}
+  .drawer.open{transform:translateX(0);}
+  .drawer-resize{position:absolute;left:-4px;top:0;width:8px;height:100%;cursor:col-resize;background:transparent;}
+  .drawer-resize:hover{background:rgba(11,107,203,.15);}
+  .drawer-header{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--border);background:#f8fbff;flex-wrap:wrap;}
+  .drawer-title{font-weight:700;font-size:13.5px;flex:1;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .drawer-controls{display:flex;gap:5px;flex-wrap:wrap;align-items:center;}
+  .drawer-controls button{padding:5px 8px;font-size:11.5px;border-radius:5px;}
+  .drawer-body{flex:1;overflow:auto;background:#e9edf3;display:flex;justify-content:center;align-items:flex-start;padding:12px;}
+  .drawer-body canvas, .drawer-body img{background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.2);max-width:100%;height:auto;}
+  .drawer-footer{display:flex;align-items:center;gap:8px;padding:9px 14px;border-top:1px solid var(--border);background:#f8fbff;font-size:12px;color:var(--muted);flex-wrap:wrap;}
+  .drawer-footer .page-nav{display:flex;gap:5px;align-items:center;margin-left:auto;}
+  .drawer-footer input[type="number"]{width:60px;padding:4px 6px;border:1px solid var(--border);border-radius:4px;}
+  .drawer-tip{font-size:11px;color:#0b5cad;background:#eef6ff;border-top:1px solid #bfdbfe;padding:6px 14px;}
 
-  @media(max-width:600px){
-    body{padding:10px;}
-    header h1{font-size:17px;}
-    .pdf-modal-box{max-height:98vh;}
+  @media(max-width:900px){
+    .wrap, body.drawer-open .wrap{margin-right:0;}
+    .drawer{width:100vw;max-width:100vw;}
+    .drawer-resize{display:none;}
+    body.drawer-open{padding:0;}
   }
+  @media(max-width:600px){body{padding:10px;}header h1{font-size:17px;}}
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="wrap" id="mainWrap">
   <header>
-    <h1>📷 PDF + Ảnh → Excel | Gemini Vision + Cảnh báo + Sort + Xem nguồn</h1>
-    <p>Chọn/kéo thả <b>nhiều PDF + nhiều file ảnh (JPG, PNG, WEBP, BMP)</b> cùng lúc — Gemini đọc trực tiếp</p>
+    <h1>📷 PDF + Ảnh → Excel | QR Web Scan + Gemini Nhẹ + Xuất PDF gốc</h1>
+    <p>Quét mã QR trực tiếp trên trình duyệt (không tốn token) · Chuẩn hóa ngân hàng theo danh mục 49 NH</p>
   </header>
 
   <div class="restore-msg" id="restoreMsg"></div>
@@ -200,6 +213,15 @@
       <div class="hint">Lấy key tại <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a>. Key lưu localStorage.</div>
     </div>
 
+    <div class="qr-box">
+      <h3>📱 Quét QR trực tiếp trên web (KHÔNG tốn token Gemini)</h3>
+      <div class="hint">
+        Ứng dụng dùng <code>jsQR</code> quét ma trận QR trong mỗi trang → đọc chuỗi 13 trường (phân tách bằng dấu <code>|</code>):<br>
+        <code>CCCD | STTDV | Mã đơn vị | STTT | Đợt PS giảm | Họ tên | Ngày sinh | Giới tính | Mức đóng | Số tháng | Số tiền HT | Tỉ lệ | Tiền thu hồi</code><br>
+        Khi quét được QR → <b>CCCD, Họ tên, Ngày sinh, Giới tính, Mã BHXH</b> lấy luôn từ QR; <b>không</b> gửi các trường này cho Gemini. Chỉ gửi Gemini các trường còn lại (SĐT, tên ngân hàng, chủ TK).
+      </div>
+    </div>
+
     <div class="pdf-viewer-box">
       <h3>📎 Nạp PDF / ảnh để xem nguồn (KHÔNG chạy lại Gemini)</h3>
       <div class="row">
@@ -207,16 +229,15 @@
         <span class="pdf-cache-status" id="pdfCacheStatus">Chưa nạp file nguồn nào.</span>
       </div>
       <div class="hint">
-        Nút này <b>chỉ nạp file vào bộ nhớ</b> để bật nút <b>📄 Xem</b> ở cuối mỗi dòng — <b>không chạy Gemini</b>, <b>không đụng dữ liệu</b> đã lưu.<br>
-        Chấp nhận cả PDF và ảnh (JPG/PNG/WEBP/BMP). Khi tải lại trang và bấm 📄 Xem, ứng dụng sẽ tự mở hộp thoại chọn file.
+        Chỉ nạp file vào bộ nhớ để mở Drawer xem bên phải — <b>không chạy Gemini</b>. File PDF nạp vào đây cũng dùng cho nút <b>📑 Xuất PDF gốc</b>.
       </div>
       <input type="file" id="viewerFileInput" accept=".pdf,.jpg,.jpeg,.png,.webp,.bmp,application/pdf,image/*" multiple hidden>
     </div>
 
     <div class="dropzone" id="dropzone">
       <div class="icon">📂</div>
-      <p><b>Kéo thả PDF / Ảnh để CHẠY GEMINI</b> hoặc <b>bấm chọn</b> — hỗ trợ nhiều file liên tiếp</p>
-      <p>Hỗ trợ: PDF, JPG, JPEG, PNG, WEBP, BMP — có thể trộn lẫn PDF và ảnh</p>
+      <p><b>Kéo thả PDF / Ảnh để CHẠY GEMINI + QUÉT QR</b> hoặc <b>bấm chọn</b></p>
+      <p>Hỗ trợ: PDF, JPG, JPEG, PNG, WEBP, BMP — có thể trộn lẫn</p>
       <div class="file-name" id="fileName"></div>
       <input type="file" id="fileInput" accept=".pdf,.jpg,.jpeg,.png,.webp,.bmp,application/pdf,image/*" multiple hidden>
     </div>
@@ -224,10 +245,9 @@
     <div class="options">
       <label>Model Vision:
         <select id="optVisionModel">
-          <option value="gemini-3.5-flash-lite selected">gemini-3.5-flash-lite (rẻ, nhanh)</option>
+          <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
           <option value="gemini-3.6-flash">gemini-3.6-flash</option>
-          <option value="gemini-3.8-flash">Gemini 3.8 Flash (khuyến nghị)</option>
-  
+          <option value="gemini-3.5-flash-lite" selected>gemini-3.5-flash-lite (rẻ, nhanh)</option>
         </select>
       </label>
       <label>Độ phân giải ảnh (khi xuất PDF → ảnh):
@@ -240,12 +260,13 @@
 
       <div class="conc-box">
         <label for="optConcurrency">Số luồng song song (Concurrency):</label>
-        <input type="number" id="optConcurrency" min="1" max="100" step="1" value="10">
-        <span class="conc-hint" id="concHint">Mặc định 10. Nhập lớn hơn để nhanh hơn (tối đa 100).</span>
+        <input type="number" id="optConcurrency" min="1" max="100" step="1" value="16">
+        <span class="conc-hint hi" id="concHint">⚠️ 16 luồng khá cao — có thể bị Gemini giới hạn (429). Nếu lỗi, giảm về 8–12.</span>
       </div>
 
       <label><input type="checkbox" id="optWarn" checked> Bật cảnh báo</label>
       <label><input type="checkbox" id="optAppend" checked> Nối tiếp dữ liệu cũ</label>
+      <label title="Nếu tìm được QR → không gửi CCCD/họ tên/ngày sinh cho Gemini (tiết kiệm token)"><input type="checkbox" id="optQrSaveToken" checked> QR tiết kiệm token</label>
     </div>
 
     <div class="progress" id="progress"><div class="progress-bar" id="progressBar"></div></div>
@@ -254,12 +275,11 @@
 
   <div class="toolbar">
     <input type="search" id="search" placeholder="🔍 Tìm tổng (mọi cột)...">
-    <label title="Chỉ hiển thị dòng có cảnh báo (đỏ hoặc vàng)">
-      <input type="checkbox" id="filterWarn"> ⚠️ Chỉ hiện dòng cần kiểm tra
-    </label>
+    <label title="Chỉ hiển thị dòng có cảnh báo"><input type="checkbox" id="filterWarn"> ⚠️ Chỉ hiện dòng cần kiểm tra</label>
     <button class="btn-primary" id="exportBtn" disabled>⬇️ Xuất Excel (tất cả)</button>
     <button class="btn-ghost" id="exportSelBtn" disabled>⬇️ Xuất Excel (đã chọn)</button>
     <button class="btn-ghost" id="csvBtn" disabled>Xuất CSV</button>
+    <button class="btn-pdf-export" id="exportPdfBtn" disabled title="Xuất PDF gốc các trang đã chọn">📑 Xuất PDF gốc (đã chọn)</button>
     <button class="btn-warn" id="markAllBtn" disabled>✔️ Đánh dấu đã kiểm tra</button>
     <button class="btn-danger" id="deleteSelBtn" disabled>🗑️ Xoá dòng đã chọn</button>
     <button class="btn-danger" id="clearBtn" disabled>🗑️ Xoá toàn bộ</button>
@@ -273,13 +293,25 @@
         <tr class="head-row">
           <th class="chk-col"><input type="checkbox" id="selectAll" title="Chọn tất cả"></th>
           <th data-col="stt">STT <span class="sort-icon">⇅</span></th>
+          <th data-col="maBHXH">Mã số BHXH <span class="sort-icon">⇅</span></th>
+          <th data-col="chuoiQR" class="qr-th">Chuỗi QR <span class="sort-icon">⇅</span></th>
+          <th data-col="sttdv" class="qr-th">STTDV <span class="sort-icon">⇅</span></th>
+          <th data-col="maDonVi" class="qr-th">Mã đơn vị <span class="sort-icon">⇅</span></th>
+          <th data-col="sttt" class="qr-th">STTT <span class="sort-icon">⇅</span></th>
+          <th data-col="dotPS" class="qr-th">Đợt PS giảm <span class="sort-icon">⇅</span></th>
           <th data-col="hoTen">Họ và tên <span class="sort-icon">⇅</span></th>
           <th data-col="ngaySinh">Ngày sinh <span class="sort-icon">⇅</span></th>
+          <th data-col="gioiTinh" class="qr-th">Giới tính <span class="sort-icon">⇅</span></th>
           <th data-col="cccd">Số CCCD <span class="sort-icon">⇅</span></th>
           <th data-col="dienThoai">Số điện thoại <span class="sort-icon">⇅</span></th>
           <th data-col="soTaiKhoan">Số tài khoản <span class="sort-icon">⇅</span></th>
           <th data-col="nganHang">Tên ngân hàng <span class="sort-icon">⇅</span></th>
           <th data-col="chuTaiKhoan">Chủ tài khoản <span class="sort-icon">⇅</span></th>
+          <th data-col="mucDong" class="qr-th">Mức đóng <span class="sort-icon">⇅</span></th>
+          <th data-col="soThang" class="qr-th">Số tháng <span class="sort-icon">⇅</span></th>
+          <th data-col="soTienHT" class="qr-th">Số tiền HT <span class="sort-icon">⇅</span></th>
+          <th data-col="tiLe" class="qr-th">Tỉ lệ <span class="sort-icon">⇅</span></th>
+          <th data-col="tienThuHoi" class="qr-th">Tiền thu hồi <span class="sort-icon">⇅</span></th>
           <th data-col="sig">Chữ ký / Tên dưới ký <span class="sort-icon">⇅</span></th>
           <th data-col="warn">Cảnh báo / Ghi chú <span class="sort-icon">⇅</span></th>
           <th data-col="severity">Mức độ <span class="sort-icon">⇅</span></th>
@@ -290,13 +322,25 @@
         <tr class="filter-row">
           <th class="chk-col"></th>
           <th><input type="search" data-filter="stt" placeholder="Lọc STT..."></th>
+          <th><input type="search" data-filter="maBHXH" placeholder="Lọc mã BHXH..."></th>
+          <th><input type="search" data-filter="chuoiQR" placeholder="Lọc QR..."></th>
+          <th><input type="search" data-filter="sttdv" placeholder="Lọc STTDV..."></th>
+          <th><input type="search" data-filter="maDonVi" placeholder="Lọc mã ĐV..."></th>
+          <th><input type="search" data-filter="sttt" placeholder="Lọc STTT..."></th>
+          <th><input type="search" data-filter="dotPS" placeholder="Lọc đợt PS..."></th>
           <th><input type="search" data-filter="hoTen" placeholder="Lọc họ tên..."></th>
           <th><input type="search" data-filter="ngaySinh" placeholder="Lọc ngày sinh..."></th>
+          <th><input type="search" data-filter="gioiTinh" placeholder="Lọc giới tính..."></th>
           <th><input type="search" data-filter="cccd" placeholder="Lọc CCCD..."></th>
           <th><input type="search" data-filter="dienThoai" placeholder="Lọc SĐT..."></th>
           <th><input type="search" data-filter="soTaiKhoan" placeholder="Lọc STK..."></th>
           <th><input type="search" data-filter="nganHang" placeholder="Lọc ngân hàng..."></th>
           <th><input type="search" data-filter="chuTaiKhoan" placeholder="Lọc chủ TK..."></th>
+          <th><input type="search" data-filter="mucDong" placeholder="Lọc mức đóng..."></th>
+          <th><input type="search" data-filter="soThang" placeholder="Lọc số tháng..."></th>
+          <th><input type="search" data-filter="soTienHT" placeholder="Lọc tiền HT..."></th>
+          <th><input type="search" data-filter="tiLe" placeholder="Lọc tỉ lệ..."></th>
+          <th><input type="search" data-filter="tienThuHoi" placeholder="Lọc thu hồi..."></th>
           <th><input type="search" data-filter="sig" placeholder="Lọc chữ ký..."></th>
           <th><input type="search" data-filter="warn" placeholder="Lọc cảnh báo..."></th>
           <th><input type="search" data-filter="severity" placeholder="đỏ / vàng / ok..."></th>
@@ -305,54 +349,51 @@
           <th></th>
         </tr>
       </thead>
-      <tbody id="tbody"><tr><td colspan="15" class="empty">Chưa có dữ liệu.</td></tr></tbody>
+      <tbody id="tbody"><tr><td colspan="27" class="empty">Chưa có dữ liệu.</td></tr></tbody>
     </table>
   </div>
 
   <div class="legend">
-    <span><span class="dot" style="background:#fef2f2;border:1px solid #dc2626"></span>Lỗi đỏ — cần sửa ngay (CCCD &lt; 12 số)</span>
-    <span><span class="dot" style="background:#fef3c7"></span>Cảnh báo vàng — nên kiểm tra</span>
+    <span><span class="dot" style="background:#fef2f2;border:1px solid #dc2626"></span>Lỗi đỏ</span>
+    <span><span class="dot" style="background:#fef3c7"></span>Cảnh báo vàng</span>
     <span><span class="dot" style="background:#dcfce7"></span>Đã kiểm tra</span>
-    <span>ℹ️ <i>Ghi chú</i> (xanh) — thông tin tham khảo</span>
+    <span><span class="dot" style="background:#f3e8ff;border:1px solid #c084fc"></span>Dữ liệu lấy từ QR (không tốn token Gemini)</span>
   </div>
 
   <div class="note">
-    <b>Chấp nhận file:</b> PDF nhiều trang · Ảnh JPG/JPEG/PNG/WEBP/BMP — có thể trộn lẫn, kéo thả nhiều file cùng lúc.<br>
-    <b>Sort:</b> Nhấn tiêu đề cột để sắp xếp tăng/giảm. <b>Lọc:</b> Nhập từ khóa vào ô dưới tiêu đề cột.<br>
-    <b>Xem nguồn:</b> Bấm <b>📄 Xem</b> ở cuối dòng. Nếu file chưa nạp → nút hiển thị <b>📎 Nạp nguồn</b>, bấm vào để chọn file nguồn (PDF hoặc ảnh).<br>
-    <b>Đánh dấu đã kiểm tra:</b> Tick các dòng cần đánh dấu rồi bấm <b>✔️ Đánh dấu đã kiểm tra</b>.<br>
-    <b>Cảnh báo vàng mới:</b> Chủ tài khoản khác Họ và tên mục [01] (sau khi chuẩn hóa dấu/viết khác thứ tự).<br>
-    <b>Lưu trữ:</b> Dữ liệu bảng (không gồm file nguồn) lưu IndexedDB.
+    <b>Tiết kiệm token:</b> Các cột nền tím (Chuỗi QR, STTDV, Mã đơn vị, STTT, Đợt PS giảm, Giới tính, Mức đóng, Số tháng, Số tiền HT, Tỉ lệ, Tiền thu hồi) được đọc trực tiếp từ QR bằng <code>jsQR</code>. Khi có QR → <b>không gửi CCCD/Họ tên/Ngày sinh cho Gemini</b>.<br>
+    <b>Chuẩn hóa ngân hàng:</b> Theo danh mục 49 ngân hàng (Vietcombank, MBBank, VPBank, Techcombank, BIDV, VietinBank, Agribank, ACB...). Viettel Money → MBBank (ghi chú).
   </div>
 </div>
 
-<!-- MODAL XEM NGUỒN -->
-<div class="pdf-modal" id="pdfModal">
-  <div class="pdf-modal-box">
-    <div class="pdf-modal-header">
-      <div class="pdf-modal-title" id="pdfTitle">Trang nguồn</div>
-      <div class="pdf-modal-controls">
-        <button class="btn-ghost" id="pdfPrev">◀ Trang trước</button>
-        <button class="btn-ghost" id="pdfNext">Trang sau ▶</button>
-        <button class="btn-ghost" id="pdfZoomOut">🔍− Thu nhỏ</button>
-        <button class="btn-ghost" id="pdfZoomIn">🔍+ Phóng to</button>
-        <button class="btn-primary" id="pdfClose">✖ Đóng</button>
-      </div>
-    </div>
-    <div class="pdf-modal-body" id="pdfBody">
-      <canvas id="pdfCanvas"></canvas>
-      <img id="imgPreview" style="display:none;" alt="Xem trước ảnh">
-    </div>
-    <div class="pdf-modal-footer">
-      <span id="pdfInfo"></span>
-      <div class="page-nav">
-        <span>Trang</span>
-        <input type="number" id="pdfPageInput" min="1" style="width:70px;padding:4px 6px;border:1px solid var(--border);border-radius:4px;">
-        <span>/ <span id="pdfTotalPages">?</span></span>
-        <button class="btn-ghost" id="pdfGoBtn">Đi tới</button>
-      </div>
+<!-- DRAWER XEM NGUỒN -->
+<div class="drawer" id="drawer">
+  <div class="drawer-resize" id="drawerResize" title="Kéo để đổi chiều rộng"></div>
+  <div class="drawer-header">
+    <div class="drawer-title" id="drawerTitle">Nguồn</div>
+    <div class="drawer-controls">
+      <button class="btn-ghost" id="dPrev" title="Trang trước (←)">◀</button>
+      <button class="btn-ghost" id="dNext" title="Trang sau (→)">▶</button>
+      <button class="btn-ghost" id="dZoomOut" title="Thu nhỏ">🔍−</button>
+      <button class="btn-ghost" id="dZoomIn" title="Phóng to">🔍+</button>
+      <button class="btn-ghost" id="dOpenTab" title="Mở ảnh/PDF trong tab mới">↗️ Tab mới</button>
+      <button class="btn-primary" id="dClose" title="Đóng (Esc)">✖</button>
     </div>
   </div>
+  <div class="drawer-body" id="drawerBody">
+    <canvas id="drawerCanvas"></canvas>
+    <img id="drawerImg" style="display:none;" alt="Xem trước ảnh">
+  </div>
+  <div class="drawer-footer">
+    <span id="drawerInfo">—</span>
+    <div class="page-nav">
+      <span>Trang</span>
+      <input type="number" id="drawerPageInput" min="1">
+      <span>/ <span id="drawerTotalPages">?</span></span>
+      <button class="btn-ghost" id="drawerGoBtn" style="padding:4px 8px;font-size:11.5px">Đi tới</button>
+    </div>
+  </div>
+  <div class="drawer-tip">💡 Bạn vẫn sửa được bảng bên trái khi Drawer đang mở. Kéo vạch trái để đổi bề rộng.</div>
 </div>
 
 <script>
@@ -361,10 +402,116 @@ pdfjsLib.GlobalWorkerOptions.workerSrc =
 
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
+/* ===== BẢNG NGÂN HÀNG CHUẨN (theo file DMNH.xlsx — cột "Tên viết tắt") ===== */
+const BANK_TABLE = [
+  { full: 'Ngân hàng TMCP Ngoại thương Việt Nam', short: 'Vietcombank' },
+  { full: 'Ngân hàng Thương mại Cổ phần Quân đội', short: 'MBBank' },
+  { full: 'Ngân hàng TMCP Việt Nam Thịnh Vượng', short: 'VPBank' },
+  { full: 'Ngân hàng Thương mại Cổ phần Kỹ thương Việt Nam', short: 'Techcombank' },
+  { full: 'Ngân hàng Thương mại cổ phần Đầu tư và Phát triển Việt Nam', short: 'BIDV' },
+  { full: 'Ngân hàng TMCP Công Thương Việt Nam', short: 'VietinBank' },
+  { full: 'Ngân hàng Nông nghiệp và Phát triển Nông thôn Việt Nam', short: 'Agribank' },
+  { full: 'Ngân hàng Thương Mại Cổ Phần Á Châu', short: 'ACB' },
+  { full: 'Ngân hàng TMCP Sài Gòn - Hà Nội', short: 'SHB' },
+  { full: 'Ngân hàng thương mại cổ phần Phát triển Thành phố Hồ Chí Minh', short: 'HDBank' },
+  { full: 'Ngân hàng Thương mại Cổ phần Quốc tế Việt Nam', short: 'VIB' },
+  { full: 'Ngân hàng Thương mại cổ phần Lộc Phát Việt Nam', short: 'LPBank' },
+  { full: 'Ngân hàng TMCP Đông Nam Á', short: 'SeABank' },
+  { full: 'Ngân hàng TMCP Phương Đông', short: 'OCB' },
+  { full: 'Ngân hàng Thương mại Cổ phần Tiên Phong', short: 'TPBank' },
+  { full: 'Ngân hàng TMCP Hàng Hải Việt Nam', short: 'MSB' },
+  { full: 'Ngân hàng Chính sách xã hội', short: 'VBSP' },
+  { full: 'Ngân hàng thương mại cổ phần Sài Gòn Thương Tín', short: 'Sacombank' },
+  { full: 'Ngân hàng thương mại cổ phần Xuất Nhập khẩu Việt Nam', short: 'Eximbank' },
+  { full: 'Ngân hàng thương mại cổ phần Nam Á', short: 'NamABank' },
+  { full: 'Ngân hàng Thương mại Cổ phần Sài gòn', short: 'SCB' },
+  { full: 'Ngân hàng Phát triển Việt Nam', short: 'VDB' },
+  { full: 'Ngân hàng Woori', short: 'Woori' },
+  { full: 'Ngân Hàng Quốc Dân', short: 'NCB' },
+  { full: 'Ngân hàng TMCP An Bình', short: 'ABBANK' },
+  { full: 'Ngân hàng United Overseas Bank', short: 'UOB' },
+  { full: 'Ngân hàng TMCP Bắc Á', short: 'BacABank' },
+  { full: 'Ngân hàng TMCP Đại Chúng Việt Nam', short: 'PVcomBank' },
+  { full: 'Ngân hàng TMCP Việt Nam Thương Tín', short: 'Vietbank' },
+  { full: 'Ngân hàng thương mại cổ phần Việt Á', short: 'VietABank' },
+  { full: 'Ngân hàng quốc tế HSBC Việt Nam', short: 'HSBC' },
+  { full: 'Ngân hàng TNHH MTV Public Việt Nam', short: 'PBVN' },
+  { full: 'Standard Chartered Bank', short: 'SCBVL' },
+  { full: 'Ngân hàng TNHH Một Thành Viên Shinhan Việt Nam', short: 'SHBVN' },
+  { full: 'Ngân hàng Bản Việt', short: 'BVBank' },
+  { full: 'Ngân hàng TNHH MTV ANZ (Việt Nam)', short: 'ANZVL' },
+  { full: 'Ngân Hàng TMCP Thịnh vượng và Phát triển', short: 'PGBank' },
+  { full: 'Ngân hàng CIMB Việt Nam', short: 'CIMB' },
+  { full: 'Ngân hàng Kiên Long', short: 'Kienlongbank' },
+  { full: 'Ngân Hàng TMCP Sài Gòn Công Thương', short: 'SAIGONBANK' },
+  { full: 'Ngân hàng Trách nhiệm hữu hạn Indovina', short: 'IVB' },
+  { full: 'Ngân hàng TMCP Bảo Việt', short: 'BAOVIETBank' },
+  { full: 'Ngân hàng Liên doanh Việt - Nga', short: 'VRB' },
+  { full: 'Ngân hàng Hong Leong Việt Nam', short: 'HLBVN' },
+  { full: 'Ngân hàng Hợp tác xã Việt Nam', short: 'Co-opBank' },
+  { full: 'Ngân Hàng TMCP Dầu Khí Toàn Cầu', short: 'GPBank' },
+  { full: 'Ngân hàng Ngoại thương Công nghệ số', short: 'VCBNeo' },
+  { full: 'Ngân hàng số Vikki', short: 'Vikki Bank' },
+  { full: 'Ngân hàng TNHH MTV Việt Nam Hiện Đại', short: 'MBV' }
+];
+
+/* Alias viết tay / viết nhầm → short chuẩn */
+const BANK_ALIASES = {
+  'vcb':'Vietcombank','vietcom':'Vietcombank','vietcombank':'Vietcombank','ngoại thương':'Vietcombank','ngoai thuong':'Vietcombank',
+  'mb':'MBBank','mbbank':'MBBank','mb bank':'MBBank','m.bank':'MBBank','m.b':'MBBank','m/b':'MBBank','quân đội':'MBBank','quan doi':'MBBank','m.b. bank':'MBBank','m.b. banlc':'MBBank','m.b. banh':'MBBank','m/bđcunk':'MBBank','11b bank':'MBBank',
+  'vpbank':'VPBank','vp bank':'VPBank','vpb':'VPBank','vp':'VPBank','thịnh vượng':'VPBank','thinh vuong':'VPBank',
+  'techcombank':'Techcombank','techcom':'Techcombank','tcb':'Techcombank','kỹ thương':'Techcombank','ky thuong':'Techcombank',
+  'bidv':'BIDV','b1dv':'BIDV','đầu tư và phát triển':'BIDV','dau tu va phat trien':'BIDV',
+  'vietinbank':'VietinBank','vietin':'VietinBank','icb':'VietinBank','công thương':'VietinBank','cong thuong':'VietinBank',
+  'agribank':'Agribank','agri':'Agribank','nông nghiệp':'Agribank','nong nghiep':'Agribank',
+  'acb':'ACB','á châu':'ACB','a chau':'ACB',
+  'shb':'SHB','sài gòn - hà nội':'SHB','sai gon ha noi':'SHB','sài gòn hà nội':'SHB',
+  'hdbank':'HDBank','hdb':'HDBank','h13':'HDBank','h13 ban k':'HDBank','tpbank phát triển':'HDBank',
+  'vib':'VIB','quốc tế':'VIB','quoc te':'VIB',
+  'lpbank':'LPBank','lienviet':'LPBank','lien viet':'LPBank','liên việt':'LPBank','lộc phát':'LPBank','loc phat':'LPBank',
+  'seabank':'SeABank','sea bank':'SeABank','đông nam á':'SeABank','dong nam a':'SeABank',
+  'ocb':'OCB','phương đông':'OCB','phuong dong':'OCB',
+  'tpbank':'TPBank','tp bank':'TPBank','tp':'TPBank','tiên phong':'TPBank','tien phong':'TPBank',
+  'msb':'MSB','hàng hải':'MSB','hang hai':'MSB',
+  'vbsp':'VBSP','chính sách':'VBSP','chinh sach':'VBSP',
+  'sacombank':'Sacombank','saco':'Sacombank','saeemhank':'Sacombank','saeem':'Sacombank','sài gòn thương tín':'Sacombank',
+  'eximbank':'Eximbank','exim':'Eximbank','xuất nhập khẩu':'Eximbank',
+  'namabank':'NamABank','nama':'NamABank','nam á':'NamABank','nam a':'NamABank',
+  'scb':'SCB','sài gòn':'SCB','sai gon':'SCB',
+  'vdb':'VDB','phát triển việt nam':'VDB',
+  'woori':'Woori',
+  'ncb':'NCB','quốc dân':'NCB','quoc dan':'NCB',
+  'abbank':'ABBANK','an bình':'ABBANK','an binh':'ABBANK',
+  'uob':'UOB','united overseas':'UOB',
+  'bacabank':'BacABank','bắc á':'BacABank','bac a':'BacABank','baca':'BacABank',
+  'pvcombank':'PVcomBank','đại chúng':'PVcomBank','dai chung':'PVcomBank',
+  'vietbank':'Vietbank','thương tín':'Vietbank','thuong tin':'Vietbank',
+  'vietabank':'VietABank','việt á':'VietABank','viet a':'VietABank',
+  'hsbc':'HSBC',
+  'pbvn':'PBVN','public':'PBVN',
+  'scbvl':'SCBVL','standard chartered':'SCBVL',
+  'shbvn':'SHBVN','shinhan':'SHBVN',
+  'bvbank':'BVBank','bản việt':'BVBank','ban viet':'BVBank',
+  'anzvl':'ANZVL','anz':'ANZVL',
+  'pgbank':'PGBank','pg bank':'PGBank','pg':'PGBank','petrolimex':'PGBank','dầu khí':'PGBank',
+  'cimb':'CIMB',
+  'kienlongbank':'Kienlongbank','kiên long':'Kienlongbank','kien long':'Kienlongbank',
+  'saigonbank':'SAIGONBANK','sài gòn công thương':'SAIGONBANK',
+  'ivb':'IVB','indovina':'IVB',
+  'baovietbank':'BAOVIETBank','bảo việt':'BAOVIETBank','bao viet':'BAOVIETBank',
+  'vrb':'VRB','việt - nga':'VRB','viet nga':'VRB',
+  'hlbvn':'HLBVN','hong leong':'HLBVN',
+  'co-opbank':'Co-opBank','coopbank':'Co-opBank','hợp tác xã':'Co-opBank',
+  'gpbank':'GPBank','dầu khí toàn cầu':'GPBank',
+  'vcbneo':'VCBNeo','ngoại thương công nghệ số':'VCBNeo',
+  'vikki':'Vikki Bank','vikki bank':'Vikki Bank','ngân hàng số vikki':'Vikki Bank',
+  'mbv':'MBV','hiện đại':'MBV','hien dai':'MBV'
+};
+
 /* ===== STORAGE ===== */
 const DB_NAME = 'bhyt_db';
 const STORE_NAME = 'state';
-const STATE_KEY = 'data_v4';
+const STATE_KEY = 'data_v7';
 
 function openDB() {
   return new Promise((resolve, reject) => {
@@ -409,16 +556,18 @@ async function deleteState() {
 /* ===== STATE ===== */
 let data = [];
 let currentFile = null;
-let sourceCache = new Map(); // key: tên file → { type, pdfDoc?, totalPages?, dataURL? }
+let sourceCache = new Map();
 let sortState = { col: null, dir: 'asc' };
 const filterInputs = new Map();
 let pendingOpenSource = null;
+let activeRowIdx = -1;
 
 const $ = id => document.getElementById(id);
 const tbody = $('tbody'), countEl = $('count'), statusEl = $('status');
 const progressEl = $('progress'), progressBar = $('progressBar');
 const exportBtn = $('exportBtn'), csvBtn = $('csvBtn'), clearBtn = $('clearBtn'),
-      markAllBtn = $('markAllBtn'), exportSelBtn = $('exportSelBtn'), deleteSelBtn = $('deleteSelBtn');
+      markAllBtn = $('markAllBtn'), exportSelBtn = $('exportSelBtn'), deleteSelBtn = $('deleteSelBtn'),
+      exportPdfBtn = $('exportPdfBtn');
 const geminiKeyInput = $('geminiKey');
 const filterWarn = $('filterWarn');
 const selectAllChk = $('selectAll');
@@ -435,18 +584,19 @@ geminiKeyInput.addEventListener('input', () => localStorage.setItem('gemini_key'
 /* ===== CONCURRENCY ===== */
 const savedConc = localStorage.getItem('gemini_concurrency');
 if (savedConc) concInput.value = savedConc;
+else concInput.value = 16;
 updateConcHint();
 
 concInput.addEventListener('input', () => {
   const v = parseInt(concInput.value, 10);
-  if (isNaN(v) || v < 1) { concInput.value = 6; localStorage.setItem('gemini_concurrency', '6'); }
+  if (isNaN(v) || v < 1) { concInput.value = 1; localStorage.setItem('gemini_concurrency', '1'); }
   else if (v > 100) { concInput.value = 100; localStorage.setItem('gemini_concurrency', '100'); }
   else { localStorage.setItem('gemini_concurrency', String(v)); }
   updateConcHint();
 });
 concInput.addEventListener('blur', () => {
   let v = parseInt(concInput.value, 10);
-  if (isNaN(v) || v < 1) v = 6;
+  if (isNaN(v) || v < 1) v = 1;
   if (v > 100) v = 100;
   concInput.value = v;
   localStorage.setItem('gemini_concurrency', String(v));
@@ -458,7 +608,7 @@ function updateConcHint() {
     concHint.textContent = `⚠️ ${v} luồng khá cao — có thể bị Gemini giới hạn (429). Nếu lỗi, giảm về 8–12.`;
     concHint.classList.add('hi');
   } else {
-    concHint.textContent = `Mặc định 10. Nhập lớn hơn để nhanh hơn (tối đa 100).`;
+    concHint.textContent = `Mặc định 16. Nhập lớn hơn để nhanh hơn (tối đa 100).`;
     concHint.classList.remove('hi');
   }
 }
@@ -476,7 +626,7 @@ function fileKind(file) {
   return null;
 }
 
-/* ===== DROPZONE CHÍNH (CHẠY GEMINI) ===== */
+/* ===== DROPZONE CHÍNH ===== */
 const dropzone = $('dropzone'), fileInput = $('fileInput');
 dropzone.addEventListener('click', () => fileInput.click());
 dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('drag'); });
@@ -496,12 +646,11 @@ fileInput.addEventListener('change', e => {
   fileInput.value = '';
 });
 
-/* ===== NÚT CHỌN NGUỒN ĐỂ XEM (KHÔNG chạy Gemini) ===== */
+/* ===== NÚT NẠP NGUỒN ĐỂ XEM ===== */
 loadViewerBtn.addEventListener('click', () => {
   pendingOpenSource = null;
   viewerFileInput.click();
 });
-
 viewerFileInput.addEventListener('change', async e => {
   const files = Array.from(e.target.files).filter(f => fileKind(f));
   if (!files.length) { alert('Chỉ hỗ trợ PDF và ảnh.'); return; }
@@ -511,9 +660,9 @@ viewerFileInput.addEventListener('change', async e => {
     const target = pendingOpenSource;
     pendingOpenSource = null;
     if (sourceCache.has(target.fileName)) {
-      await openSourceModal(target.fileName, target.page);
+      openSourceDrawer(target.fileName, target.page, target.rowIdx);
     } else {
-      alert(`Chưa tìm thấy file "${target.fileName}" trong số file bạn vừa chọn. Hãy chọn đúng file nguồn.`);
+      alert(`Chưa tìm thấy file "${target.fileName}". Hãy chọn đúng file nguồn.`);
     }
   }
 });
@@ -526,8 +675,9 @@ async function loadSourcesIntoCache(files) {
       const kind = fileKind(file);
       if (kind === 'pdf') {
         const buf = await file.arrayBuffer();
-        const pdfDoc = await pdfjsLib.getDocument({ data: buf.slice(0) }).promise;
-        sourceCache.set(file.name, { type: 'pdf', pdfDoc, totalPages: pdfDoc.numPages, loadedAt: Date.now() });
+        const bytes = new Uint8Array(buf);
+        const pdfDoc = await pdfjsLib.getDocument({ data: bytes.slice(0) }).promise;
+        sourceCache.set(file.name, { type: 'pdf', pdfDoc, totalPages: pdfDoc.numPages, bytes, loadedAt: Date.now() });
         loadedPdf++;
       } else {
         const dataURL = await fileToDataURL(file);
@@ -593,6 +743,86 @@ async function fileToCompressedJpegDataURL(file, maxSide = 2200) {
   return c.toDataURL('image/jpeg', 0.9);
 }
 
+/* ===== QUÉT QR TRỰC TIẾP TRÊN WEB ===== */
+/* Nhận dataURL ảnh → trả chuỗi QR nếu phát hiện, ngược lại '' */
+async function scanQrFromDataURL(dataURL) {
+  if (!window.jsQR) return '';
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = () => reject(new Error('Không load được ảnh để quét QR'));
+      i.src = dataURL;
+    });
+    /* Thử nhiều kích thước để tăng khả năng quét được QR nhỏ/mờ */
+    const scales = [1.0, 1.5, 2.0, 0.7];
+    for (const sc of scales) {
+      let w = Math.round((img.naturalWidth || img.width) * sc);
+      let h = Math.round((img.naturalHeight || img.height) * sc);
+      if (w < 50 || h < 50) continue;
+      /* Giới hạn kích thước tối đa để jsQR chạy nhanh */
+      const MAX = 2200;
+      if (Math.max(w, h) > MAX) {
+        const r = MAX / Math.max(w, h);
+        w = Math.round(w * r); h = Math.round(h * r);
+      }
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.fillStyle = 'white';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      const imageData = ctx.getImageData(0, 0, w, h);
+      const code = jsQR(imageData.data, imageData.width, imageData.height, {
+        inversionAttempts: 'attemptBoth'
+      });
+      if (code && code.data) return String(code.data).trim();
+    }
+  } catch (err) {
+    console.warn('Quét QR lỗi:', err);
+  }
+  return '';
+}
+
+/* Parse chuỗi QR 13 trường (phân tách bởi |) */
+function parseQrPayload(qr) {
+  if (!qr) return null;
+  const parts = String(qr).split('|').map(s => s.trim());
+  if (parts.length < 8) return null;
+  /* Cấu trúc: 
+   * 0: CCCD
+   * 1: STTDV
+   * 2: Mã đơn vị
+   * 3: STTT
+   * 4: Đợt PS giảm
+   * 5: Họ tên
+   * 6: Ngày sinh (dd/mm/yyyy)
+   * 7: Giới tính (Nam/Nữ)
+   * 8: Mức đóng
+   * 9: Số tháng
+   * 10: Số tiền HT
+   * 11: Tỉ lệ
+   * 12: Tiền thu hồi
+   */
+  const out = {
+    qrRaw: qr,
+    qrCccd: digitsOnly(parts[0] || ''),
+    sttdv: parts[1] || '',
+    maDonVi: parts[2] || '',
+    sttt: parts[3] || '',
+    dotPS: parts[4] || '',
+    qrHoTen: cleanName(parts[5] || ''),
+    qrNgaySinh: normalizeDate(parts[6] || ''),
+    gioiTinh: parts[7] || '',
+    mucDong: parts[8] || '',
+    soThang: parts[9] || '',
+    soTienHT: parts[10] || '',
+    tiLe: parts[11] || '',
+    tienThuHoi: parts[12] || ''
+  };
+  return out;
+}
+
 /* ===== TEST GEMINI ===== */
 $('testGemini').addEventListener('click', async () => {
   const key = geminiKeyInput.value.trim();
@@ -642,7 +872,7 @@ async function renderPdfPageToDataURL(page, scale) {
   return canvas.toDataURL('image/jpeg', 0.85);
 }
 
-/* ===== XỬ LÝ NHIỀU FILE (PDF + ẢNH) — CHẠY GEMINI ===== */
+/* ===== XỬ LÝ NHIỀU FILE ===== */
 async function handleFiles(files, invalidCount = 0) {
   const gKey = geminiKeyInput.value.trim();
   if (!gKey) { alert('Cần Gemini API key.'); return; }
@@ -650,9 +880,10 @@ async function handleFiles(files, invalidCount = 0) {
   const appendMode = $('optAppend').checked;
   const scale = parseFloat($('optScale').value);
   let concurrency = parseInt(concInput.value, 10);
-  if (isNaN(concurrency) || concurrency < 1) concurrency = 6;
+  if (isNaN(concurrency) || concurrency < 1) concurrency = 16;
   if (concurrency > 100) concurrency = 100;
   const visionModel = $('optVisionModel').value;
+  const qrSaveToken = $('optQrSaveToken').checked;
 
   let nextPage = appendMode && data.length ? Math.max(...data.map(r => +r.stt || 0)) : 0;
   if (!appendMode) { data = []; }
@@ -673,8 +904,9 @@ async function handleFiles(files, invalidCount = 0) {
       const kind = fileKind(file);
       if (kind === 'pdf') {
         const buf = await file.arrayBuffer();
-        const pdf = await pdfjsLib.getDocument({ data: buf.slice(0) }).promise;
-        sourceCache.set(file.name, { type: 'pdf', pdfDoc: pdf, totalPages: pdf.numPages, loadedAt: Date.now() });
+        const bytes = new Uint8Array(buf);
+        const pdf = await pdfjsLib.getDocument({ data: bytes.slice(0) }).promise;
+        sourceCache.set(file.name, { type: 'pdf', pdfDoc: pdf, totalPages: pdf.numPages, bytes, loadedAt: Date.now() });
         pdfFiles++;
         for (let p = 1; p <= pdf.numPages; p++) {
           nextPage++;
@@ -690,19 +922,67 @@ async function handleFiles(files, invalidCount = 0) {
     }
     updateSourceCacheStatus();
 
-    statusEl.innerHTML = `<span class="tag vision">VISION</span> Đang xử lý ${allPages.length} trang (${pdfFiles} PDF + ${imgFiles} ảnh) với ${concurrency} luồng...`;
+    statusEl.innerHTML = `<span class="tag qr">QR</span> Quét QR + xử lý ${allPages.length} trang (${pdfFiles} PDF + ${imgFiles} ảnh) · ${concurrency} luồng...`;
 
     const tasks = allPages.map(info => async () => {
       let dataURL;
       if (info.sourceType === 'pdf') {
         const page = await info._pdf.getPage(info.filePage);
-        dataURL = await renderPdfPageToDataURL(page, scale);
+        /* Xuất PDF → ảnh ở độ phân giải cao để jsQR quét chính xác hơn */
+        dataURL = await renderPdfPageToDataURL(page, Math.max(scale, 2));
       } else {
-        dataURL = await fileToCompressedJpegDataURL(info._file, 2200);
+        dataURL = await fileToCompressedJpegDataURL(info._file, 2400);
       }
-      const parsed = await geminiExtract(dataURL, info.globalPage, gKey, visionModel);
+
+      /* Bước 1: Quét QR trực tiếp trên web (KHÔNG tốn token) */
+      const qrRaw = await scanQrFromDataURL(dataURL);
+      const qrParsed = parseQrPayload(qrRaw);
+
+      /* Bước 2: Nếu quét được QR + optQrSaveToken → KHÔNG gửi CCCD/họ tên/ngày sinh cho Gemini */
+      let parsed;
+      if (qrParsed && qrSaveToken) {
+        /* Gửi Gemini bản prompt ngắn chỉ yêu cầu phần còn thiếu */
+        parsed = await geminiExtractForRemainder(dataURL, info.globalPage, gKey, visionModel, qrParsed);
+      } else {
+        parsed = await geminiExtract(dataURL, info.globalPage, gKey, visionModel);
+      }
+
+      /* Gộp kết quả QR + Gemini: QR thắng cho CCCD/họ tên/ngày sinh (khi có QR) */
+      const merged = { ...parsed };
+      if (qrParsed) {
+        merged.maBHXH = qrParsed.qrCccd;
+        if (qrParsed.qrCccd) merged.cccd = qrParsed.qrCccd;
+        if (qrParsed.qrHoTen) merged.hoTen = qrParsed.qrHoTen;
+        if (qrParsed.qrNgaySinh) merged.ngaySinh = qrParsed.qrNgaySinh;
+        merged.gioiTinh = qrParsed.gioiTinh;
+        merged.chuoiQR = qrRaw;
+        merged.sttdv = qrParsed.sttdv;
+        merged.maDonVi = qrParsed.maDonVi;
+        merged.sttt = qrParsed.sttt;
+        merged.dotPS = qrParsed.dotPS;
+        merged.mucDong = qrParsed.mucDong;
+        merged.soThang = qrParsed.soThang;
+        merged.soTienHT = qrParsed.soTienHT;
+        merged.tiLe = qrParsed.tiLe;
+        merged.tienThuHoi = qrParsed.tienThuHoi;
+        merged._qrSource = true;
+      } else {
+        merged.chuoiQR = '';
+        merged.gioiTinh = merged.gioiTinh || '';
+        merged.sttdv = merged.sttdv || '';
+        merged.maDonVi = merged.maDonVi || '';
+        merged.sttt = merged.sttt || '';
+        merged.dotPS = merged.dotPS || '';
+        merged.mucDong = merged.mucDong || '';
+        merged.soThang = merged.soThang || '';
+        merged.soTienHT = merged.soTienHT || '';
+        merged.tiLe = merged.tiLe || '';
+        merged.tienThuHoi = merged.tienThuHoi || '';
+        merged._qrSource = false;
+      }
+
       return normalizeResult({
-        ...parsed,
+        ...merged,
         page: info.globalPage,
         filePage: info.filePage,
         sourceFile: info.sourceFile,
@@ -722,10 +1002,13 @@ async function handleFiles(files, invalidCount = 0) {
       const st = allPages[idx].sourceType;
       if (r && r.error) {
         return {
-          stt: gpage, filePage: fpage, sourceType: st, hoTen:'', ngaySinh:'', cccd:'', dienThoai:'', soTaiKhoan:'', nganHang:'', chuTaiKhoan:'',
+          stt: gpage, filePage: fpage, sourceType: st,
+          maBHXH:'', chuoiQR:'', sttdv:'', maDonVi:'', sttt:'', dotPS:'',
+          hoTen:'', ngaySinh:'', gioiTinh:'', cccd:'', dienThoai:'', soTaiKhoan:'', nganHang:'', chuTaiKhoan:'',
+          mucDong:'', soThang:'', soTienHT:'', tiLe:'', tienThuHoi:'',
           coChuKy: false, tenDuoiChuKy: '', source:'err', sourceFile: sf,
           error: r.error, warnings:['Lỗi xử lý: '+r.error], notes:[], fieldWarn:{}, severity:'err',
-          checked: false, _selected: false
+          checked: false, _selected: false, _qrSource: false
         };
       }
       r._selected = false;
@@ -742,9 +1025,11 @@ async function handleFiles(files, invalidCount = 0) {
 
     const errCount = data.filter(r => r.severity === 'err').length;
     const warnCount = data.filter(r => r.severity === 'warn' && !r.checked).length;
+    const qrCount = newRows.filter(r => r._qrSource).length;
     const sec = ((performance.now() - t0)/1000).toFixed(1);
     statusEl.innerHTML = `<span class="ok">✅ Xong ${allPages.length} trang trong ${sec}s (${concurrency} luồng).</span> ` +
       `Tổng: <b>${data.length}</b> dòng. ` +
+      `<span class="qr-txt">📱 ${qrCount} trang có QR (tiết kiệm token)</span>. ` +
       `${errCount ? `<span class="err">${errCount} lỗi đỏ</span>` : '0 lỗi đỏ'}, ` +
       `${warnCount ? `<span class="warn-txt">${warnCount} cảnh báo vàng</span>` : 'không có cảnh báo vàng'}.` +
       (invalidCount ? ` <span class="warn-txt">Bỏ qua ${invalidCount} file không hỗ trợ.</span>` : '');
@@ -757,42 +1042,85 @@ async function handleFiles(files, invalidCount = 0) {
   }
 }
 
-/* ===== GEMINI EXTRACT ===== */
+/* ===== GEMINI EXTRACT (đầy đủ) ===== */
 async function geminiExtract(dataURL, pageNo, key, model) {
   const promptFull = `Bạn là trợ lý trích xuất tờ khai BHXH/BHYT Việt Nam (mẫu TK1-TS hoặc mẫu BHYT cũ).
-Ảnh là 1 trang scan có chữ in + CHỮ VIẾT TAY. Hãy đọc kỹ các dòng viết tay, kể cả chữ ký cuối trang.
+Ảnh là 1 trang scan có chữ in + CHỮ VIẾT TAY. Hãy đọc kỹ các dòng viết tay, chữ ký cuối trang.
 
 TRẢ VỀ JSON THUẦN (không markdown) đúng cấu trúc:
 {
+  "maBHXH": "Mã số BHXH — chuỗi số sau 'Mã số BHXH:' ở đầu trang. Không có → ''.",
   "hoTen": "Họ tên ở mục [01]. Họ và tên",
   "ngaySinh": "dd/mm/yyyy (mục [03])",
-  "cccd": "chỉ chữ số (mục [04] hoặc Mã số BHXH) — CỐ GẮNG ĐỌC ĐỦ 12 SỐ",
+  "gioiTinh": "Nam / Nữ (mục [02] nếu có)",
+  "cccd": "chỉ chữ số (mục [04] Số CCCD/ĐDCN/Hộ chiếu)",
   "dienThoai": "chỉ chữ số 10 số (mục [07])",
   "soTaiKhoan": "CHỈ lấy từ dòng 'Số tài khoản:' hoặc 'STK:' — giữ nguyên số, dấu chấm, khoảng trắng như ảnh",
   "nganHang": "CHỈ lấy từ dòng 'Tên ngân hàng:' — viết lại đúng tên gốc nhìn thấy",
   "chuTaiKhoan": "Nếu dòng STK/Ngân hàng có kèm tên chủ tài khoản → ghi tên; không có → ''",
-  "coChuKy": true/false — CUỐI TRANG BÊN PHẢI (khu vực 'NGƯỜI KÊ KHAI') CÓ CHỮ KÝ VIẾT TAY KHÔNG,
-  "tenDuoiChuKy": "Họ tên viết/gõ ngay dưới chữ ký ở góc dưới bên phải trang (nếu có). Không có → ''",
+  "coChuKy": true/false — CUỐI TRANG BÊN PHẢI CÓ CHỮ KÝ VIẾT TAY KHÔNG,
+  "tenDuoiChuKy": "Họ tên viết/gõ ngay dưới chữ ký (nếu có). Không có → ''",
   "confidence": {
-    "hoTen": 0.0-1.0, "ngaySinh": 0.0-1.0, "cccd": 0.0-1.0,
+    "maBHXH": 0.0-1.0, "hoTen": 0.0-1.0, "ngaySinh": 0.0-1.0, "cccd": 0.0-1.0,
     "dienThoai": 0.0-1.0, "soTaiKhoan": 0.0-1.0, "nganHang": 0.0-1.0, "chuTaiKhoan": 0.0-1.0
   }
 }
 
-QUY TẮC QUAN TRỌNG:
-1) "coChuKy": chỉ true khi THỰC SỰ thấy nét ký tay ở vùng cuối trang bên phải.
-2) "tenDuoiChuKy": tên thường được viết tay hoặc in ngay dưới chữ ký. Không có → "".
-3) CCCD: cố gắng đọc đủ 12 chữ số. Nếu ảnh mờ/thiếu số thì ghi những gì thấy và đặt confidence thấp.
-4) KHÔNG bịa số/tên nếu không thấy. Không lấy SĐT làm STK.
-5) Số tài khoản có thể có dấu chấm, khoảng trắng, gạch nối — giữ nguyên chuỗi gốc, hệ thống sẽ tự chuẩn hóa.
-6) "nganHang": ghi đúng chữ nhìn thấy (VD "Viettel Money", "VPBank", "M.B. Bank", "Saeemhank", "BIDV", "VCB", "Agribank"...), KHÔNG tự chuẩn hóa.
-7) Chỉ trả JSON, không giải thích.`;
+QUY TẮC:
+1) Không bịa số/tên nếu không thấy. Không lấy SĐT làm STK.
+2) Số tài khoản có thể có dấu chấm, khoảng trắng, gạch nối — giữ nguyên chuỗi gốc.
+3) "nganHang": ghi đúng chữ nhìn thấy (VD "Viettel Money", "VPBank", "M.B. Bank", "BIDV", "VCB", "Agribank"...).
+4) Chỉ trả JSON, không giải thích.`;
 
   const promptShort = `Trích xuất từ ảnh tờ khai BHYT Việt Nam, trả JSON thuần:
-{"hoTen":"","ngaySinh":"dd/mm/yyyy","cccd":"","dienThoai":"","soTaiKhoan":"","nganHang":"","chuTaiKhoan":"","coChuKy":false,"tenDuoiChuKy":""}
-coChuKy = true nếu cuối trang bên phải có chữ ký tay. tenDuoiChuKy = họ tên ghi ngay dưới chữ ký (nếu có).
+{"maBHXH":"","hoTen":"","ngaySinh":"dd/mm/yyyy","gioiTinh":"","cccd":"","dienThoai":"","soTaiKhoan":"","nganHang":"","chuTaiKhoan":"","coChuKy":false,"tenDuoiChuKy":""}
 Chỉ trả JSON, không giải thích. Không bịa số nếu không thấy.`;
 
+  return await _callGeminiExtract(dataURL, pageNo, key, model, promptFull, promptShort);
+}
+
+/* ===== GEMINI EXTRACT CHO PHẦN CÒN THIẾU (khi đã có QR) ===== */
+async function geminiExtractForRemainder(dataURL, pageNo, key, model, qrParsed) {
+  /* Gửi prompt ngắn — chỉ yêu cầu các trường KHÔNG có trong QR */
+  const promptFull = `Bạn là trợ lý trích xuất tờ khai BHXH/BHYT Việt Nam.
+Ảnh là 1 trang scan. NGƯỜI DÙNG ĐÃ CÓ SẴN CCCD, HỌ TÊN, NGÀY SINH, GIỚI TÍNH TỪ QR CODE (KHÔNG CẦN BẠN ĐỌC CÁC TRƯỜNG NÀY).
+CHỈ CẦN đọc các trường SAU từ ảnh (tập trung vào phần viết tay):
+
+TRẢ VỀ JSON THUẦN (không markdown):
+{
+  "dienThoai": "chỉ chữ số 10 số (mục [07])",
+  "soTaiKhoan": "CHỈ lấy từ dòng 'Số tài khoản:' hoặc 'STK:' — giữ nguyên số, dấu chấm, khoảng trắng",
+  "nganHang": "CHỈ lấy từ dòng 'Tên ngân hàng:' — viết lại đúng tên gốc nhìn thấy",
+  "chuTaiKhoan": "Nếu dòng STK/Ngân hàng có kèm tên chủ tài khoản → ghi tên; không có → ''",
+  "coChuKy": true/false — CUỐI TRANG BÊN PHẢI CÓ CHỮ KÝ VIẾT TAY KHÔNG,
+  "tenDuoiChuKy": "Họ tên viết/gõ ngay dưới chữ ký (nếu có). Không có → ''",
+  "confidence": {
+    "dienThoai": 0.0-1.0, "soTaiKhoan": 0.0-1.0, "nganHang": 0.0-1.0, "chuTaiKhoan": 0.0-1.0
+  }
+}
+
+QUY TẮC:
+- KHÔNG bịa số/tên nếu không thấy. Không lấy SĐT làm STK.
+- "nganHang": ghi đúng chữ nhìn thấy — hệ thống sẽ chuẩn hóa sau.
+- Chỉ trả JSON, không giải thích.
+(Biết trước từ QR: CCCD=${qrParsed.qrCccd}, Họ tên=${qrParsed.qrHoTen}, Ngày sinh=${qrParsed.qrNgaySinh} — chỉ để đối chiếu.)`;
+
+  const promptShort = `Đọc 4 trường từ ảnh tờ khai BHYT Việt Nam, trả JSON thuần:
+{"dienThoai":"","soTaiKhoan":"","nganHang":"","chuTaiKhoan":"","coChuKy":false,"tenDuoiChuKy":""}
+Chỉ trả JSON, không giải thích.`;
+
+  const parsed = await _callGeminiExtract(dataURL, pageNo, key, model, promptFull, promptShort);
+
+  /* Bổ sung CCCD/họ tên/ngày sinh/giới tính/maBHXH từ QR vào kết quả */
+  parsed.maBHXH = qrParsed.qrCccd;
+  parsed.cccd = qrParsed.qrCccd;
+  parsed.hoTen = qrParsed.qrHoTen;
+  parsed.ngaySinh = qrParsed.qrNgaySinh;
+  parsed.gioiTinh = qrParsed.gioiTinh;
+  return parsed;
+}
+
+async function _callGeminiExtract(dataURL, pageNo, key, model, promptFull, promptShort) {
   const buildBody = (prompt) => ({
     contents: [{
       parts: [
@@ -846,7 +1174,7 @@ Chỉ trả JSON, không giải thích. Không bịa số nếu không thấy.`;
 
   return {
     page: pageNo,
-    hoTen: '', ngaySinh: '', cccd: '', dienThoai: '',
+    maBHXH: '', hoTen: '', ngaySinh: '', gioiTinh: '', cccd: '', dienThoai: '',
     soTaiKhoan: '', nganHang: '', chuTaiKhoan: '',
     coChuKy: false, tenDuoiChuKy: '',
     confidence: {},
@@ -904,39 +1232,58 @@ function normNameForCompare(s) {
 }
 
 /* ===== HẬU XỬ LÝ ===== */
-const KNOWN_BANKS = [
-  'vietcombank','bidv','agribank','vietinbank','techcombank','sacombank','tpbank','vib','shb',
-  'mb bank','mbbank','vpbank','vp bank','vpb',
-  'ngân hàng vĩnh long','vikki bank','hdbank','pg bank','acb','ocb','msb','seabank',
-  'namabank','bacabank','lpbank','lienvietpostbank','techcom','saco','agri','vietcom'
-];
+const KNOWN_BANKS = BANK_TABLE.map(b => b.short.toLowerCase());
 
 function normalizeResult(r) {
   const page = r.stt ?? r.page ?? '';
   const conf = r.confidence || {};
   const raw = {
+    maBHXH: r.maBHXH || '',
+    chuoiQR: r.chuoiQR || '',
     hoTen: r.hoTen || '',
     ngaySinh: r.ngaySinh || '',
+    gioiTinh: r.gioiTinh || '',
     cccd: r.cccd || '',
     dienThoai: r.dienThoai || '',
     soTaiKhoan: r.soTaiKhoan || '',
     nganHang: r.nganHang || '',
     chuTaiKhoan: r.chuTaiKhoan || '',
     coChuKy: r.coChuKy === true || String(r.coChuKy).toLowerCase() === 'true',
-    tenDuoiChuKy: r.tenDuoiChuKy || ''
+    tenDuoiChuKy: r.tenDuoiChuKy || '',
+    sttdv: r.sttdv || '',
+    maDonVi: r.maDonVi || '',
+    sttt: r.sttt || '',
+    dotPS: r.dotPS || '',
+    mucDong: r.mucDong || '',
+    soThang: r.soThang || '',
+    soTienHT: r.soTienHT || '',
+    tiLe: r.tiLe || '',
+    tienThuHoi: r.tienThuHoi || ''
   };
 
   const result = {
     stt: page,
     filePage: r.filePage || page,
     sourceType: r.sourceType || 'pdf',
+    maBHXH: digitsOnly(raw.maBHXH),
+    chuoiQR: cleanQR(raw.chuoiQR),
+    sttdv: cleanGeneric(raw.sttdv),
+    maDonVi: cleanGeneric(raw.maDonVi),
+    sttt: cleanGeneric(raw.sttt),
+    dotPS: cleanGeneric(raw.dotPS),
     hoTen: cleanName(raw.hoTen),
     ngaySinh: normalizeDate(raw.ngaySinh),
+    gioiTinh: cleanGeneric(raw.gioiTinh),
     cccd: digitsOnly(raw.cccd),
     dienThoai: normalizePhone(raw.dienThoai),
     soTaiKhoan: normalizeSTK(raw.soTaiKhoan),
     nganHang: '',
     chuTaiKhoan: cleanName(raw.chuTaiKhoan),
+    mucDong: cleanGeneric(raw.mucDong),
+    soThang: cleanGeneric(raw.soThang),
+    soTienHT: cleanGeneric(raw.soTienHT),
+    tiLe: cleanGeneric(raw.tiLe),
+    tienThuHoi: cleanGeneric(raw.tienThuHoi),
     coChuKy: raw.coChuKy,
     tenDuoiChuKy: cleanName(raw.tenDuoiChuKy),
     source: 'vision',
@@ -948,7 +1295,8 @@ function normalizeResult(r) {
     severity: 'ok',
     confidence: conf,
     checked: false,
-    _selected: false
+    _selected: false,
+    _qrSource: !!r._qrSource
   };
 
   const bankRes = normalizeBankWithNote(raw.nganHang);
@@ -957,7 +1305,7 @@ function normalizeResult(r) {
 
   if (r._parseError) {
     result.warnings.push(`Không đọc được tự động: ${r._parseError}`);
-    ['hoTen','ngaySinh','cccd','dienThoai','soTaiKhoan','nganHang','chuTaiKhoan','tenDuoiChuKy'].forEach(f => {
+    ['maBHXH','hoTen','ngaySinh','cccd','dienThoai','soTaiKhoan','nganHang','chuTaiKhoan','tenDuoiChuKy'].forEach(f => {
       result.fieldWarn[f] = 'Gemini không trả JSON — cần kiểm tra ảnh gốc';
     });
     result.severity = 'warn';
@@ -984,6 +1332,21 @@ function validate(r, conf) {
   if (!r.cccd) addErr('cccd', 'Không có số CCCD');
   else if (r.cccd.length !== 12) addErr('cccd', `Số CCCD chỉ có ${r.cccd.length} số — phải đủ 12 số`);
 
+  /* 1b) Mã số BHXH */
+  if (r.maBHXH) {
+    if (r.maBHXH.length !== 12) addErr('maBHXH', `Mã số BHXH chỉ có ${r.maBHXH.length} số — phải đủ 12 số`);
+    if (r.cccd && r.maBHXH !== r.cccd) {
+      addWarn('maBHXH', `Mã số BHXH (${r.maBHXH}) khác Số CCCD (${r.cccd}) — kiểm tra lại`);
+    }
+  } else {
+    addWarn('maBHXH', 'Không đọc được Mã số BHXH');
+  }
+
+  /* 1c) Nếu có QR → thêm ghi chú xanh */
+  if (r._qrSource) {
+    addNote('Các trường CCCD/Họ tên/Ngày sinh/Giới tính được lấy từ QR (không tốn token Gemini).');
+  }
+
   /* 2) VÀNG: chữ ký & tên dưới chữ ký */
   if (!r.coChuKy) {
     addWarn(null, 'Cuối trang bên phải không có chữ ký');
@@ -999,7 +1362,7 @@ function validate(r, conf) {
     }
   }
 
-  /* 3) VÀNG MỚI: CHỦ TÀI KHOẢN KHÁC HỌ TÊN MỤC [01] */
+  /* 3) Chủ tài khoản khác Họ tên mục [01] */
   if (r.chuTaiKhoan) {
     const nHo = normNameForCompare(r.hoTen);
     const nChu = normNameForCompare(r.chuTaiKhoan);
@@ -1013,7 +1376,7 @@ function validate(r, conf) {
   if (!r.soTaiKhoan) addWarn('soTaiKhoan', 'Không đọc được số tài khoản');
   if (!r.nganHang) addWarn('nganHang', 'Không đọc được tên ngân hàng');
 
-  const lowFields = ['hoTen','ngaySinh','cccd','dienThoai','soTaiKhoan','nganHang','chuTaiKhoan'];
+  const lowFields = ['maBHXH','hoTen','ngaySinh','cccd','dienThoai','soTaiKhoan','nganHang','chuTaiKhoan'];
   lowFields.forEach(f => {
     const c = conf[f];
     if (typeof c === 'number' && c < 0.75 && r[f]) {
@@ -1034,7 +1397,7 @@ function validate(r, conf) {
   if (r.nganHang) {
     const low = r.nganHang.toLowerCase();
     const known = KNOWN_BANKS.some(b => low.includes(b) || b.includes(low));
-    if (!known) addWarn('nganHang', `Ngân hàng "${r.nganHang}" không khớp danh sách chuẩn`);
+    if (!known) addWarn('nganHang', `Ngân hàng "${r.nganHang}" không khớp danh mục chuẩn`);
   }
   if (r.hoTen) {
     if (r.hoTen.length < 4) addWarn('hoTen', 'Họ tên quá ngắn');
@@ -1082,6 +1445,17 @@ function normalizeSTK(s) {
   t = t.replace(/[^0-9]/g, '');
   return t;
 }
+function cleanQR(s) {
+  if (!s) return '';
+  let t = String(s).trim();
+  if (/^[\s._\-]*$/.test(t)) return '';
+  t = t.replace(/^["'\s]+|["'\s]+$/g, '');
+  return t;
+}
+function cleanGeneric(s) {
+  if (!s) return '';
+  return String(s).replace(/\s+/g, ' ').trim();
+}
 function normalizeDate(s) {
   if (!s) return '';
   s = String(s).trim();
@@ -1095,43 +1469,42 @@ function cleanName(s) {
   return String(s || '').replace(/[.]{2,}/g,' ').replace(/\s+/g,' ').replace(/^[\s.\-]+|[\s.\-]+$/g,'').trim();
 }
 
+/* ===== CHUẨN HÓA NGÂN HÀNG THEO DANH MỤC 49 NH ===== */
 function normalizeBankWithNote(s) {
   if (!s) return { name: '', note: '' };
   const orig = String(s).trim();
   const t = orig.toLowerCase().replace(/\s+/g, ' ').trim();
   if (!t || /^[_.\-]+$/.test(t)) return { name: '', note: '' };
 
+  /* Viettel Money → MBBank (quy ước) */
   if (/(viettel\s*money|viettel\s*pay|viettelpay|viettel\b|vtm|v\s*ti\s*money)/i.test(t)) {
     return {
-      name: 'MB Bank',
-      note: `Đã đổi từ "${orig}" → MB Bank (Viettel Money dùng chung hệ thống với MB Bank theo quy ước)`
+      name: 'MBBank',
+      note: `Đã đổi từ "${orig}" → MBBank (Viettel Money dùng chung hệ thống với MB Bank theo quy ước)`
     };
   }
 
-  if (t.includes('vikki')) return { name: 'Vikki Bank', note: '' };
-  if (t.includes('vietcombank') || t.includes('vietcom') || /\bvcb\b/.test(t)) return { name: 'Vietcombank', note: '' };
-  if (t.includes('bidv') || /b1dv/.test(t)) return { name: 'BIDV', note: '' };
-  if (t.includes('agribank') || t.includes('agri')) return { name: 'Agribank', note: '' };
-  if (t.includes('vietinbank') || t.includes('vietin')) return { name: 'VietinBank', note: '' };
-  if (t.includes('techcombank') || t.includes('techcom')) return { name: 'Techcombank', note: '' };
-  if (t.includes('sacombank') || t.includes('saco') || t.includes('saeem')) return { name: 'Sacombank', note: '' };
-  if (t.includes('tpbank') || /\btp\b/.test(t)) return { name: 'TPBank', note: '' };
-  if (t.includes('vib')) return { name: 'VIB', note: '' };
-  if (t.includes('shb')) return { name: 'SHB', note: '' };
-  if (/\bvpbank\b/.test(t) || /\bvp\s*bank\b/.test(t) || /\bvpb\b/.test(t) || /\bvp\b/.test(t)) {
-    return { name: 'VPBank', note: '' };
+  /* 1) Khớp trực tiếp short chuẩn */
+  for (const b of BANK_TABLE) {
+    if (t === b.short.toLowerCase()) return { name: b.short, note: '' };
   }
-  if (/\bmb\b/.test(t) || t.includes('m/b') || t.includes('m.b') || t.includes('mb bank') || t.includes('mbbank') || t.includes('quân đội') || t.includes('banlc') || t.includes('banh') || t.includes('11b')) return { name: 'MB Bank', note: '' };
-  if (t.includes('vĩnh long') || t.includes('vinh long')) return { name: 'Ngân hàng Vĩnh Long', note: '' };
-  if (t.includes('pg')) return { name: 'PG Bank', note: '' };
-  if (t.includes('hdbank') || t.includes('hd bank') || t.includes('h13')) return { name: 'HDBank', note: '' };
-  if (t.includes('acb')) return { name: 'ACB', note: '' };
-  if (t.includes('ocb')) return { name: 'OCB', note: '' };
-  if (t.includes('msb')) return { name: 'MSB', note: '' };
-  if (t.includes('seabank') || t.includes('sea bank')) return { name: 'SeABank', note: '' };
-  if (t.includes('namabank') || t.includes('nama')) return { name: 'NamABank', note: '' };
-  if (t.includes('bacabank') || t.includes('baca')) return { name: 'BacABank', note: '' };
-  if (t.includes('lpbank') || t.includes('lienviet') || t.includes('liên việt')) return { name: 'LPBank', note: '' };
+  /* 2) Khớp alias viết tay */
+  for (const [alias, short] of Object.entries(BANK_ALIASES)) {
+    if (t === alias || t.includes(alias)) {
+      return { name: short, note: '' };
+    }
+  }
+  /* 3) Khớp một phần tên đầy đủ (bỏ dấu, lowercase) */
+  const tn = normNameForCompare(t);
+  for (const b of BANK_TABLE) {
+    const fn = normNameForCompare(b.full);
+    if (fn && (tn === fn || fn.includes(tn) || tn.includes(fn))) return { name: b.short, note: '' };
+  }
+  /* 4) Khớp một phần short (VD "mb" trong "mbbank") */
+  for (const b of BANK_TABLE) {
+    const sn = normNameForCompare(b.short);
+    if (sn && tn.includes(sn) && sn.length >= 3) return { name: b.short, note: '' };
+  }
   return { name: orig, note: '' };
 }
 
@@ -1144,10 +1517,16 @@ async function persist() {
   await saveState(state);
 }
 
-/* ===== SORT + FILTER LOGIC ===== */
+/* ===== SORT + FILTER ===== */
 function getSortValue(r, col) {
   switch (col) {
     case 'stt': return Number(r.stt) || 0;
+    case 'maBHXH': return String(r.maBHXH || '');
+    case 'chuoiQR': return String(r.chuoiQR || '').toLowerCase();
+    case 'sttdv': return String(r.sttdv || '');
+    case 'maDonVi': return String(r.maDonVi || '');
+    case 'sttt': return String(r.sttt || '');
+    case 'dotPS': return String(r.dotPS || '');
     case 'hoTen': return String(r.hoTen || '').toLowerCase();
     case 'ngaySinh': {
       const s = String(r.ngaySinh || '');
@@ -1155,11 +1534,17 @@ function getSortValue(r, col) {
       if (m) return Number(`${m[3]}${m[2]}${m[1]}`);
       return 0;
     }
+    case 'gioiTinh': return String(r.gioiTinh || '').toLowerCase();
     case 'cccd': return String(r.cccd || '');
     case 'dienThoai': return String(r.dienThoai || '');
     case 'soTaiKhoan': return String(r.soTaiKhoan || '');
     case 'nganHang': return String(r.nganHang || '').toLowerCase();
     case 'chuTaiKhoan': return String(r.chuTaiKhoan || '').toLowerCase();
+    case 'mucDong': return String(r.mucDong || '');
+    case 'soThang': return String(r.soThang || '');
+    case 'soTienHT': return String(r.soTienHT || '');
+    case 'tiLe': return String(r.tiLe || '');
+    case 'tienThuHoi': return String(r.tienThuHoi || '');
     case 'sig': return (r.coChuKy ? '1' : '0') + '_' + String(r.tenDuoiChuKy || '').toLowerCase();
     case 'warn': return warningsAsText(r).toLowerCase();
     case 'severity': {
@@ -1196,7 +1581,7 @@ function getFilteredRows() {
     const hasWarnOrErr = (r.warnings && r.warnings.length > 0) || r.error;
     if (onlyWarn && !hasWarnOrErr) return false;
     if (q) {
-      const hit = ['stt','hoTen','ngaySinh','cccd','dienThoai','soTaiKhoan','nganHang','chuTaiKhoan','tenDuoiChuKy','sourceFile']
+      const hit = ['stt','maBHXH','chuoiQR','sttdv','maDonVi','sttt','dotPS','hoTen','ngaySinh','gioiTinh','cccd','dienThoai','soTaiKhoan','nganHang','chuTaiKhoan','tenDuoiChuKy','sourceFile','mucDong','soThang','soTienHT','tiLe','tienThuHoi']
         .some(k => String(r[k]).toLowerCase().includes(q));
       if (!hit) return false;
     }
@@ -1240,7 +1625,7 @@ function updateSortHeaderUI() {
 
 function render(rows) {
   tbody.innerHTML = '';
-  if (!rows.length) { tbody.innerHTML = `<tr><td colspan="15" class="empty">Không có dữ liệu.</td></tr>`; countEl.textContent=''; updateSelectedInfo(); return; }
+  if (!rows.length) { tbody.innerHTML = `<tr><td colspan="27" class="empty">Không có dữ liệu.</td></tr>`; countEl.textContent=''; updateSelectedInfo(); return; }
   rows.forEach((r) => {
     const realIdx = data.indexOf(r);
     const hasErrSev = r.severity === 'err' && !r.checked;
@@ -1248,12 +1633,14 @@ function render(rows) {
     const hasErr = !!r.error;
     const checked = !!r.checked;
     const selected = !!r._selected;
+    const isActive = realIdx === activeRowIdx;
 
     const tr = document.createElement('tr');
     if (hasErr) tr.classList.add('row-err');
     else if (hasErrSev) tr.classList.add('row-err');
     else if (hasWarnSev) tr.classList.add('row-warn');
     else if (checked) tr.classList.add('row-checked');
+    if (isActive) tr.classList.add('row-active');
 
     const fw = r.fieldWarn || {};
     const errFields = new Set((r.warnings||[]).filter(w=>typeof w==='object' && w.level==='err').map(w=>w.field));
@@ -1265,6 +1652,11 @@ function render(rows) {
       if (warnFields.has(field)) return 'field-warn';
       if (fw[field]) return 'field-warn';
       return '';
+    };
+    /* Cột QR (nền tím) */
+    const qClass = (field) => {
+      if (r._qrSource && r[field]) return 'field-qr';
+      return fClass(field);
     };
 
     let warnHtml = '';
@@ -1302,35 +1694,46 @@ function render(rows) {
     const srcBadge = hasErr
       ? `<span class="tag err">LỖI</span>`
       : (checked ? `<span class="tag checked">✔ Đã KT</span>` : `<span class="tag vision">VISION</span>`);
+    const qrBadge = r._qrSource ? `<span class="qr-badge">QR</span>` : '';
 
     const typeLabel = r.sourceType === 'image' ? '🖼️ Ảnh' : '📄 PDF';
-
     const hasSrc = !!r.sourceFile && sourceCache.has(r.sourceFile);
     let pdfBtn;
-    if (!r.sourceFile) {
-      pdfBtn = `<button class="btn-pdf" disabled title="Không có thông tin file nguồn">📄 Xem</button>`;
-    } else if (hasSrc) {
+    if (!r.sourceFile) pdfBtn = `<button class="btn-pdf" disabled>📄 Xem</button>`;
+    else if (hasSrc) {
       const label = r.sourceType === 'image' ? '🖼️ Xem' : '📄 Xem';
       pdfBtn = `<button class="btn-pdf" data-idx="${realIdx}" title="Mở ${r.sourceType === 'image' ? 'ảnh' : 'trang PDF'} gốc">${label}</button>`;
     } else {
-      pdfBtn = `<button class="btn-pdf" data-idx="${realIdx}" data-need-load="1" title="File chưa nạp — bấm để chọn file nguồn (PDF/ảnh)">📎 Nạp nguồn</button>`;
+      pdfBtn = `<button class="btn-pdf" data-idx="${realIdx}" title="Bấm để chọn file nguồn">📎 Nạp nguồn</button>`;
     }
 
     tr.innerHTML = `
       <td class="chk"><input type="checkbox" class="row-select" data-idx="${realIdx}" ${selected ? 'checked' : ''}></td>
       <td class="stt">${r.stt}</td>
+      <td class="mono ${fClass('maBHXH')}"><input data-idx="${realIdx}" data-field="maBHXH" value="${esc(r.maBHXH)}" title="${esc(fw.maBHXH||'')}"></td>
+      <td class="mono ${qClass('chuoiQR')}" style="min-width:280px"><input data-idx="${realIdx}" data-field="chuoiQR" value="${esc(r.chuoiQR)}" title="${esc(fw.chuoiQR||'')}"></td>
+      <td class="mono ${qClass('sttdv')}"><input data-idx="${realIdx}" data-field="sttdv" value="${esc(r.sttdv)}"></td>
+      <td class="mono ${qClass('maDonVi')}"><input data-idx="${realIdx}" data-field="maDonVi" value="${esc(r.maDonVi)}"></td>
+      <td class="mono ${qClass('sttt')}"><input data-idx="${realIdx}" data-field="sttt" value="${esc(r.sttt)}"></td>
+      <td class="mono ${qClass('dotPS')}"><input data-idx="${realIdx}" data-field="dotPS" value="${esc(r.dotPS)}"></td>
       <td class="${fClass('hoTen')}"><input data-idx="${realIdx}" data-field="hoTen" value="${esc(r.hoTen)}" title="${esc(fw.hoTen||'')}"></td>
       <td class="mono ${fClass('ngaySinh')}"><input data-idx="${realIdx}" data-field="ngaySinh" value="${esc(r.ngaySinh)}" title="${esc(fw.ngaySinh||'')}"></td>
+      <td class="${qClass('gioiTinh')}"><input data-idx="${realIdx}" data-field="gioiTinh" value="${esc(r.gioiTinh)}"></td>
       <td class="mono ${fClass('cccd')}"><input data-idx="${realIdx}" data-field="cccd" value="${esc(r.cccd)}" title="${esc(fw.cccd||'')}"></td>
       <td class="mono ${fClass('dienThoai')}"><input data-idx="${realIdx}" data-field="dienThoai" value="${esc(r.dienThoai)}" title="${esc(fw.dienThoai||'')}"></td>
       <td class="mono ${fClass('soTaiKhoan')}"><input data-idx="${realIdx}" data-field="soTaiKhoan" value="${esc(r.soTaiKhoan)}" title="${esc(fw.soTaiKhoan||'')}"></td>
       <td class="${fClass('nganHang')}"><input data-idx="${realIdx}" data-field="nganHang" value="${esc(r.nganHang)}" title="${esc(fw.nganHang||'')}"></td>
       <td class="${fClass('chuTaiKhoan')}"><input data-idx="${realIdx}" data-field="chuTaiKhoan" value="${esc(r.chuTaiKhoan)}" title="${esc(fw.chuTaiKhoan||'')}"></td>
+      <td class="mono ${qClass('mucDong')}"><input data-idx="${realIdx}" data-field="mucDong" value="${esc(r.mucDong)}"></td>
+      <td class="mono ${qClass('soThang')}"><input data-idx="${realIdx}" data-field="soThang" value="${esc(r.soThang)}"></td>
+      <td class="mono ${qClass('soTienHT')}"><input data-idx="${realIdx}" data-field="soTienHT" value="${esc(r.soTienHT)}"></td>
+      <td class="mono ${qClass('tiLe')}"><input data-idx="${realIdx}" data-field="tiLe" value="${esc(r.tiLe)}"></td>
+      <td class="mono ${qClass('tienThuHoi')}"><input data-idx="${realIdx}" data-field="tienThuHoi" value="${esc(r.tienThuHoi)}"></td>
       <td>${sigHtml}</td>
       <td class="warn-col">${warnHtml}</td>
       <td class="src"><span class="tag ${sevTagClass}">${sevLabel}</span>${srcBadge}</td>
       <td class="src">${esc(r.sourceFile || '')}${r.sourceType === 'pdf' && r.filePage ? `<div class="sig-info">trang ${r.filePage}</div>` : ''}</td>
-      <td class="src">${typeLabel}</td>
+      <td class="src">${typeLabel}${qrBadge}</td>
       <td style="text-align:center">${pdfBtn}</td>
     `;
     tbody.appendChild(tr);
@@ -1351,7 +1754,25 @@ function updateSelectedInfo() {
   deleteSelBtn.disabled = selCount === 0;
   exportSelBtn.disabled = selCount === 0;
   markAllBtn.disabled = selCount === 0;
+  updatePdfExportBtn();
   updateMainButtons();
+}
+
+function updatePdfExportBtn() {
+  const selPdfRows = data.filter(r => r._selected && r.sourceType !== 'image');
+  if (!selPdfRows.length) {
+    exportPdfBtn.disabled = true;
+    exportPdfBtn.title = 'Chọn ít nhất 1 dòng PDF để xuất';
+    return;
+  }
+  const missing = selPdfRows.find(r => !r.sourceFile || !sourceCache.has(r.sourceFile) || sourceCache.get(r.sourceFile).type !== 'pdf');
+  if (missing) {
+    exportPdfBtn.disabled = true;
+    exportPdfBtn.title = `Chưa nạp PDF nguồn "${missing.sourceFile}" — hãy nạp bằng nút 📎 ở trên`;
+    return;
+  }
+  exportPdfBtn.disabled = false;
+  exportPdfBtn.title = `Xuất ${selPdfRows.length} trang PDF đã chọn thành 1 file PDF gộp`;
 }
 
 function setButtonsBusy(busy) {
@@ -1372,8 +1793,12 @@ tbody.addEventListener('input', e => {
   const idx = +inp.dataset.idx;
   const field = inp.dataset.field;
   let val = inp.value.trim();
-  if (field === 'soTaiKhoan') {
-    val = normalizeSTK(val);
+  if (field === 'soTaiKhoan') { val = normalizeSTK(val); inp.value = val; }
+  if (field === 'maBHXH' || field === 'cccd') { val = digitsOnly(val); inp.value = val; }
+  if (field === 'dienThoai') { val = normalizePhone(val); inp.value = val; }
+  if (field === 'nganHang') {
+    const res = normalizeBankWithNote(val);
+    val = res.name;
     inp.value = val;
   }
   data[idx][field] = val;
@@ -1401,17 +1826,16 @@ tbody.addEventListener('change', e => {
   syncSelectAllCheckbox(visibleRows);
 });
 
-/* Nút Xem nguồn */
+/* Nút Xem nguồn → Drawer */
 tbody.addEventListener('click', e => {
   const btn = e.target.closest('button.btn-pdf'); if (!btn || btn.disabled) return;
   const idx = +btn.dataset.idx;
   const row = data[idx];
   if (!row || !row.sourceFile) return alert('Không có file nguồn.');
-
   if (sourceCache.has(row.sourceFile)) {
-    openSourceModal(row.sourceFile, row.filePage || row.stt);
+    openSourceDrawer(row.sourceFile, row.filePage || row.stt, idx);
   } else {
-    pendingOpenSource = { fileName: row.sourceFile, page: row.filePage || row.stt };
+    pendingOpenSource = { fileName: row.sourceFile, page: row.filePage || row.stt, rowIdx: idx };
     statusEl.innerHTML = `<span class="warn-txt">📎 Hãy chọn file nguồn "${esc(row.sourceFile)}" để xem.</span>`;
     viewerFileInput.click();
   }
@@ -1432,32 +1856,24 @@ function applyFilterSortAndRender() {
 $('search').addEventListener('input', applyFilterSortAndRender);
 filterWarn.addEventListener('change', applyFilterSortAndRender);
 
-/* Sort khi bấm tiêu đề cột */
 document.querySelectorAll('thead tr.head-row th[data-col]').forEach(th => {
   th.addEventListener('click', () => {
     const col = th.dataset.col;
-    if (sortState.col === col) {
-      sortState.dir = sortState.dir === 'asc' ? 'desc' : 'asc';
-    } else {
-      sortState.col = col;
-      sortState.dir = 'asc';
-    }
+    if (sortState.col === col) sortState.dir = sortState.dir === 'asc' ? 'desc' : 'asc';
+    else { sortState.col = col; sortState.dir = 'asc'; }
     applyFilterSortAndRender();
   });
 });
 
-/* Ô lọc riêng từng cột */
 document.querySelectorAll('thead tr.filter-row input[data-filter]').forEach(inp => {
   inp.addEventListener('input', () => {
     const k = inp.dataset.filter;
     const v = inp.value.trim().toLowerCase();
-    if (v) filterInputs.set(k, v);
-    else filterInputs.delete(k);
+    if (v) filterInputs.set(k, v); else filterInputs.delete(k);
     applyFilterSortAndRender();
   });
 });
 
-/* ===== ĐÁNH DẤU ĐÃ KIỂM TRA — CHỈ DÒNG ĐÃ TICK ===== */
 markAllBtn.addEventListener('click', async () => {
   const selected = data.filter(r => r._selected);
   if (!selected.length) return;
@@ -1489,28 +1905,46 @@ clearBtn.addEventListener('click', async () => {
   applyFilterSortAndRender();
 });
 
-/* ===== XUẤT ===== */
+/* ===== XUẤT EXCEL / CSV ===== */
 function exportRows(rows, suffix) {
   const mapped = rows.map(r => ({
     "STT": r.stt,
+    "Mã số BHXH": r.maBHXH,
+    "Chuỗi QR": r.chuoiQR,
+    "STTDV": r.sttdv,
+    "Mã đơn vị": r.maDonVi,
+    "STTT": r.sttt,
+    "Đợt PS giảm": r.dotPS,
     "Họ và tên": r.hoTen,
     "Ngày sinh": r.ngaySinh,
+    "Giới tính": r.gioiTinh,
     "Số CCCD": r.cccd,
     "Số điện thoại": r.dienThoai,
     "Số tài khoản": r.soTaiKhoan,
     "Tên ngân hàng": r.nganHang,
     "Chủ tài khoản": r.chuTaiKhoan,
+    "Mức đóng": r.mucDong,
+    "Số tháng": r.soThang,
+    "Số tiền HT": r.soTienHT,
+    "Tỉ lệ": r.tiLe,
+    "Tiền thu hồi": r.tienThuHoi,
     "Có chữ ký": r.coChuKy ? 'Có' : 'Không',
     "Tên dưới chữ ký": r.tenDuoiChuKy,
     "Cảnh báo": warningsAsText(r),
     "Ghi chú": notesAsText(r),
     "Mức độ": r.error ? 'LỖI' : (r.checked ? 'Đã kiểm tra' : (r.severity === 'err' ? 'ĐỎ' : (r.severity === 'warn' ? 'VÀNG' : 'OK'))),
+    "Nguồn dữ liệu": r._qrSource ? 'QR + Gemini' : 'Gemini',
     "File nguồn": r.sourceFile || '',
     "Loại file": r.sourceType === 'image' ? 'Ảnh' : 'PDF',
     "Trang trong file": r.filePage || r.stt
   }));
   const ws = XLSX.utils.json_to_sheet(mapped);
-  ws['!cols'] = [{wch:8},{wch:24},{wch:14},{wch:18},{wch:16},{wch:26},{wch:24},{wch:24},{wch:12},{wch:22},{wch:60},{wch:50},{wch:14},{wch:30},{wch:10},{wch:14}];
+  ws['!cols'] = [
+    {wch:8},{wch:16},{wch:42},{wch:8},{wch:12},{wch:8},{wch:14},
+    {wch:24},{wch:14},{wch:10},{wch:18},{wch:16},{wch:26},{wch:20},{wch:24},
+    {wch:14},{wch:10},{wch:16},{wch:10},{wch:16},
+    {wch:12},{wch:22},{wch:60},{wch:50},{wch:14},{wch:14},{wch:30},{wch:10},{wch:14}
+  ];
 
   const range = XLSX.utils.decode_range(ws['!ref']);
   for (let r = range.s.r + 1; r <= range.e.r; r++) {
@@ -1538,12 +1972,20 @@ exportSelBtn.addEventListener('click', () => { const sel = data.filter(r => r._s
 
 csvBtn.addEventListener('click', () => {
   if (!data.length) return;
-  const headers = ["STT","Họ và tên","Ngày sinh","Số CCCD","Số điện thoại","Số tài khoản","Tên ngân hàng","Chủ tài khoản","Có chữ ký","Tên dưới chữ ký","Cảnh báo","Ghi chú","Mức độ","File nguồn","Loại file","Trang trong file"];
+  const headers = [
+    "STT","Mã số BHXH","Chuỗi QR","STTDV","Mã đơn vị","STTT","Đợt PS giảm",
+    "Họ và tên","Ngày sinh","Giới tính","Số CCCD","Số điện thoại","Số tài khoản","Tên ngân hàng","Chủ tài khoản",
+    "Mức đóng","Số tháng","Số tiền HT","Tỉ lệ","Tiền thu hồi",
+    "Có chữ ký","Tên dưới chữ ký","Cảnh báo","Ghi chú","Mức độ","Nguồn dữ liệu","File nguồn","Loại file","Trang trong file"
+  ];
   const lines = [headers.join(",")];
   data.forEach(r => lines.push([
-    r.stt, r.hoTen, r.ngaySinh, r.cccd, r.dienThoai, r.soTaiKhoan, r.nganHang, r.chuTaiKhoan,
+    r.stt, r.maBHXH, r.chuoiQR, r.sttdv, r.maDonVi, r.sttt, r.dotPS,
+    r.hoTen, r.ngaySinh, r.gioiTinh, r.cccd, r.dienThoai, r.soTaiKhoan, r.nganHang, r.chuTaiKhoan,
+    r.mucDong, r.soThang, r.soTienHT, r.tiLe, r.tienThuHoi,
     r.coChuKy ? 'Có' : 'Không', r.tenDuoiChuKy, warningsAsText(r), notesAsText(r),
     r.error ? 'LỖI' : (r.checked ? 'Đã kiểm tra' : (r.severity === 'err' ? 'ĐỎ' : (r.severity === 'warn' ? 'VÀNG' : 'OK'))),
+    r._qrSource ? 'QR + Gemini' : 'Gemini',
     r.sourceFile || '', r.sourceType === 'image' ? 'Ảnh' : 'PDF', r.filePage || r.stt
   ].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")));
   const blob = new Blob(["\uFEFF"+lines.join("\n")],{type:"text/csv;charset=utf-8;"});
@@ -1551,120 +1993,238 @@ csvBtn.addEventListener('click', () => {
   a.download = (currentFile?.name || 'BHYT').replace(/\.(pdf|jpe?g|png|webp|bmp)$/i,'') + '.csv'; a.click();
 });
 
-/* ===== MODAL XEM NGUỒN ===== */
-let sourceModalState = { fileName: null, page: 1, totalPages: 0, scale: 1.6, type: 'pdf' };
+/* ===== XUẤT PDF GỐC ===== */
+exportPdfBtn.addEventListener('click', async () => {
+  const selPdfRows = data.filter(r => r._selected && r.sourceType !== 'image');
+  if (!selPdfRows.length) return alert('Chưa chọn dòng PDF nào.');
+  const missing = selPdfRows.find(r => !r.sourceFile || !sourceCache.has(r.sourceFile) || sourceCache.get(r.sourceFile).type !== 'pdf');
+  if (missing) {
+    alert(`Chưa nạp file PDF nguồn "${missing.sourceFile}". Hãy dùng nút 📎 Chọn file PDF hoặc ảnh để xem ở khung xanh trên cùng để nạp.`);
+    return;
+  }
+  if (!window.PDFLib) return alert('Chưa tải thư viện PDFLib.');
 
-const pdfModal = $('pdfModal');
-const pdfTitle = $('pdfTitle');
-const pdfCanvas = $('pdfCanvas');
-const imgPreview = $('imgPreview');
-const pdfInfo = $('pdfInfo');
-const pdfPageInput = $('pdfPageInput');
-const pdfTotalPages = $('pdfTotalPages');
-const pdfBody = $('pdfBody');
+  exportPdfBtn.disabled = true;
+  statusEl.innerHTML = `📑 Đang tạo PDF từ ${selPdfRows.length} trang đã chọn...`;
+  try {
+    const { PDFDocument } = PDFLib;
+    const outPdf = await PDFDocument.create();
+    const byFile = new Map();
+    selPdfRows
+      .slice()
+      .sort((a, b) => (+a.stt || 0) - (+b.stt || 0))
+      .forEach(r => {
+        const key = r.sourceFile;
+        if (!byFile.has(key)) byFile.set(key, []);
+        byFile.get(key).push(+r.filePage || +r.stt);
+      });
 
-async function openSourceModal(fileName, pageNumber) {
+    let copied = 0;
+    const seenSrc = new Set();
+    for (const [fileName, pages] of byFile.entries()) {
+      const entry = sourceCache.get(fileName);
+      if (!entry || entry.type !== 'pdf' || !entry.bytes) continue;
+      let srcDoc;
+      try { srcDoc = await PDFDocument.load(entry.bytes, { ignoreEncryption: true }); }
+      catch (err) { console.error(`Không đọc được file "${fileName}":`, err); continue; }
+      const totalPages = srcDoc.getPageCount();
+      for (const p of pages) {
+        if (p < 1 || p > totalPages) continue;
+        try {
+          const [copiedPage] = await outPdf.copyPages(srcDoc, [p - 1]);
+          outPdf.addPage(copiedPage);
+          copied++;
+        } catch (err) { console.error(`Lỗi copy trang ${p} của ${fileName}:`, err); }
+      }
+      seenSrc.add(fileName);
+    }
+
+    if (copied === 0) {
+      statusEl.innerHTML = `<span class="err">❌ Không copy được trang nào.</span>`;
+      exportPdfBtn.disabled = false;
+      return;
+    }
+
+    const outBytes = await outPdf.save();
+    const blob = new Blob([outBytes], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const now = new Date();
+    const stamp = `${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}_${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}`;
+    a.href = url;
+    a.download = `PDF_goc_${copied}trang_${stamp}.pdf`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+    statusEl.innerHTML = `<span class="ok">📑 Đã xuất PDF gốc gồm ${copied} trang.</span> ${seenSrc.size} file nguồn được gộp lại.`;
+  } catch (err) {
+    console.error(err);
+    statusEl.innerHTML = `<span class="err">❌ Lỗi xuất PDF:</span> ${escHtml(err.message)}`;
+  } finally {
+    exportPdfBtn.disabled = false;
+    updateSelectedInfo();
+  }
+});
+
+/* ===== DRAWER XEM NGUỒN ===== */
+let drawerState = { fileName: null, page: 1, totalPages: 0, scale: 1.4, type: 'pdf' };
+const drawer = $('drawer');
+const drawerTitle = $('drawerTitle');
+const drawerCanvas = $('drawerCanvas');
+const drawerImg = $('drawerImg');
+const drawerInfo = $('drawerInfo');
+const drawerPageInput = $('drawerPageInput');
+const drawerTotalPages = $('drawerTotalPages');
+const drawerBody = $('drawerBody');
+
+function openSourceDrawer(fileName, pageNumber, rowIdx) {
   const entry = sourceCache.get(fileName);
   if (!entry) { alert('Không tìm thấy file nguồn.'); return; }
-  sourceModalState.fileName = fileName;
-  sourceModalState.type = entry.type;
+  drawerState.fileName = fileName;
+  drawerState.type = entry.type;
+  activeRowIdx = rowIdx;
 
   if (entry.type === 'pdf') {
-    sourceModalState.totalPages = entry.totalPages;
-    sourceModalState.page = Math.max(1, Math.min(pageNumber || 1, entry.totalPages));
-    pdfTotalPages.textContent = entry.totalPages;
-    pdfPageInput.max = entry.totalPages;
-    pdfCanvas.style.display = '';
-    imgPreview.style.display = 'none';
-    $('pdfPrev').style.display = '';
-    $('pdfNext').style.display = '';
-    $('pdfZoomOut').style.display = '';
-    $('pdfZoomIn').style.display = '';
-    $('pdfPageInput').style.display = '';
-    $('pdfGoBtn').style.display = '';
+    drawerState.totalPages = entry.totalPages;
+    drawerState.page = Math.max(1, Math.min(pageNumber || 1, entry.totalPages));
+    drawerTotalPages.textContent = entry.totalPages;
+    drawerPageInput.max = entry.totalPages;
+    drawerCanvas.style.display = '';
+    drawerImg.style.display = 'none';
+    $('dPrev').style.display = '';
+    $('dNext').style.display = '';
+    $('dZoomOut').style.display = '';
+    $('dZoomIn').style.display = '';
+    drawerPageInput.style.display = '';
+    $('drawerGoBtn').style.display = '';
   } else {
-    sourceModalState.totalPages = 1;
-    sourceModalState.page = 1;
-    pdfTotalPages.textContent = '1';
-    pdfPageInput.max = 1;
-    pdfCanvas.style.display = 'none';
-    imgPreview.style.display = '';
-    imgPreview.src = entry.dataURL;
-    $('pdfPrev').style.display = 'none';
-    $('pdfNext').style.display = 'none';
-    $('pdfZoomOut').style.display = 'none';
-    $('pdfZoomIn').style.display = 'none';
-    $('pdfPageInput').style.display = 'none';
-    $('pdfGoBtn').style.display = 'none';
+    drawerState.totalPages = 1; drawerState.page = 1;
+    drawerTotalPages.textContent = '1'; drawerPageInput.max = 1;
+    drawerCanvas.style.display = 'none';
+    drawerImg.style.display = '';
+    drawerImg.src = entry.dataURL;
+    $('dPrev').style.display = 'none'; $('dNext').style.display = 'none';
+    $('dZoomOut').style.display = 'none'; $('dZoomIn').style.display = 'none';
+    drawerPageInput.style.display = 'none'; $('drawerGoBtn').style.display = 'none';
   }
 
-  pdfModal.classList.add('show');
-  await renderSourcePage();
+  drawer.classList.add('open');
+  document.body.classList.add('drawer-open');
+  renderDrawerPage();
+  applyFilterSortAndRender();
 }
 
-async function renderSourcePage() {
-  const entry = sourceCache.get(sourceModalState.fileName);
+function closeDrawer() {
+  drawer.classList.remove('open');
+  document.body.classList.remove('drawer-open');
+  activeRowIdx = -1;
+  applyFilterSortAndRender();
+}
+
+async function renderDrawerPage() {
+  const entry = sourceCache.get(drawerState.fileName);
   if (!entry) return;
   if (entry.type === 'image') {
-    pdfTitle.textContent = `🖼️ Ảnh: ${sourceModalState.fileName}`;
-    pdfInfo.textContent = `Ảnh gốc · ${Math.round(imgPreview.naturalWidth || 0)}×${Math.round(imgPreview.naturalHeight || 0)}px`;
-    pdfBody.scrollTop = 0;
+    drawerTitle.textContent = `🖼️ ${drawerState.fileName}`;
+    drawerInfo.textContent = `Ảnh gốc · ${Math.round(drawerImg.naturalWidth || 0)}×${Math.round(drawerImg.naturalHeight || 0)}px`;
+    drawerBody.scrollTop = 0;
     return;
   }
   try {
-    const page = await entry.pdfDoc.getPage(sourceModalState.page);
-    const viewport = page.getViewport({ scale: sourceModalState.scale });
-    pdfCanvas.width = viewport.width;
-    pdfCanvas.height = viewport.height;
-    const ctx = pdfCanvas.getContext('2d');
+    const page = await entry.pdfDoc.getPage(drawerState.page);
+    const viewport = page.getViewport({ scale: drawerState.scale });
+    drawerCanvas.width = viewport.width;
+    drawerCanvas.height = viewport.height;
+    const ctx = drawerCanvas.getContext('2d');
     ctx.fillStyle = 'white';
-    ctx.fillRect(0, 0, pdfCanvas.width, pdfCanvas.height);
+    ctx.fillRect(0, 0, drawerCanvas.width, drawerCanvas.height);
     await page.render({ canvasContext: ctx, viewport }).promise;
-    pdfTitle.textContent = `📄 ${sourceModalState.fileName} — trang ${sourceModalState.page}/${sourceModalState.totalPages}`;
-    pdfPageInput.value = sourceModalState.page;
-    pdfInfo.textContent = `Trang ${sourceModalState.page} / ${sourceModalState.totalPages} · Tỉ lệ ${sourceModalState.scale.toFixed(1)}x`;
-    pdfBody.scrollTop = 0;
+    drawerTitle.textContent = `📄 ${drawerState.fileName} — trang ${drawerState.page}/${drawerState.totalPages}`;
+    drawerPageInput.value = drawerState.page;
+    drawerInfo.textContent = `Trang ${drawerState.page} / ${drawerState.totalPages} · Tỉ lệ ${drawerState.scale.toFixed(1)}x`;
+    drawerBody.scrollTop = 0;
   } catch (err) {
     console.error(err);
-    pdfInfo.textContent = 'Lỗi render trang: ' + err.message;
+    drawerInfo.textContent = 'Lỗi render trang: ' + err.message;
   }
 }
 
-$('pdfClose').addEventListener('click', () => pdfModal.classList.remove('show'));
-pdfModal.addEventListener('click', e => { if (e.target === pdfModal) pdfModal.classList.remove('show'); });
-
-$('pdfPrev').addEventListener('click', async () => {
-  if (sourceModalState.type !== 'pdf') return;
-  if (sourceModalState.page > 1) { sourceModalState.page--; await renderSourcePage(); }
+$('dClose').addEventListener('click', closeDrawer);
+$('dPrev').addEventListener('click', async () => {
+  if (drawerState.type !== 'pdf') return;
+  if (drawerState.page > 1) { drawerState.page--; await renderDrawerPage(); syncActiveRowToPage(); }
 });
-$('pdfNext').addEventListener('click', async () => {
-  if (sourceModalState.type !== 'pdf') return;
-  if (sourceModalState.page < sourceModalState.totalPages) { sourceModalState.page++; await renderSourcePage(); }
+$('dNext').addEventListener('click', async () => {
+  if (drawerState.type !== 'pdf') return;
+  if (drawerState.page < drawerState.totalPages) { drawerState.page++; await renderDrawerPage(); syncActiveRowToPage(); }
 });
-$('pdfZoomIn').addEventListener('click', async () => {
-  if (sourceModalState.type === 'image') return;
-  sourceModalState.scale = Math.min(4, sourceModalState.scale + 0.3); await renderSourcePage();
+function syncActiveRowToPage() {
+  if (drawerState.type !== 'pdf') return;
+  const idx = data.findIndex(r => r.sourceFile === drawerState.fileName && (+r.filePage || +r.stt) === drawerState.page);
+  if (idx >= 0) { activeRowIdx = idx; applyFilterSortAndRender(); }
+}
+$('dZoomIn').addEventListener('click', async () => {
+  if (drawerState.type === 'image') return;
+  drawerState.scale = Math.min(4, drawerState.scale + 0.3); await renderDrawerPage();
 });
-$('pdfZoomOut').addEventListener('click', async () => {
-  if (sourceModalState.type === 'image') return;
-  sourceModalState.scale = Math.max(0.6, sourceModalState.scale - 0.3); await renderSourcePage();
+$('dZoomOut').addEventListener('click', async () => {
+  if (drawerState.type === 'image') return;
+  drawerState.scale = Math.max(0.6, drawerState.scale - 0.3); await renderDrawerPage();
 });
-$('pdfGoBtn').addEventListener('click', async () => {
-  if (sourceModalState.type !== 'pdf') return;
-  const v = parseInt(pdfPageInput.value, 10);
-  if (!isNaN(v) && v >= 1 && v <= sourceModalState.totalPages) {
-    sourceModalState.page = v; await renderSourcePage();
+$('drawerGoBtn').addEventListener('click', async () => {
+  if (drawerState.type !== 'pdf') return;
+  const v = parseInt(drawerPageInput.value, 10);
+  if (!isNaN(v) && v >= 1 && v <= drawerState.totalPages) {
+    drawerState.page = v; await renderDrawerPage(); syncActiveRowToPage();
   }
 });
-pdfPageInput.addEventListener('keydown', e => {
-  if (e.key === 'Enter') $('pdfGoBtn').click();
+drawerPageInput.addEventListener('keydown', e => { if (e.key === 'Enter') $('drawerGoBtn').click(); });
+
+$('dOpenTab').addEventListener('click', async () => {
+  const entry = sourceCache.get(drawerState.fileName);
+  if (!entry) return;
+  if (entry.type === 'image') {
+    const w = window.open('', '_blank');
+    if (!w) return alert('Bị chặn popup — hãy cho phép popup.');
+    w.document.title = drawerState.fileName;
+    w.document.body.style.margin = '0';
+    const img = w.document.createElement('img');
+    img.src = entry.dataURL;
+    img.style.maxWidth = '100%';
+    w.document.body.appendChild(img);
+    return;
+  }
+  try {
+    const origBytes = await entry.pdfDoc.getData();
+    const blob = new Blob([origBytes], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    window.open(`${url}#page=${drawerState.page}`, '_blank');
+  } catch (err) { alert('Không mở được tab mới: ' + err.message); }
 });
+
 document.addEventListener('keydown', e => {
-  if (!pdfModal.classList.contains('show')) return;
-  if (e.key === 'Escape') pdfModal.classList.remove('show');
-  if (e.key === 'ArrowLeft') $('pdfPrev').click();
-  if (e.key === 'ArrowRight') $('pdfNext').click();
+  if (!drawer.classList.contains('open')) return;
+  if (e.key === 'Escape') closeDrawer();
+  if (e.key === 'ArrowLeft' && document.activeElement.tagName !== 'INPUT') $('dPrev').click();
+  if (e.key === 'ArrowRight' && document.activeElement.tagName !== 'INPUT') $('dNext').click();
 });
+
+(function initDrawerResize() {
+  const resizeHandle = $('drawerResize');
+  let dragging = false, startX = 0, startW = 0;
+  const MIN_W = 320, MAX_W = 1400;
+  resizeHandle.addEventListener('mousedown', e => {
+    dragging = true; startX = e.clientX; startW = drawer.getBoundingClientRect().width;
+    document.body.style.userSelect = 'none'; e.preventDefault();
+  });
+  window.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    const dx = startX - e.clientX;
+    const newW = Math.max(MIN_W, Math.min(MAX_W, startW + dx));
+    document.documentElement.style.setProperty('--drawer-w', newW + 'px');
+  });
+  window.addEventListener('mouseup', () => { dragging = false; document.body.style.userSelect = ''; });
+})();
 
 /* ===== KHÔI PHỤC ===== */
 (async function init() {
@@ -1681,9 +2241,20 @@ document.addEventListener('keydown', e => {
       }
       if (typeof x.coChuKy !== 'boolean') x.coChuKy = false;
       if (typeof x.tenDuoiChuKy !== 'string') x.tenDuoiChuKy = '';
-      if (typeof x.soTaiKhoan === 'string' && /[^0-9]/.test(x.soTaiKhoan)) {
-        x.soTaiKhoan = normalizeSTK(x.soTaiKhoan);
-      }
+      if (typeof x.soTaiKhoan === 'string' && /[^0-9]/.test(x.soTaiKhoan)) x.soTaiKhoan = normalizeSTK(x.soTaiKhoan);
+      if (typeof x.maBHXH !== 'string') x.maBHXH = '';
+      if (typeof x.chuoiQR !== 'string') x.chuoiQR = '';
+      if (typeof x.sttdv !== 'string') x.sttdv = '';
+      if (typeof x.maDonVi !== 'string') x.maDonVi = '';
+      if (typeof x.sttt !== 'string') x.sttt = '';
+      if (typeof x.dotPS !== 'string') x.dotPS = '';
+      if (typeof x.gioiTinh !== 'string') x.gioiTinh = '';
+      if (typeof x.mucDong !== 'string') x.mucDong = '';
+      if (typeof x.soThang !== 'string') x.soThang = '';
+      if (typeof x.soTienHT !== 'string') x.soTienHT = '';
+      if (typeof x.tiLe !== 'string') x.tiLe = '';
+      if (typeof x.tienThuHoi !== 'string') x.tienThuHoi = '';
+      if (typeof x._qrSource !== 'boolean') x._qrSource = false;
       if (!x.filePage) x.filePage = x.stt;
       if (!x.sourceType) x.sourceType = 'pdf';
       return x;
@@ -1691,11 +2262,11 @@ document.addEventListener('keydown', e => {
     applyFilterSortAndRender();
     const msg = $('restoreMsg');
     const t = new Date(state.lastUpdate || Date.now());
-    msg.innerHTML = `♻️ Đã khôi phục <b>${data.length}</b> dòng từ lần làm việc trước (cập nhật lúc ${t.toLocaleString('vi-VN')}).<br>
-      Muốn xem lại nguồn gốc: bấm <b>📎 Chọn file PDF hoặc ảnh để xem</b> ở khung xanh phía trên (hoặc bấm nút 📎 Nạp nguồn trên dòng bất kỳ).`;
+    msg.innerHTML = `♻️ Đã khôi phục <b>${data.length}</b> dòng (cập nhật lúc ${t.toLocaleString('vi-VN')}).<br>
+      Muốn xem PDF gốc: bấm <b>📎 Chọn file PDF hoặc ảnh để xem</b>. Muốn xuất PDF gốc: nạp PDF nguồn rồi tick + bấm <b>📑 Xuất PDF gốc</b>.`;
     msg.classList.add('show');
     setButtonsBusy(false);
-    statusEl.innerHTML = `<span class="ok">♻️ Đã khôi phục dữ liệu.</span> Có thể nạp nguồn để xem hoặc thêm file mới (PDF/ảnh) để chạy tiếp.`;
+    statusEl.innerHTML = `<span class="ok">♻️ Đã khôi phục dữ liệu.</span> Có thể nạp nguồn để xem hoặc thêm file mới để chạy tiếp.`;
   } else {
     setButtonsBusy(false);
   }
