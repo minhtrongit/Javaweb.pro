@@ -1,0 +1,2031 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>File Diff Studio – Đối chiếu đơn & hàng loạt</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel-2: #273449;
+    --border: #334155;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-2: #0ea5e9;
+    --green: #22c55e;
+    --red: #ef4444;
+    --yellow: #eab308;
+    --purple: #a855f7;
+  }
+
+  html, body { height: 100%; overflow: hidden; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+  }
+
+  /* ===== HEADER ===== */
+  header {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+  }
+
+  .logo {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 1rem; font-weight: 700;
+    background: linear-gradient(90deg, #38bdf8, #a855f7);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    white-space: nowrap; min-width: 0;
+  }
+  .logo .icon {
+    width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0;
+    background: linear-gradient(135deg, #38bdf8, #a855f7);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.95rem; -webkit-text-fill-color: #fff; color: #fff;
+  }
+  .logo span { overflow: hidden; text-overflow: ellipsis; }
+
+  .header-actions {
+    display: flex; gap: 6px; align-items: center; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end;
+  }
+
+  .btn {
+    padding: 7px 12px; border: none; border-radius: 8px; cursor: pointer;
+    font-weight: 600; font-size: 0.8rem; transition: all 0.2s;
+    display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+    color: #0f172a;
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(56,189,248,0.4); }
+  .btn-secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: #334155; }
+  .btn-success { background: linear-gradient(135deg, #22c55e, #16a34a); color: #052e16; }
+  .btn-success:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(34,197,94,0.4); }
+  .btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff; }
+  .btn-sm {
+    padding: 4px 8px; font-size: 0.7rem; border-radius: 6px;
+    border: 1px solid var(--border); background: var(--panel); color: var(--text);
+    cursor: pointer; transition: all 0.2s;
+    display: inline-flex; align-items: center; gap: 3px; white-space: nowrap;
+  }
+  .btn-sm:hover, .btn-sm:active { background: #334155; border-color: var(--accent); }
+
+  .mode-toggle {
+    display: flex; background: var(--panel-2); border-radius: 8px;
+    padding: 2px; border: 1px solid var(--border);
+  }
+  .mode-toggle button {
+    padding: 5px 10px; border: none; background: transparent;
+    color: var(--muted); cursor: pointer; border-radius: 6px;
+    font-size: 0.75rem; font-weight: 600; transition: all 0.2s; white-space: nowrap;
+  }
+  .mode-toggle button.active { background: var(--accent); color: #0f172a; }
+
+  /* ===== FILTER BAR ===== */
+  .filter-bar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 6px 12px; background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0; overflow-x: auto; scrollbar-width: none;
+  }
+  .filter-bar::-webkit-scrollbar { display: none; }
+
+  .diff-filter {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 10px; background: var(--panel-2);
+    border: 1px solid var(--border); border-radius: 8px;
+    cursor: pointer; user-select: none;
+    font-size: 0.75rem; font-weight: 600; color: var(--text);
+    transition: all 0.2s; white-space: nowrap; flex-shrink: 0;
+  }
+  .diff-filter input { width: 15px; height: 15px; cursor: pointer; accent-color: var(--accent); }
+  .diff-filter.active {
+    border-color: var(--accent);
+    background: rgba(56,189,248,0.12);
+    color: #7dd3fc;
+  }
+
+  .mini-stats {
+    display: flex; gap: 8px; margin-left: auto;
+    flex-shrink: 0; font-size: 0.72rem; color: var(--muted);
+  }
+  .mini-stats .pill {
+    padding: 2px 7px; border-radius: 20px;
+    font-weight: 700; font-size: 0.7rem;
+  }
+  .pill.green { background: rgba(34,197,94,0.2); color: #86efac; }
+  .pill.red { background: rgba(239,68,68,0.2); color: #fca5a5; }
+  .pill.yellow { background: rgba(234,179,8,0.2); color: #fde68a; }
+  .pill.blue { background: rgba(56,189,248,0.2); color: #7dd3fc; }
+  .pill.purple { background: rgba(168,85,247,0.2); color: #d8b4fe; }
+
+  /* ===== VIEW SWITCHER ===== */
+  .view { display: none; flex: 1; min-height: 0; flex-direction: column; overflow: hidden; }
+  .view.active { display: flex; }
+
+  /* ===== SINGLE COMPARE VIEW ===== */
+  .upload-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .file-drop {
+    border: 1.5px dashed var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    display: flex; align-items: center; gap: 8px;
+    cursor: pointer; transition: all 0.2s;
+    background: rgba(255,255,255,0.02);
+    min-width: 0; overflow: hidden;
+  }
+  .file-drop:hover, .file-drop:active { border-color: var(--accent); background: rgba(56,189,248,0.05); }
+  .file-drop.dragover { border-color: var(--green); background: rgba(34,197,94,0.1); }
+  .file-drop.has-file { border-style: solid; border-color: var(--green); }
+
+  .file-drop .badge {
+    width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0;
+    background: linear-gradient(135deg, #38bdf8, #a855f7);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem;
+  }
+  .file-drop .info { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
+  .file-drop .info .title { font-weight: 700; font-size: 0.72rem; color: var(--accent); white-space: nowrap; }
+  .file-drop.right .info .title { color: #c084fc; }
+  .file-drop .info .name {
+    font-size: 0.75rem; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .file-drop .info .hint {
+    font-size: 0.65rem; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  .compare-wrapper {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    overflow: hidden;
+    min-height: 0;
+  }
+
+  .compare-pane {
+    display: flex; flex-direction: column; overflow: hidden;
+    border-right: 1px solid var(--border); min-height: 0;
+  }
+  .compare-pane:last-child { border-right: none; }
+
+  .pane-header {
+    padding: 6px 10px;
+    background: var(--panel-2);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    flex-shrink: 0; gap: 6px;
+  }
+  .pane-header .label { font-weight: 700; font-size: 0.78rem; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .pane-header .label .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+  .pane-header.right .dot { background: var(--purple); }
+
+  .pane-body {
+    flex: 1; overflow: auto; background: #0b1220;
+    font-family: 'Cascadia Code', 'Consolas', 'Monaco', monospace;
+    font-size: 0.78rem; line-height: 1.5;
+    min-height: 0;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+  .pane-body textarea {
+    width: 100%; height: 100%; background: transparent; color: var(--text);
+    border: none; outline: none; resize: none; padding: 12px;
+    font-family: inherit; font-size: inherit; line-height: inherit;
+    white-space: pre; overflow-wrap: normal; overflow-x: auto;
+  }
+
+  /* ===== DIFF ===== */
+  .diff-view { padding: 0; min-height: 100%; }
+  .diff-line {
+    display: flex; white-space: pre-wrap; word-break: break-word;
+    padding: 1px 0; min-height: 1.5em; position: relative;
+  }
+  .diff-line .ln {
+    flex-shrink: 0; width: 36px; text-align: right; padding-right: 6px;
+    color: #475569; user-select: none; font-size: 0.7rem;
+    border-right: 1px solid #1e293b; margin-right: 6px; background: #0b1220;
+  }
+  .diff-line .content { flex: 1; padding-right: 8px; }
+  .diff-line.added { background: rgba(34,197,94,0.15); }
+  .diff-line.added .content { color: #86efac; }
+  .diff-line.removed { background: rgba(239,68,68,0.15); }
+  .diff-line.removed .content { color: #fca5a5; }
+  .diff-line.changed { background: rgba(234,179,8,0.15); }
+  .diff-line.changed .content { color: #fde68a; }
+  .diff-line.empty { background: rgba(100,116,139,0.08); }
+  .diff-line.empty .content { color: transparent; }
+  .diff-line .tag {
+    flex-shrink: 0; width: 16px; text-align: center;
+    font-weight: 700; font-size: 0.7rem; user-select: none;
+  }
+  .diff-line.added .tag { color: var(--green); }
+  .diff-line.removed .tag { color: var(--red); }
+  .diff-line.changed .tag { color: var(--yellow); }
+
+  .diff-view .word-add { background: rgba(34,197,94,0.4); border-radius: 3px; padding: 0 2px; }
+  .diff-view .word-del { background: rgba(239,68,68,0.4); border-radius: 3px; padding: 0 2px; text-decoration: line-through; }
+
+  .collapsed-bar {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    background: rgba(100,116,139,0.12);
+    border-top: 1px dashed #334155;
+    border-bottom: 1px dashed #334155;
+    color: #94a3b8; font-size: 0.7rem; font-style: italic;
+    padding: 5px 8px; user-select: none;
+  }
+  .collapsed-bar .pill {
+    background: rgba(100,116,139,0.25); color: #cbd5e1;
+    padding: 2px 8px; border-radius: 10px;
+    font-style: normal; font-weight: 700; font-size: 0.68rem;
+  }
+
+  .empty-state {
+    height: 100%; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    color: var(--muted); gap: 10px; padding: 20px; text-align: center;
+  }
+  .empty-state .big-icon { font-size: 2.2rem; opacity: 0.5; }
+  .empty-state .msg { font-size: 0.8rem; }
+
+  /* ===== BATCH VIEW ===== */
+  .batch-toolbar {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    padding: 8px 12px; background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0; align-items: stretch;
+  }
+
+  .batch-picker {
+    flex: 1 1 240px;
+    border: 1.5px dashed var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    display: flex; align-items: center; gap: 8px;
+    cursor: pointer; transition: all 0.2s;
+    background: rgba(255,255,255,0.02);
+    min-width: 0; overflow: hidden;
+  }
+  .batch-picker:hover { border-color: var(--accent); background: rgba(56,189,248,0.05); }
+  .batch-picker.dragover { border-color: var(--green); background: rgba(34,197,94,0.1); }
+  .batch-picker.has-file { border-style: solid; border-color: var(--green); }
+
+  .batch-picker .badge {
+    width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0;
+    background: linear-gradient(135deg, #38bdf8, #a855f7);
+    display: flex; align-items: center; justify-content: center; font-size: 1rem;
+  }
+  .batch-picker.target .badge {
+    background: linear-gradient(135deg, #a855f7, #ec4899);
+  }
+  .batch-picker .info { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
+  .batch-picker .info .title { font-weight: 700; font-size: 0.72rem; color: var(--accent); white-space: nowrap; }
+  .batch-picker.target .info .title { color: #c084fc; }
+  .batch-picker .info .name {
+    font-size: 0.75rem; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .batch-picker .info .hint {
+    font-size: 0.65rem; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .batch-picker .btn-mini {
+    padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--panel-2); color: var(--text); font-size: 0.7rem;
+    cursor: pointer; flex-shrink: 0; font-weight: 600;
+  }
+  .batch-picker .btn-mini:hover { background: #334155; border-color: var(--accent); }
+
+  .batch-actions {
+    display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+  }
+
+  /* Danh sách kết quả */
+  .batch-body {
+    flex: 1; display: grid; grid-template-columns: 380px 1fr;
+    overflow: hidden; min-height: 0;
+  }
+  .batch-list-wrap {
+    display: flex; flex-direction: column; overflow: hidden;
+    border-right: 1px solid var(--border); min-height: 0;
+  }
+  .batch-list-head {
+    padding: 8px 12px; background: var(--panel-2);
+    border-bottom: 1px solid var(--border);
+    font-size: 0.75rem; font-weight: 700; color: var(--muted);
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    flex-shrink: 0;
+  }
+  .batch-list {
+    flex: 1; overflow-y: auto; background: #0b1220;
+    -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  }
+  .batch-item {
+    padding: 9px 12px;
+    border-bottom: 1px solid #1e293b;
+    cursor: pointer;
+    transition: background 0.15s;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .batch-item:hover { background: rgba(56,189,248,0.06); }
+  .batch-item.active { background: rgba(56,189,248,0.14); border-left: 3px solid var(--accent); }
+  .batch-item .row1 {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 0.78rem; font-weight: 600;
+    min-width: 0;
+  }
+  .batch-item .fname {
+    flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    color: var(--text);
+  }
+  .batch-item .pct {
+    padding: 1px 8px; border-radius: 10px; font-size: 0.68rem;
+    font-weight: 700; flex-shrink: 0;
+  }
+  .batch-item .row2 {
+    display: flex; gap: 8px; font-size: 0.68rem; color: var(--muted);
+    flex-wrap: wrap;
+  }
+  .batch-item .row2 .s { display: inline-flex; align-items: center; gap: 3px; }
+  .batch-item .row2 .g { color: #86efac; }
+  .batch-item .row2 .r { color: #fca5a5; }
+  .batch-item .row2 .y { color: #fde68a; }
+  .batch-item .row3 {
+    display: flex; gap: 6px; align-items: center;
+  }
+  .batch-item .dl-btn {
+    padding: 2px 8px; border-radius: 5px;
+    border: 1px solid var(--border); background: var(--panel);
+    color: var(--text); font-size: 0.66rem; cursor: pointer; font-weight: 600;
+  }
+  .batch-item .dl-btn:hover { border-color: var(--accent); background: #334155; }
+
+  .batch-preview {
+    display: flex; flex-direction: column; overflow: hidden;
+    min-height: 0; background: #0b1220;
+  }
+  .batch-preview-head {
+    padding: 8px 12px; background: var(--panel-2);
+    border-bottom: 1px solid var(--border);
+    font-size: 0.75rem; font-weight: 700; color: var(--muted);
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    flex-shrink: 0;
+  }
+  .batch-preview-body {
+    flex: 1; overflow: auto; display: grid; grid-template-columns: 1fr 1fr;
+    min-height: 0; -webkit-overflow-scrolling: touch;
+  }
+  .batch-preview-pane {
+    display: flex; flex-direction: column; overflow: auto;
+    min-height: 0; border-right: 1px solid var(--border);
+    -webkit-overflow-scrolling: touch;
+  }
+  .batch-preview-pane:last-child { border-right: none; }
+  .batch-preview-label {
+    padding: 6px 10px; background: #131c2e;
+    font-size: 0.7rem; font-weight: 700; color: var(--muted);
+    position: sticky; top: 0; z-index: 2;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .batch-preview-label .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .batch-preview-label.right .dot { background: var(--purple); }
+  .batch-preview-pane .diff-view { padding-bottom: 16px; }
+
+  /* ===== STATS BAR ===== */
+  .stats-bar {
+    display: flex; gap: 16px; padding: 6px 16px;
+    background: var(--panel); border-top: 1px solid var(--border);
+    font-size: 0.75rem; color: var(--muted); flex-shrink: 0; flex-wrap: wrap;
+  }
+  .stat { display: flex; align-items: center; gap: 6px; }
+
+  /* ===== MODAL ===== */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    display: none; align-items: center; justify-content: center;
+    z-index: 1000; backdrop-filter: blur(4px); padding: 20px;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 16px; padding: 22px; max-width: 420px; width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5); text-align: center;
+  }
+  .modal h3 { margin-bottom: 10px; font-size: 1.05rem; }
+  .modal p { color: var(--muted); font-size: 0.85rem; margin-bottom: 18px; line-height: 1.5; word-break: break-word; }
+  .modal .buttons { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+  /* ===== PROGRESS ===== */
+  .progress-wrap {
+    padding: 6px 12px; background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    font-size: 0.75rem; color: var(--muted);
+    display: none; align-items: center; gap: 10px; flex-shrink: 0;
+  }
+  .progress-wrap.show { display: flex; }
+  .progress-bar {
+    flex: 1; height: 6px; background: #0b1220;
+    border-radius: 3px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #a855f7);
+    transition: width 0.2s;
+  }
+
+  /* ===== SCROLLBARS ===== */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: #0b1220; }
+  ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+
+  /* ===== MOBILE ===== */
+  @media (max-width: 768px) {
+    header { padding: 6px 10px; }
+    .logo span { display: none; }
+    .logo .icon { width: 28px; height: 28px; font-size: 0.85rem; }
+
+    .upload-bar { padding: 6px 10px; gap: 6px; }
+    .file-drop { padding: 6px 8px; gap: 6px; }
+    .file-drop .badge { width: 26px; height: 26px; font-size: 0.85rem; border-radius: 6px; }
+    .file-drop .info .title { font-size: 0.68rem; }
+    .file-drop .info .name { font-size: 0.7rem; }
+    .file-drop .info .hint { display: none; }
+
+    .stats-bar { display: none; }
+    .mini-stats { font-size: 0.68rem; }
+
+    .compare-wrapper {
+      display: flex; flex-direction: column;
+      overflow-y: auto; overflow-x: hidden;
+      -webkit-overflow-scrolling: touch; gap: 0;
+    }
+    .compare-pane {
+      min-height: calc((100dvh - 180px) * 1.0);
+      height: calc((100dvh - 180px) * 1.0);
+      flex-shrink: 0; border-right: none;
+      border-bottom: 2px solid var(--border);
+    }
+    .compare-pane:last-child { border-bottom: none; }
+
+    .pane-header { padding: 5px 10px; }
+    .pane-header .label { font-size: 0.72rem; }
+    .pane-body { font-size: 0.74rem; }
+    .diff-line .ln { width: 30px; font-size: 0.65rem; padding-right: 5px; margin-right: 5px; }
+    .diff-line .tag { width: 14px; font-size: 0.65rem; }
+
+    /* Batch mobile: danh sách + preview xếp dọc */
+    .batch-body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    .batch-list-wrap { border-right: none; border-bottom: 1px solid var(--border); max-height: 38dvh; }
+    .batch-preview-body { grid-template-columns: 1fr 1fr; }
+    .batch-preview-pane { min-height: 60dvh; }
+
+    .batch-toolbar { padding: 6px 10px; gap: 6px; }
+    .batch-picker { flex: 1 1 100%; padding: 6px 8px; gap: 6px; }
+    .batch-picker .badge { width: 26px; height: 26px; font-size: 0.85rem; border-radius: 6px; }
+    .batch-picker .info .title { font-size: 0.68rem; }
+    .batch-picker .info .name { font-size: 0.7rem; }
+    .batch-picker .info .hint { display: none; }
+    .batch-actions { width: 100%; }
+    .batch-actions .btn { flex: 1; justify-content: center; font-size: 0.75rem; padding: 7px 8px; }
+  }
+
+  @media (min-width: 769px) {
+    header { padding: 12px 20px; }
+    .logo { font-size: 1.2rem; }
+    .logo .icon { width: 36px; height: 36px; font-size: 1.1rem; }
+    .btn { padding: 8px 16px; font-size: 0.85rem; }
+    .mode-toggle button { padding: 6px 14px; font-size: 0.8rem; }
+    .file-drop { padding: 12px 14px; }
+    .file-drop .badge { width: 38px; height: 38px; font-size: 1.1rem; }
+    .file-drop .info .title { font-size: 0.85rem; }
+    .file-drop .info .name { font-size: 0.8rem; }
+    .file-drop .info .hint { display: block; font-size: 0.72rem; }
+    .pane-header { padding: 8px 14px; }
+    .pane-header .label { font-size: 0.85rem; }
+    .pane-body { font-size: 0.82rem; }
+    .diff-line .ln { width: 44px; font-size: 0.75rem; }
+    .diff-line .tag { width: 18px; font-size: 0.75rem; }
+    .stats-bar { display: flex; }
+    .filter-bar { padding: 8px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="icon">⇄</div>
+    <span>File Diff Studio</span>
+  </div>
+  <div class="header-actions">
+    <div class="mode-toggle" id="modeToggle">
+      <button data-mode="diff" class="active">🔍 Đơn</button>
+      <button data-mode="edit">✏️ Sửa</button>
+      <button data-mode="batch">📚 Hàng loạt</button>
+    </div>
+    <button class="btn btn-primary" id="compareBtn">⚡ Đối chiếu</button>
+  </div>
+</header>
+
+<div class="filter-bar" id="singleFilterBar">
+  <label class="diff-filter" id="diffFilterLabel" title="Ẩn các đoạn giống nhau, chỉ giữ lại phần khác biệt">
+    <input type="checkbox" id="onlyDiffCheckbox">
+    <span>Chỉ hiện đoạn khác nhau</span>
+  </label>
+  <div class="mini-stats">
+    <span class="pill green" id="miniAdded">+0</span>
+    <span class="pill red" id="miniRemoved">−0</span>
+    <span class="pill yellow" id="miniChanged">~0</span>
+  </div>
+</div>
+
+<!-- ============ VIEW: SINGLE ============ -->
+<div class="view active" id="singleView">
+  <div class="upload-bar">
+    <div class="file-drop left" id="dropLeft" data-side="left">
+      <div class="badge">📄</div>
+      <div class="info">
+        <div class="title">File A</div>
+        <div class="name" id="nameLeft">Chưa chọn</div>
+        <div class="hint" id="hintLeft">Nhấn hoặc kéo thả file</div>
+      </div>
+      <input type="file" id="fileLeft" hidden accept=".txt,.doc,.docx,.html,.htm,.py,.js,.css,.json,.md,.xml,.csv,.jsx,.ts,.tsx,.java,.c,.cpp,.cs,.php,.rb,.go,.rs,.sql,.yml,.yaml">
+    </div>
+    <div class="file-drop right" id="dropRight" data-side="right">
+      <div class="badge" style="background: linear-gradient(135deg, #a855f7, #ec4899);">📄</div>
+      <div class="info">
+        <div class="title">File B</div>
+        <div class="name" id="nameRight">Chưa chọn</div>
+        <div class="hint" id="hintRight">Nhấn hoặc kéo thả file</div>
+      </div>
+      <input type="file" id="fileRight" hidden accept=".txt,.doc,.docx,.html,.htm,.py,.js,.css,.json,.md,.xml,.csv,.jsx,.ts,.tsx,.java,.c,.cpp,.cs,.php,.rb,.go,.rs,.sql,.yml,.yaml">
+    </div>
+  </div>
+
+  <div class="compare-wrapper" id="compareWrapper">
+    <div class="compare-pane">
+      <div class="pane-header">
+        <div class="label"><span class="dot"></span> File A</div>
+        <button class="btn-sm" id="downloadLeft">⬇️ Tải A</button>
+      </div>
+      <div class="pane-body" id="bodyLeft">
+        <div class="empty-state">
+          <div class="big-icon">📄</div>
+          <div class="msg">Chọn file A để bắt đầu</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="compare-pane">
+      <div class="pane-header right">
+        <div class="label"><span class="dot"></span> File B</div>
+        <button class="btn-sm" id="downloadRight">⬇️ Tải B</button>
+      </div>
+      <div class="pane-body" id="bodyRight">
+        <div class="empty-state">
+          <div class="big-icon">📄</div>
+          <div class="msg">Chọn file B để so sánh</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ VIEW: BATCH ============ -->
+<div class="view" id="batchView">
+  <div class="batch-toolbar">
+    <div class="batch-picker" id="batchBasePicker">
+      <div class="badge">📄</div>
+      <div class="info">
+        <div class="title">File gốc (Chuẩn)</div>
+        <div class="name" id="batchBaseName">Chưa chọn</div>
+        <div class="hint" id="batchBaseHint">Chọn 1 file chuẩn để so sánh hàng loạt</div>
+      </div>
+      <input type="file" id="batchBaseInput" hidden accept=".txt,.doc,.docx,.html,.htm,.py,.js,.css,.json,.md,.xml,.csv,.jsx,.ts,.tsx,.java,.c,.cpp,.cs,.php,.rb,.go,.rs,.sql,.yml,.yaml">
+    </div>
+
+    <div class="batch-picker target" id="batchTargetPicker">
+      <div class="badge">📚</div>
+      <div class="info">
+        <div class="title">Các file đối chiếu</div>
+        <div class="name" id="batchTargetName">Chưa chọn</div>
+        <div class="hint" id="batchTargetHint">Chọn nhiều file hoặc cả thư mục</div>
+      </div>
+      <button class="btn-mini" id="pickFilesBtn" type="button">Chọn file</button>
+      <button class="btn-mini" id="pickFolderBtn" type="button">Chọn thư mục</button>
+      <input type="file" id="batchTargetInput" hidden multiple accept=".txt,.doc,.docx,.html,.htm,.py,.js,.css,.json,.md,.xml,.csv,.jsx,.ts,.tsx,.java,.c,.cpp,.cs,.php,.rb,.go,.rs,.sql,.yml,.yaml">
+      <input type="file" id="batchFolderInput" hidden webkitdirectory directory multiple>
+    </div>
+
+    <div class="batch-actions">
+      <button class="btn btn-primary" id="runBatchBtn">⚡ Đối chiếu hàng loạt</button>
+      <button class="btn btn-success" id="exportAllBtn">📦 Xuất tất cả (.zip)</button>
+      <button class="btn btn-secondary" id="clearBatchBtn">🗑 Xóa</button>
+    </div>
+  </div>
+
+  <div class="progress-wrap" id="batchProgressWrap">
+    <span id="batchProgressLabel">Đang xử lý...</span>
+    <div class="progress-bar"><div class="progress-fill" id="batchProgressFill"></div></div>
+    <span id="batchProgressPct">0%</span>
+  </div>
+
+  <div class="batch-body">
+    <div class="batch-list-wrap">
+      <div class="batch-list-head">
+        <span>📋 Kết quả đối chiếu (<span id="batchCount">0</span>)</span>
+        <span id="batchSummary" style="font-weight:600;color:var(--accent);"></span>
+      </div>
+      <div class="batch-list" id="batchList">
+        <div class="empty-state" style="height:100%;">
+          <div class="big-icon">📚</div>
+          <div class="msg">Chọn file gốc + các file cần đối chiếu<br>rồi bấm "Đối chiếu hàng loạt"</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="batch-preview">
+      <div class="batch-preview-head">
+        <span id="batchPreviewTitle">👁 Xem trước kết quả</span>
+        <button class="btn-sm" id="batchDownloadOneBtn" disabled>⬇️ Tải file đang xem (HTML màu)</button>
+      </div>
+      <div class="batch-preview-body" id="batchPreviewBody">
+        <div class="empty-state" style="grid-column: 1 / -1;">
+          <div class="big-icon">👁</div>
+          <div class="msg">Chọn 1 file trong danh sách để xem chi tiết</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="stats-bar" id="statsBar">
+  <div class="stat">📊 Chế độ: <span class="pill blue" id="statMode">So sánh</span></div>
+  <div class="stat">➕ Thêm: <span class="pill green" id="statAdded">0</span></div>
+  <div class="stat">➖ Xóa: <span class="pill red" id="statRemoved">0</span></div>
+  <div class="stat">✏️ Thay đổi: <span class="pill yellow" id="statChanged">0</span></div>
+  <div class="stat" style="margin-left:auto;">💡 Dòng A: <span class="pill blue" id="statLinesA">0</span> | B: <span class="pill blue" id="statLinesB">0</span></div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3 id="modalTitle">Thông báo</h3>
+    <p id="modalText"></p>
+    <div class="buttons" id="modalButtons"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+const state = {
+  // single
+  leftName: null, rightName: null,
+  leftText: '', rightText: '',
+  diffData: null,
+  mode: 'diff', // 'diff' | 'edit' | 'batch'
+  onlyDiff: false,
+
+  // batch
+  batchBase: null,          // { name, text }
+  batchTargets: [],         // [{ name, text, size }]
+  batchResults: [],         // [{ name, ops, linesA, linesB, stats, a, b }]
+  batchActiveIdx: -1,
+  batchProcessing: false,
+};
+
+// ============================================================
+// DOM
+// ============================================================
+const $ = (id) => document.getElementById(id);
+const dropLeft = $('dropLeft'), dropRight = $('dropRight');
+const fileLeft = $('fileLeft'), fileRight = $('fileRight');
+const nameLeft = $('nameLeft'), nameRight = $('nameRight');
+const hintLeft = $('hintLeft'), hintRight = $('hintRight');
+const bodyLeft = $('bodyLeft'), bodyRight = $('bodyRight');
+const compareBtn = $('compareBtn');
+const downloadLeft = $('downloadLeft'), downloadRight = $('downloadRight');
+const modeToggle = $('modeToggle');
+const modalOverlay = $('modalOverlay'), modalTitle = $('modalTitle'), modalText = $('modalText'), modalButtons = $('modalButtons');
+const onlyDiffCheckbox = $('onlyDiffCheckbox'), diffFilterLabel = $('diffFilterLabel');
+
+const singleView = $('singleView'), batchView = $('batchView');
+const singleFilterBar = $('singleFilterBar'), statsBar = $('statsBar');
+
+// batch DOM
+const batchBasePicker = $('batchBasePicker'), batchBaseInput = $('batchBaseInput');
+const batchBaseName = $('batchBaseName'), batchBaseHint = $('batchBaseHint');
+const batchTargetPicker = $('batchTargetPicker');
+const batchTargetName = $('batchTargetName'), batchTargetHint = $('batchTargetHint');
+const batchTargetInput = $('batchTargetInput'), batchFolderInput = $('batchFolderInput');
+const pickFilesBtn = $('pickFilesBtn'), pickFolderBtn = $('pickFolderBtn');
+const runBatchBtn = $('runBatchBtn'), exportAllBtn = $('exportAllBtn'), clearBatchBtn = $('clearBatchBtn');
+const batchProgressWrap = $('batchProgressWrap'), batchProgressFill = $('batchProgressFill');
+const batchProgressLabel = $('batchProgressLabel'), batchProgressPct = $('batchProgressPct');
+const batchList = $('batchList'), batchCount = $('batchCount'), batchSummary = $('batchSummary');
+const batchPreviewTitle = $('batchPreviewTitle'), batchPreviewBody = $('batchPreviewBody');
+const batchDownloadOneBtn = $('batchDownloadOneBtn');
+
+// ============================================================
+// FILE READING
+// ============================================================
+async function readFileAsText(file) {
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  if (ext === 'docx') {
+    const buf = await file.arrayBuffer();
+    const txt = await extractDocxText(buf);
+    if (typeof txt !== 'string') throw new Error('Không trích xuất được nội dung .docx');
+    return txt;
+  }
+  if (ext === 'doc') {
+    const buf = await file.arrayBuffer();
+    const txt = extractDocText(buf);
+    if (typeof txt !== 'string') throw new Error('Không trích xuất được nội dung .doc');
+    return txt;
+  }
+  try {
+    const buf = await file.arrayBuffer();
+    let text = new TextDecoder('utf-8', { fatal: false }).decode(buf);
+    if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+    return text;
+  } catch (e) {
+    return await file.text();
+  }
+}
+
+async function extractDocxText(arrayBuffer) {
+  try {
+    const zip = await parseZip(arrayBuffer);
+    if (!zip || typeof zip !== 'object') throw new Error('Không phân tích được file DOCX (ZIP rỗng)');
+    let xmlBytes = zip['word/document.xml'];
+    if (!xmlBytes) {
+      for (const key in zip) {
+        if (key.endsWith('.xml')) { xmlBytes = zip[key]; break; }
+      }
+    }
+    if (!xmlBytes) throw new Error('File DOCX không chứa document.xml');
+    const xmlText = new TextDecoder('utf-8').decode(xmlBytes);
+    if (typeof xmlText !== 'string') throw new Error('Không decode được XML');
+    return xmlToText(xmlText);
+  } catch (e) {
+    throw new Error('Lỗi đọc DOCX: ' + e.message);
+  }
+}
+
+function extractDocText(arrayBuffer) {
+  try {
+    const bytes = new Uint8Array(arrayBuffer);
+    if (!bytes || bytes.length === 0) return '';
+    let utf16 = '';
+    for (let i = 0; i + 1 < bytes.length; i += 2) {
+      const code = bytes[i] | (bytes[i + 1] << 8);
+      if ((code >= 0x20 && code <= 0x7E) || code === 0x0A || code === 0x0D || code === 0x09) {
+        utf16 += String.fromCharCode(code);
+      }
+    }
+    let asciiOut = '';
+    let run = '';
+    for (let i = 0; i < bytes.length; i++) {
+      const b = bytes[i];
+      if ((b >= 0x20 && b <= 0x7E) || b === 0x0A || b === 0x0D || b === 0x09) {
+        run += String.fromCharCode(b);
+      } else {
+        if (run.length > 8) asciiOut += run + '\n';
+        run = '';
+      }
+    }
+    if (run.length > 8) asciiOut += run;
+    const result = (asciiOut.length > utf16.length ? asciiOut : utf16).trim();
+    return result || '[Không đọc được nội dung .doc – hãy chuyển sang .docx hoặc .txt]';
+  } catch (e) {
+    return '[Lỗi đọc .doc: ' + e.message + ']';
+  }
+}
+
+async function parseZip(arrayBuffer) {
+  const bytes = new Uint8Array(arrayBuffer);
+  const view = new DataView(arrayBuffer);
+  let eocd = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65558); i--) {
+    if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd === -1) throw new Error('Không tìm thấy ZIP EOCD');
+  const cdOffset = view.getUint32(eocd + 16, true);
+  const cdCount = view.getUint16(eocd + 10, true);
+  const files = {};
+  let pos = cdOffset;
+  for (let n = 0; n < cdCount; n++) {
+    if (pos + 46 > bytes.length) break;
+    if (view.getUint32(pos, true) !== 0x02014b50) break;
+    const compMethod = view.getUint16(pos + 10, true);
+    const compSize = view.getUint32(pos + 20, true);
+    const nameLen = view.getUint16(pos + 28, true);
+    const extraLen = view.getUint16(pos + 30, true);
+    const commentLen = view.getUint16(pos + 32, true);
+    const localOffset = view.getUint32(pos + 42, true);
+    const name = new TextDecoder().decode(bytes.slice(pos + 46, pos + 46 + nameLen));
+    const lh = localOffset;
+    if (lh + 30 <= bytes.length && view.getUint32(lh, true) === 0x04034b50) {
+      const lNameLen = view.getUint16(lh + 26, true);
+      const lExtraLen = view.getUint16(lh + 28, true);
+      const dataStart = lh + 30 + lNameLen + lExtraLen;
+      const data = bytes.slice(dataStart, dataStart + compSize);
+      if (compMethod === 0) files[name] = data;
+      else if (compMethod === 8) {
+        try { files[name] = await inflateRaw(data); } catch (e) { console.warn('Không giải nén được:', name, e.message); }
+      }
+    }
+    pos += 46 + nameLen + extraLen + commentLen;
+  }
+  return files;
+}
+
+async function inflateRaw(data) {
+  if (typeof DecompressionStream === 'undefined') throw new Error('Trình duyệt không hỗ trợ giải nén ZIP');
+  const ds = new DecompressionStream('deflate-raw');
+  const stream = new Blob([data]).stream().pipeThrough(ds);
+  const buf = await new Response(stream).arrayBuffer();
+  return new Uint8Array(buf);
+}
+
+function xmlToText(xml) {
+  if (typeof xml !== 'string') throw new Error('xmlToText: đầu vào không phải chuỗi');
+  let text = xml
+    .replace(/<w:tab[^>]*\/>/g, '\t')
+    .replace(/<w:br[^>]*\/>/g, '\n')
+    .replace(/<\/w:p>/g, '\n')
+    .replace(/<[^>]+>/g, '');
+  text = text
+    .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+  text = text.replace(/\n{3,}/g, '\n\n');
+  return text.trim();
+}
+
+// ============================================================
+// DIFF ENGINE (dùng chung cho single & batch)
+// ============================================================
+function computeLineDiff(linesA, linesB) {
+  const n = linesA.length, m = linesB.length;
+  if (n * m > 4_000_000) return simpleDiff(linesA, linesB);
+  const dp = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
+      if (linesA[i] === linesB[j]) dp[i][j] = dp[i + 1][j + 1] + 1;
+      else dp[i][j] = Math.max(dp[i + 1][j], dp[i][j + 1]);
+    }
+  }
+  const ops = [];
+  let i = 0, j = 0;
+  while (i < n && j < m) {
+    if (linesA[i] === linesB[j]) { ops.push({ type: 'equal', a: i, b: j }); i++; j++; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) { ops.push({ type: 'removed', a: i, b: null }); i++; }
+    else { ops.push({ type: 'added', a: null, b: j }); j++; }
+  }
+  while (i < n) { ops.push({ type: 'removed', a: i, b: null }); i++; }
+  while (j < m) { ops.push({ type: 'added', a: null, b: j }); j++; }
+  return ops;
+}
+
+function simpleDiff(linesA, linesB) {
+  const ops = [];
+  const maxLen = Math.max(linesA.length, linesB.length);
+  for (let i = 0; i < maxLen; i++) {
+    const a = linesA[i], b = linesB[i];
+    if (a === b && a !== undefined) ops.push({ type: 'equal', a: i, b: i });
+    else {
+      if (a !== undefined) ops.push({ type: 'removed', a: i, b: null });
+      if (b !== undefined) ops.push({ type: 'added', a: null, b: i });
+    }
+  }
+  return ops;
+}
+
+function pairChanges(ops) {
+  const result = [];
+  let i = 0;
+  while (i < ops.length) {
+    if (ops[i].type === 'equal') {
+      result.push({ type: 'equal', a: ops[i].a, b: ops[i].b });
+      i++;
+    } else {
+      const removed = [], added = [];
+      while (i < ops.length && ops[i].type !== 'equal') {
+        if (ops[i].type === 'removed') removed.push(ops[i].a);
+        else added.push(ops[i].b);
+        i++;
+      }
+      const pairCount = Math.min(removed.length, added.length);
+      for (let k = 0; k < pairCount; k++) result.push({ type: 'changed', a: removed[k], b: added[k] });
+      for (let k = pairCount; k < removed.length; k++) result.push({ type: 'removed', a: removed[k], b: null });
+      for (let k = pairCount; k < added.length; k++) result.push({ type: 'added', a: null, b: added[k] });
+    }
+  }
+  return result;
+}
+
+function wordDiff(oldLine, newLine) {
+  const oldWords = oldLine.split(/(\s+)/);
+  const newWords = newLine.split(/(\s+)/);
+  const n = oldWords.length, m = newWords.length;
+  if (n * m > 400_000) return { oldHtml: escapeHtml(oldLine), newHtml: escapeHtml(newLine) };
+  const dp = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
+      if (oldWords[i] === newWords[j]) dp[i][j] = dp[i + 1][j + 1] + 1;
+      else dp[i][j] = Math.max(dp[i + 1][j], dp[i][j + 1]);
+    }
+  }
+  const oldParts = [], newParts = [];
+  let i = 0, j = 0;
+  while (i < n && j < m) {
+    if (oldWords[i] === newWords[j]) {
+      oldParts.push({ type: 'eq', text: oldWords[i] });
+      newParts.push({ type: 'eq', text: newWords[j] });
+      i++; j++;
+    } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+      oldParts.push({ type: 'del', text: oldWords[i] }); i++;
+    } else {
+      newParts.push({ type: 'add', text: newWords[j] }); j++;
+    }
+  }
+  while (i < n) { oldParts.push({ type: 'del', text: oldWords[i] }); i++; }
+  while (j < m) { newParts.push({ type: 'add', text: newWords[j] }); j++; }
+  const toHtml = (parts, isOld) => parts.map(p => {
+    if (p.type === 'eq') return escapeHtml(p.text);
+    if (p.type === 'del' && isOld) return `<span class="word-del">${escapeHtml(p.text)}</span>`;
+    if (p.type === 'add' && !isOld) return `<span class="word-add">${escapeHtml(p.text)}</span>`;
+    return '';
+  }).join('');
+  return { oldHtml: toHtml(oldParts, true), newHtml: toHtml(newParts, false) };
+}
+
+function escapeHtml(str) {
+  if (typeof str !== 'string') str = String(str);
+  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function diffTexts(textA, textB) {
+  const linesA = textA.split(/\r?\n/);
+  const linesB = textB.split(/\r?\n/);
+  const rawOps = computeLineDiff(linesA, linesB);
+  const ops = pairChanges(rawOps);
+  let added = 0, removed = 0, changed = 0;
+  for (const op of ops) {
+    if (op.type === 'added') added++;
+    else if (op.type === 'removed') removed++;
+    else if (op.type === 'changed') changed++;
+  }
+  const total = linesA.length || 1;
+  const changedLines = added + removed + changed;
+  const pct = Math.min(100, (changedLines / total) * 100);
+  return {
+    ops, linesA, linesB,
+    stats: { added, removed, changed, totalA: linesA.length, totalB: linesB.length, pct }
+  };
+}
+
+// ============================================================
+// SINGLE MODE
+// ============================================================
+function setupDrop(dropEl, fileInput, side) {
+  dropEl.addEventListener('click', () => fileInput.click());
+  dropEl.addEventListener('dragover', (e) => { e.preventDefault(); dropEl.classList.add('dragover'); });
+  dropEl.addEventListener('dragleave', () => dropEl.classList.remove('dragover'));
+  dropEl.addEventListener('drop', async (e) => {
+    e.preventDefault(); dropEl.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file) await handleFileSingle(file, side);
+  });
+  fileInput.addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (file) await handleFileSingle(file, side);
+    fileInput.value = '';
+  });
+}
+
+async function handleFileSingle(file, side) {
+  try {
+    const text = await readFileAsText(file);
+    if (typeof text !== 'string') throw new Error('Nội dung đọc được không phải chuỗi văn bản');
+    const lineCount = text.split('\n').length;
+    const sizeKb = (file.size / 1024).toFixed(1);
+    if (side === 'left') {
+      state.leftName = file.name; state.leftText = text;
+      nameLeft.textContent = file.name; nameLeft.style.color = '#86efac';
+      hintLeft.textContent = `${sizeKb} KB • ${lineCount} dòng`;
+      dropLeft.classList.add('has-file');
+      $('statLinesA').textContent = lineCount;
+    } else {
+      state.rightName = file.name; state.rightText = text;
+      nameRight.textContent = file.name; nameRight.style.color = '#86efac';
+      hintRight.textContent = `${sizeKb} KB • ${lineCount} dòng`;
+      dropRight.classList.add('has-file');
+      $('statLinesB').textContent = lineCount;
+    }
+    renderPane(side);
+    if (state.leftName && state.rightName && state.mode === 'diff') runDiffSingle();
+  } catch (err) {
+    console.error(err);
+    showModal('Lỗi đọc file',
+      `Không thể đọc file "${file.name}".\n\nChi tiết: ${err && err.message ? err.message : err}`,
+      [{ label: 'Đóng', class: 'btn-primary', onClick: closeModal }]);
+  }
+}
+
+function renderPane(side) {
+  const bodyEl = side === 'left' ? bodyLeft : bodyRight;
+  const text = side === 'left' ? state.leftText : state.rightText;
+  const name = side === 'left' ? state.leftName : state.rightName;
+  if (!name) {
+    bodyEl.innerHTML = `<div class="empty-state">
+      <div class="big-icon">📄</div>
+      <div class="msg">Chưa có nội dung. Hãy chọn file ${side === 'left' ? 'A' : 'B'} ở trên.</div>
+    </div>`;
+    return;
+  }
+  if (state.mode === 'edit') {
+    bodyEl.innerHTML = `<textarea id="edit-${side}" spellcheck="false"></textarea>`;
+    const ta = bodyEl.querySelector('textarea');
+    ta.value = text;
+    ta.addEventListener('input', () => {
+      if (side === 'left') state.leftText = ta.value;
+      else state.rightText = ta.value;
+      updateLineStats();
+    });
+  } else {
+    if (!state.diffData) {
+      bodyEl.innerHTML = `<div class="empty-state">
+        <div class="big-icon">📄</div>
+        <div class="msg">Nhấn "Đối chiếu" để xem kết quả so sánh.</div>
+      </div>`;
+    }
+  }
+}
+
+function runDiffSingle() {
+  if (!state.leftName || !state.rightName) {
+    showModal('Thiếu file', 'Vui lòng chọn cả 2 file để đối chiếu.', [
+      { label: 'Đã hiểu', class: 'btn-primary', onClick: closeModal }
+    ]);
+    return;
+  }
+  const res = diffTexts(state.leftText, state.rightText);
+  const { added, removed, changed } = res.stats;
+  $('statAdded').textContent = added;
+  $('statRemoved').textContent = removed;
+  $('statChanged').textContent = changed;
+  $('miniAdded').textContent = '+' + added;
+  $('miniRemoved').textContent = '−' + removed;
+  $('miniChanged').textContent = '~' + changed;
+  state.diffData = res;
+  if (state.mode === 'diff') renderDiffSingle();
+}
+
+function renderDiffSingle() {
+  const { ops, linesA, linesB } = state.diffData;
+  const html = buildDiffHtmlPair(ops, linesA, linesB, state.onlyDiff);
+  bodyLeft.innerHTML = html.left;
+  bodyRight.innerHTML = html.right;
+}
+
+function lineHtml(cls, tag, text, ln) {
+  return `<div class="diff-line ${cls}">
+    <span class="tag">${tag}</span>
+    <span class="ln">${ln}</span>
+    <span class="content">${escapeHtml(text) || '&nbsp;'}</span>
+  </div>`;
+}
+
+// Dùng chung cho single & batch: trả về {left, right} HTML
+function buildDiffHtmlPair(ops, linesA, linesB, onlyDiff) {
+  let leftHtml = '<div class="diff-view">';
+  let rightHtml = '<div class="diff-view">';
+
+  const emitChanged = (op) => {
+    const { oldHtml, newHtml } = wordDiff(linesA[op.a], linesB[op.b]);
+    leftHtml += `<div class="diff-line changed">
+      <span class="tag">~</span>
+      <span class="ln">${op.a + 1}</span>
+      <span class="content">${oldHtml || '&nbsp;'}</span>
+    </div>`;
+    rightHtml += `<div class="diff-line changed">
+      <span class="tag">~</span>
+      <span class="ln">${op.b + 1}</span>
+      <span class="content">${newHtml || '&nbsp;'}</span>
+    </div>`;
+  };
+  const emitRemoved = (op) => {
+    leftHtml += lineHtml('removed', '−', linesA[op.a], op.a + 1);
+    rightHtml += lineHtml('empty', '', '', '');
+  };
+  const emitAdded = (op) => {
+    leftHtml += lineHtml('empty', '', '', '');
+    rightHtml += lineHtml('added', '+', linesB[op.b], op.b + 1);
+  };
+  const emitEqual = (op) => {
+    leftHtml += lineHtml('', '', linesA[op.a], op.a + 1);
+    rightHtml += lineHtml('', '', linesB[op.b], op.b + 1);
+  };
+
+  if (onlyDiff) {
+    let i = 0;
+    while (i < ops.length) {
+      if (ops[i].type !== 'equal') {
+        const op = ops[i];
+        if (op.type === 'removed') emitRemoved(op);
+        else if (op.type === 'added') emitAdded(op);
+        else if (op.type === 'changed') emitChanged(op);
+        i++;
+      } else {
+        let count = 0;
+        while (i < ops.length && ops[i].type === 'equal') { count++; i++; }
+        const bar = `<div class="collapsed-bar">
+          <span class="pill">⋯ ${count} dòng giống nhau bị ẩn</span>
+        </div>`;
+        leftHtml += bar; rightHtml += bar;
+      }
+    }
+  } else {
+    for (const op of ops) {
+      if (op.type === 'equal') emitEqual(op);
+      else if (op.type === 'removed') emitRemoved(op);
+      else if (op.type === 'added') emitAdded(op);
+      else if (op.type === 'changed') emitChanged(op);
+    }
+  }
+  leftHtml += '</div>'; rightHtml += '</div>';
+  return { left: leftHtml, right: rightHtml };
+}
+
+// ============================================================
+// MODE SWITCH
+// ============================================================
+function setMode(mode) {
+  state.mode = mode;
+  document.querySelectorAll('#modeToggle button').forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === mode);
+  });
+  const isBatch = mode === 'batch';
+  singleView.classList.toggle('active', !isBatch);
+  batchView.classList.toggle('active', isBatch);
+  singleFilterBar.style.display = isBatch ? 'none' : 'flex';
+  statsBar.style.display = isBatch ? 'none' : (window.innerWidth <= 768 ? 'none' : 'flex');
+  compareBtn.style.display = isBatch ? 'none' : 'inline-flex';
+
+  if (mode === 'edit') {
+    renderPane('left'); renderPane('right');
+    $('statMode').textContent = 'Chỉnh sửa';
+  } else if (mode === 'diff') {
+    if (state.leftName && state.rightName) runDiffSingle();
+    else { renderPane('left'); renderPane('right'); }
+    $('statMode').textContent = 'So sánh';
+  }
+}
+
+modeToggle.addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  setMode(btn.dataset.mode);
+});
+
+compareBtn.addEventListener('click', () => {
+  if (state.mode === 'edit') setMode('diff');
+  runDiffSingle();
+});
+
+onlyDiffCheckbox.addEventListener('change', () => {
+  state.onlyDiff = onlyDiffCheckbox.checked;
+  diffFilterLabel.classList.toggle('active', state.onlyDiff);
+  if (state.mode === 'diff' && state.diffData) renderDiffSingle();
+});
+
+// ============================================================
+// BATCH MODE
+// ============================================================
+// Đuôi file được phép
+const ALLOWED_EXT = new Set(['txt','doc','docx','html','htm','py','js','css','json','md','xml','csv','jsx','ts','tsx','java','c','cpp','cs','php','rb','go','rs','sql','yml','yaml']);
+
+function isAllowedFile(name) {
+  const ext = (name.split('.').pop() || '').toLowerCase();
+  return ALLOWED_EXT.has(ext);
+}
+
+function setupBatchPickers() {
+  // Base picker
+  batchBasePicker.addEventListener('click', (e) => {
+    if (e.target.closest('.btn-mini')) return;
+    batchBaseInput.click();
+  });
+  batchBaseInput.addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (file) await handleBatchBase(file);
+    batchBaseInput.value = '';
+  });
+  batchBasePicker.addEventListener('dragover', (e) => { e.preventDefault(); batchBasePicker.classList.add('dragover'); });
+  batchBasePicker.addEventListener('dragleave', () => batchBasePicker.classList.remove('dragover'));
+  batchBasePicker.addEventListener('drop', async (e) => {
+    e.preventDefault(); batchBasePicker.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file) await handleBatchBase(file);
+  });
+
+  // Target pickers
+  pickFilesBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    batchTargetInput.click();
+  });
+  pickFolderBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    batchFolderInput.click();
+  });
+  batchTargetInput.addEventListener('change', async (e) => {
+    await handleBatchTargets(Array.from(e.target.files), 'files');
+    batchTargetInput.value = '';
+  });
+  batchFolderInput.addEventListener('change', async (e) => {
+    await handleBatchTargets(Array.from(e.target.files), 'folder');
+    batchFolderInput.value = '';
+  });
+
+  batchTargetPicker.addEventListener('dragover', (e) => { e.preventDefault(); batchTargetPicker.classList.add('dragover'); });
+  batchTargetPicker.addEventListener('dragleave', () => batchTargetPicker.classList.remove('dragover'));
+  batchTargetPicker.addEventListener('drop', async (e) => {
+    e.preventDefault(); batchTargetPicker.classList.remove('dragover');
+    const files = Array.from(e.dataTransfer.files || []);
+    // Nếu có thư mục kéo thả, duyệt đệ quy
+    const collected = [];
+    const items = e.dataTransfer.items;
+    if (items && items.length && items[0].webkitGetAsEntry) {
+      const entries = [];
+      for (const it of items) {
+        const en = it.webkitGetAsEntry && it.webkitGetAsEntry();
+        if (en) entries.push(en);
+      }
+      if (entries.some(en => en.isDirectory)) {
+        for (const en of entries) await walkEntry(en, collected);
+        await handleBatchTargets(collected, 'folder');
+        return;
+      }
+    }
+    await handleBatchTargets(files, 'files');
+  });
+}
+
+async function walkEntry(entry, out, pathPrefix = '') {
+  if (entry.isFile) {
+    await new Promise(resolve => {
+      entry.file(f => { out.push({ file: f, path: pathPrefix + entry.name }); resolve(); }, () => resolve());
+    });
+  } else if (entry.isDirectory) {
+    const reader = entry.createReader();
+    const readAll = () => new Promise(resolve => {
+      const acc = [];
+      const readBatch = () => {
+        reader.readEntries(async (entries) => {
+          if (!entries.length) { resolve(acc); return; }
+          acc.push(...entries);
+          readBatch();
+        }, () => resolve(acc));
+      };
+      readBatch();
+    });
+    const entries = await readAll();
+    for (const e of entries) await walkEntry(e, out, pathPrefix + entry.name + '/');
+  }
+}
+
+async function handleBatchBase(file) {
+  try {
+    if (!isAllowedFile(file.name)) {
+      showModal('File không hỗ trợ', `Định dạng "${file.name}" chưa được hỗ trợ.`, [
+        { label: 'Đóng', class: 'btn-primary', onClick: closeModal }
+      ]);
+      return;
+    }
+    const text = await readFileAsText(file);
+    state.batchBase = { name: file.name, text, size: file.size };
+    batchBaseName.textContent = file.name;
+    batchBaseName.style.color = '#86efac';
+    const lines = text.split('\n').length;
+    batchBaseHint.textContent = `${(file.size / 1024).toFixed(1)} KB • ${lines} dòng`;
+    batchBasePicker.classList.add('has-file');
+  } catch (err) {
+    showModal('Lỗi đọc file', `Không thể đọc "${file.name}".\n\n${err.message || err}`, [
+      { label: 'Đóng', class: 'btn-primary', onClick: closeModal }
+    ]);
+  }
+}
+
+async function handleBatchTargets(items, source) {
+  try {
+    // items: File[] hoặc [{file, path}]
+    const list = [];
+    for (const it of items) {
+      const f = it.file || it;
+      if (!f || !f.name) continue;
+      if (!isAllowedFile(f.name)) continue;
+      // Bỏ file trùng tên với file gốc
+      if (state.batchBase && f.name === state.batchBase.name && !source.includes('folder')) continue;
+      const displayName = it.path || f.name;
+      const exists = state.batchTargets.find(x => x.name === displayName);
+      if (exists) continue;
+      list.push({ file: f, displayName });
+    }
+
+    if (list.length === 0) {
+      showModal('Không có file hợp lệ', 'Không tìm thấy file nào có định dạng được hỗ trợ.', [
+        { label: 'Đóng', class: 'btn-primary', onClick: closeModal }
+      ]);
+      return;
+    }
+
+    // Đọc nội dung từng file
+    let done = 0;
+    const total = list.length;
+    showBatchProgress(true, `Đang đọc ${total} file...`, 0);
+
+    for (const item of list) {
+      try {
+        const text = await readFileAsText(item.file);
+        state.batchTargets.push({
+          name: item.displayName,
+          text,
+          size: item.file.size,
+        });
+      } catch (e) {
+        console.warn('Bỏ qua file lỗi:', item.displayName, e);
+      }
+      done++;
+      const pct = Math.round(done / total * 100);
+      updateBatchProgress(`Đang đọc (${done}/${total})...`, pct);
+      await new Promise(r => setTimeout(r, 0));
+    }
+
+    showBatchProgress(false);
+    updateBatchTargetsInfo();
+  } catch (err) {
+    showBatchProgress(false);
+    showModal('Lỗi', 'Có lỗi khi đọc danh sách file: ' + (err.message || err), [
+      { label: 'Đóng', class: 'btn-primary', onClick: closeModal }
+    ]);
+  }
+}
+
+function updateBatchTargetsInfo() {
+  const n = state.batchTargets.length;
+  if (n === 0) {
+    batchTargetName.textContent = 'Chưa chọn';
+    batchTargetName.style.color = '';
+    batchTargetHint.textContent = 'Chọn nhiều file hoặc cả thư mục';
+    batchTargetPicker.classList.remove('has-file');
+  } else {
+    batchTargetName.textContent = `${n} file`;
+    batchTargetName.style.color = '#86efac';
+    batchTargetHint.textContent = state.batchTargets.slice(0, 3).map(x => x.name).join(', ') +
+      (n > 3 ? `, +${n - 3} file khác` : '');
+    batchTargetPicker.classList.add('has-file');
+  }
+  exportAllBtn.disabled = state.batchResults.length === 0;
+}
+
+// ============================================================
+// BATCH RUN
+// ============================================================
+runBatchBtn.addEventListener('click', runBatch);
+
+async function runBatch() {
+  if (state.batchProcessing) return;
+  if (!state.batchBase) {
+    showModal('Thiếu file gốc', 'Vui lòng chọn file gốc (chuẩn) trước.', [
+      { label: 'Đã hiểu', class: 'btn-primary', onClick: closeModal }
+    ]);
+    return;
+  }
+  if (state.batchTargets.length === 0) {
+    showModal('Thiếu file đối chiếu', 'Vui lòng chọn ít nhất 1 file hoặc thư mục cần đối chiếu.', [
+      { label: 'Đã hiểu', class: 'btn-primary', onClick: closeModal }
+    ]);
+    return;
+  }
+
+  state.batchProcessing = true;
+  runBatchBtn.disabled = true;
+  state.batchResults = [];
+  state.batchActiveIdx = -1;
+
+  const total = state.batchTargets.length;
+  showBatchProgress(true, `Đang đối chiếu 0/${total}...`, 0);
+
+  for (let i = 0; i < total; i++) {
+    const t = state.batchTargets[i];
+    try {
+      const res = diffTexts(state.batchBase.text, t.text);
+      state.batchResults.push({
+        name: t.name,
+        ops: res.ops,
+        linesA: res.linesA,
+        linesB: res.linesB,
+        stats: res.stats,
+        a: state.batchBase.text,
+        b: t.text,
+      });
+    } catch (e) {
+      console.warn('Lỗi đối chiếu:', t.name, e);
+    }
+    const pct = Math.round((i + 1) / total * 100);
+    updateBatchProgress(`Đang đối chiếu ${i + 1}/${total}...`, pct);
+    await new Promise(r => setTimeout(r, 0));
+  }
+
+  showBatchProgress(false);
+  renderBatchList();
+  state.batchProcessing = false;
+  runBatchBtn.disabled = false;
+  exportAllBtn.disabled = state.batchResults.length === 0;
+}
+
+function showBatchProgress(show, label = '', pct = 0) {
+  batchProgressWrap.classList.toggle('show', show);
+  batchProgressLabel.textContent = label;
+  batchProgressFill.style.width = pct + '%';
+  batchProgressPct.textContent = pct + '%';
+}
+function updateBatchProgress(label, pct) {
+  batchProgressLabel.textContent = label;
+  batchProgressFill.style.width = pct + '%';
+  batchProgressPct.textContent = pct + '%';
+}
+
+// ============================================================
+// RENDER BATCH LIST
+// ============================================================
+function pctClass(pct) {
+  if (pct === 0) return 'pill blue';
+  if (pct < 10) return 'pill green';
+  if (pct < 30) return 'pill yellow';
+  return 'pill red';
+}
+
+function renderBatchList() {
+  const list = state.batchResults;
+  batchCount.textContent = list.length;
+
+  if (list.length === 0) {
+    batchList.innerHTML = `<div class="empty-state" style="height:100%;">
+      <div class="big-icon">📭</div>
+      <div class="msg">Chưa có kết quả</div>
+    </div>`;
+    batchSummary.textContent = '';
+    batchPreviewBody.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">
+      <div class="big-icon">👁</div>
+      <div class="msg">Chọn 1 file trong danh sách để xem chi tiết</div>
+    </div>`;
+    batchDownloadOneBtn.disabled = true;
+    return;
+  }
+
+  // Tổng hợp
+  const totalDiff = list.reduce((s, r) => s + r.stats.added + r.stats.removed + r.stats.changed, 0);
+  const avgPct = (list.reduce((s, r) => s + r.stats.pct, 0) / list.length).toFixed(1);
+  batchSummary.textContent = `TB ${avgPct}%`;
+
+  // Sắp xếp theo % giảm dần để dễ thấy file khác nhiều nhất
+  const sorted = list.map((r, idx) => ({ r, idx })).sort((x, y) => y.r.stats.pct - x.r.stats.pct);
+
+  batchList.innerHTML = '';
+  for (const { r, idx } of sorted) {
+    const div = document.createElement('div');
+    div.className = 'batch-item' + (idx === state.batchActiveIdx ? ' active' : '');
+    div.dataset.idx = idx;
+    const pctStr = r.stats.pct < 0.01 ? '0%' : r.stats.pct.toFixed(1) + '%';
+    const pctClassStr = r.stats.pct === 0 ? 'pill blue' : (r.stats.pct < 10 ? 'pill green' : (r.stats.pct < 30 ? 'pill yellow' : 'pill red'));
+    div.innerHTML = `
+      <div class="row1">
+        <span class="fname" title="${escapeHtml(r.name)}">${escapeHtml(r.name)}</span>
+        <span class="pct ${pctClassStr}">${pctStr}</span>
+      </div>
+      <div class="row2">
+        <span class="s g">+${r.stats.added} thêm</span>
+        <span class="s r">−${r.stats.removed} xóa</span>
+        <span class="s y">~${r.stats.changed} sửa</span>
+      </div>
+      <div class="row3">
+        <button class="dl-btn" data-dl="${idx}">⬇️ Tải HTML màu</button>
+        <button class="dl-btn" data-view="${idx}">👁 Xem</button>
+      </div>
+    `;
+    div.addEventListener('click', (e) => {
+      const dl = e.target.closest('[data-dl]');
+      if (dl) { e.stopPropagation(); downloadBatchOne(idx); return; }
+      const vw = e.target.closest('[data-view]');
+      if (vw) { e.stopPropagation(); selectBatchItem(idx); return; }
+      selectBatchItem(idx);
+    });
+    batchList.appendChild(div);
+  }
+}
+
+function selectBatchItem(idx) {
+  state.batchActiveIdx = idx;
+  document.querySelectorAll('.batch-item').forEach(el => {
+    el.classList.toggle('active', +el.dataset.idx === idx);
+  });
+  const r = state.batchResults[idx];
+  if (!r) return;
+
+  batchPreviewTitle.textContent = `👁 ${r.name} — ${r.stats.pct.toFixed(1)}% thay đổi (+${r.stats.added} −${r.stats.removed} ~${r.stats.changed})`;
+  batchDownloadOneBtn.disabled = false;
+
+  const html = buildDiffHtmlPair(r.ops, r.linesA, r.linesB, state.onlyDiff);
+  batchPreviewBody.innerHTML = `
+    <div class="batch-preview-pane">
+      <div class="batch-preview-label"><span class="dot"></span> File gốc: ${escapeHtml(state.batchBase.name)}</div>
+      ${html.left}
+    </div>
+    <div class="batch-preview-pane">
+      <div class="batch-preview-label right"><span class="dot"></span> ${escapeHtml(r.name)}</div>
+      ${html.right}
+    </div>
+  `;
+}
+
+// ============================================================
+// EXPORT: HTML CÓ MÀU + TỈ LỆ THAY ĐỔI (từng file / tất cả zip)
+// ============================================================
+function buildStandaloneDiffHtml(baseName, targetName, ops, linesA, linesB, stats) {
+  // Tạo file HTML tự chứa hiển thị 2 khung diff có màu + thông tin tỉ lệ
+  const pctStr = stats.pct.toFixed(2);
+  const now = new Date().toLocaleString('vi-VN');
+
+  const renderSide = (isLeft) => {
+    let html = '';
+    for (const op of ops) {
+      if (op.type === 'equal') {
+        const ln = isLeft ? (op.a + 1) : (op.b + 1);
+        const text = isLeft ? linesA[op.a] : linesB[op.b];
+        html += `<div class="dl"><span class="ln">${ln}</span><span class="ct">${escapeHtml(text) || '&nbsp;'}</span></div>`;
+      } else if (op.type === 'removed') {
+        if (isLeft) {
+          html += `<div class="dl removed"><span class="tag">−</span><span class="ln">${op.a + 1}</span><span class="ct">${escapeHtml(linesA[op.a]) || '&nbsp;'}</span></div>`;
+        } else {
+          html += `<div class="dl empty"><span class="tag"></span><span class="ln"></span><span class="ct">&nbsp;</span></div>`;
+        }
+      } else if (op.type === 'added') {
+        if (!isLeft) {
+          html += `<div class="dl added"><span class="tag">+</span><span class="ln">${op.b + 1}</span><span class="ct">${escapeHtml(linesB[op.b]) || '&nbsp;'}</span></div>`;
+        } else {
+          html += `<div class="dl empty"><span class="tag"></span><span class="ln"></span><span class="ct">&nbsp;</span></div>`;
+        }
+      } else if (op.type === 'changed') {
+        const wd = wordDiff(linesA[op.a], linesB[op.b]);
+        if (isLeft) {
+          html += `<div class="dl changed"><span class="tag">~</span><span class="ln">${op.a + 1}</span><span class="ct">${wd.oldHtml || '&nbsp;'}</span></div>`;
+        } else {
+          html += `<div class="dl changed"><span class="tag">~</span><span class="ln">${op.b + 1}</span><span class="ct">${wd.newHtml || '&nbsp;'}</span></div>`;
+        }
+      }
+    }
+    return html;
+  };
+
+  return `<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Đối chiếu: ${escapeHtml(targetName)} vs ${escapeHtml(baseName)}</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; }
+  .hdr { padding: 14px 20px; background: linear-gradient(135deg,#1e293b,#0f172a); border-bottom: 1px solid #334155; }
+  .hdr h1 { font-size: 1rem; margin-bottom: 6px; color: #38bdf8; }
+  .meta { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.78rem; color: #94a3b8; align-items: center; }
+  .pill { padding: 2px 10px; border-radius: 20px; font-weight: 700; font-size: 0.75rem; }
+  .pg { background: rgba(34,197,94,.2); color: #86efac; }
+  .pr { background: rgba(239,68,68,.2); color: #fca5a5; }
+  .py { background: rgba(234,179,8,.2); color: #fde68a; }
+  .pb { background: rgba(56,189,248,.2); color: #7dd3fc; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .pane { border-right: 1px solid #334155; min-width: 0; }
+  .pane:last-child { border-right: none; }
+  .plabel { padding: 8px 14px; background: #1e293b; border-bottom: 1px solid #334155; font-weight: 700; font-size: 0.82rem; position: sticky; top: 0; z-index: 5; color: #7dd3fc; }
+  .pane.right .plabel { color: #d8b4fe; }
+  .content { font-family: 'Cascadia Code', Consolas, monospace; font-size: 0.78rem; line-height: 1.5; overflow: auto; }
+  .dl { display: flex; white-space: pre-wrap; word-break: break-word; min-height: 1.5em; }
+  .dl .ln { flex-shrink: 0; width: 48px; text-align: right; padding-right: 10px; color: #475569; font-size: 0.72rem; border-right: 1px solid #1e293b; margin-right: 10px; background: #0b1220; user-select: none; }
+  .dl .tag { flex-shrink: 0; width: 20px; text-align: center; font-weight: 700; font-size: 0.72rem; user-select: none; }
+  .dl .ct { flex: 1; padding-right: 12px; }
+  .dl.added { background: rgba(34,197,94,.15); }
+  .dl.added .ct { color: #86efac; }
+  .dl.added .tag { color: #22c55e; }
+  .dl.removed { background: rgba(239,68,68,.15); }
+  .dl.removed .ct { color: #fca5a5; }
+  .dl.removed .tag { color: #ef4444; }
+  .dl.changed { background: rgba(234,179,8,.15); }
+  .dl.changed .ct { color: #fde68a; }
+  .dl.changed .tag { color: #eab308; }
+  .dl.empty { background: rgba(100,116,139,.08); }
+  .word-add { background: rgba(34,197,94,.4); border-radius: 3px; padding: 0 2px; }
+  .word-del { background: rgba(239,68,68,.4); border-radius: 3px; padding: 0 2px; text-decoration: line-through; }
+  .legend { padding: 10px 20px; background: #1e293b; border-bottom: 1px solid #334155; font-size: 0.78rem; display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+  .lg { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+  @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } .pane { border-right: none; border-bottom: 2px solid #334155; } }
+</style>
+</head>
+<body>
+  <div class="hdr">
+    <h1>📊 Báo cáo đối chiếu: ${escapeHtml(targetName)} vs ${escapeHtml(baseName)}</h1>
+    <div class="meta">
+      <span>⏱ ${escapeHtml(now)}</span>
+      <span>📄 File gốc: ${escapeHtml(baseName)} (${stats.totalA} dòng)</span>
+      <span>📄 File đối chiếu: ${escapeHtml(targetName)} (${stats.totalB} dòng)</span>
+    </div>
+    <div class="meta" style="margin-top:8px;">
+      <span class="pill pb">Tỉ lệ thay đổi: ${pctStr}%</span>
+      <span class="pill pg">+${stats.added} dòng thêm</span>
+      <span class="pill pr">−${stats.removed} dòng xóa</span>
+      <span class="pill py">~${stats.changed} dòng sửa</span>
+    </div>
+  </div>
+  <div class="legend">
+    <span class="lg"><span class="sw" style="background:rgba(34,197,94,.35)"></span> Thêm mới</span>
+    <span class="lg"><span class="sw" style="background:rgba(239,68,68,.35)"></span> Bị xóa</span>
+    <span class="lg"><span class="sw" style="background:rgba(234,179,8,.35)"></span> Thay đổi (có gạch/tô từ)</span>
+  </div>
+  <div class="grid">
+    <div class="pane left">
+      <div class="plabel">📄 File gốc: ${escapeHtml(baseName)}</div>
+      <div class="content">${renderSide(true)}</div>
+    </div>
+    <div class="pane right">
+      <div class="plabel">📄 File đối chiếu: ${escapeHtml(targetName)}</div>
+      <div class="content">${renderSide(false)}</div>
+    </div>
+  </div>
+</body>
+</html>`;
+}
+
+function sanitizeFileName(name) {
+  return name.replace(/[\\/:*?"<>|]/g, '_').replace(/\s+/g, '_');
+}
+
+function downloadBatchOne(idx) {
+  const r = state.batchResults[idx];
+  if (!r) return;
+  const html = buildStandaloneDiffHtml(state.batchBase.name, r.name, r.ops, r.linesA, r.linesB, r.stats);
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const baseSafe = sanitizeFileName(state.batchBase.name.replace(/\.[^.]+$/, ''));
+  const targetSafe = sanitizeFileName(r.name.replace(/\.[^.]+$/, '').replace(/\//g, '_'));
+  a.download = `diff_${targetSafe}_vs_${baseSafe}.html`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+batchDownloadOneBtn.addEventListener('click', () => {
+  if (state.batchActiveIdx >= 0) downloadBatchOne(state.batchActiveIdx);
+});
+
+// ============================================================
+// EXPORT ALL: ZIP (tự đóng gói store-only, mở bằng Explorer/Browser)
+// ============================================================
+exportAllBtn.addEventListener('click', exportAllAsZip);
+
+async function exportAllAsZip() {
+  const list = state.batchResults;
+  if (list.length === 0) {
+    showModal('Chưa có kết quả', 'Hãy chạy đối chiếu hàng loạt trước khi xuất.', [
+      { label: 'Đóng', class: 'btn-primary', onClick: closeModal }
+    ]);
+    return;
+  }
+
+  showBatchProgress(true, 'Đang đóng gói ZIP...', 0);
+
+  try {
+    // Tạo bảng tổng hợp
+    let summaryRows = '';
+    const sortedAll = [...list].sort((a, b) => b.stats.pct - a.stats.pct);
+    for (const r of sortedAll) {
+      summaryRows += `<tr>
+        <td>${escapeHtml(r.name)}</td>
+        <td style="text-align:right">${r.stats.pct.toFixed(2)}%</td>
+        <td style="text-align:right;color:#86efac">+${r.stats.added}</td>
+        <td style="text-align:right;color:#fca5a5">−${r.stats.removed}</td>
+        <td style="text-align:right;color:#fde68a">~${r.stats.changed}</td>
+        <td style="text-align:right">${r.stats.totalA} → ${r.stats.totalB}</td>
+      </tr>`;
+    }
+    const summaryHtml = `<!DOCTYPE html>
+<html lang="vi"><head><meta charset="UTF-8"><title>Tổng hợp đối chiếu hàng loạt</title>
+<style>
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background:#0f172a; color:#e2e8f0; padding:20px; }
+  h1 { font-size:1.2rem; color:#38bdf8; margin-bottom:6px; }
+  .sub { color:#94a3b8; font-size:0.82rem; margin-bottom:16px; }
+  table { width:100%; border-collapse:collapse; font-size:0.85rem; }
+  th, td { padding:8px 10px; border-bottom:1px solid #334155; text-align:left; }
+  th { background:#1e293b; color:#7dd3fc; font-size:0.78rem; text-transform:uppercase; }
+  tr:hover td { background:rgba(56,189,248,0.05); }
+  .pct-0 { color:#7dd3fc; } .pct-low { color:#86efac; } .pct-mid { color:#fde68a; } .pct-high { color:#fca5a5; }
+</style></head><body>
+  <h1>📊 Tổng hợp đối chiếu hàng loạt</h1>
+  <div class="sub">File gốc: <b>${escapeHtml(state.batchBase.name)}</b> — ${list.length} file đối chiếu — Xuất lúc ${escapeHtml(new Date().toLocaleString('vi-VN'))}</div>
+  <table>
+    <thead><tr>
+      <th>File đối chiếu</th><th style="text-align:right">% Thay đổi</th>
+      <th style="text-align:right">Thêm</th><th style="text-align:right">Xóa</th>
+      <th style="text-align:right">Sửa</th><th style="text-align:right">Dòng (gốc→mới)</th>
+    </tr></thead>
+    <tbody>${summaryRows}</tbody>
+  </table>
+</body></html>`;
+
+    // Chuẩn bị các file trong ZIP
+    const filesToZip = [];
+    filesToZip.push({
+      name: '_TONG_HOP.html',
+      data: new TextEncoder().encode(summaryHtml)
+    });
+
+    const baseSafe = sanitizeFileName(state.batchBase.name.replace(/\.[^.]+$/, ''));
+
+    let done = 0;
+    for (const r of list) {
+      const html = buildStandaloneDiffHtml(state.batchBase.name, r.name, r.ops, r.linesA, r.linesB, r.stats);
+      const targetSafe = sanitizeFileName(r.name.replace(/\.[^.]+$/, '').replace(/\//g, '_'));
+      const fname = `diffs/diff_${targetSafe}_vs_${baseSafe}.html`;
+      filesToZip.push({ name: fname, data: new TextEncoder().encode(html) });
+      done++;
+      updateBatchProgress(`Đang tạo báo cáo ${done}/${list.length}...`, Math.round(done / list.length * 90));
+      await new Promise(r => setTimeout(r, 0));
+    }
+
+    updateBatchProgress('Đang đóng gói ZIP...', 95);
+    const zipBlob = await createZipBlob(filesToZip);
+
+    const url = URL.createObjectURL(zipBlob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `diff_batch_${baseSafe}_${new Date().toISOString().slice(0,10)}.zip`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    updateBatchProgress('Hoàn tất!', 100);
+    await new Promise(r => setTimeout(r, 600));
+    showBatchProgress(false);
+  } catch (err) {
+    showBatchProgress(false);
+    console.error(err);
+    showModal('Lỗi xuất ZIP', 'Không thể tạo file ZIP: ' + (err.message || err), [
+      { label: 'Đóng', class: 'btn-primary', onClick: closeModal }
+    ]);
+  }
+}
+
+// ============================================================
+// MINIMAL ZIP WRITER (store-only, không nén, tương thích 100%)
+// ============================================================
+async function createZipBlob(files) {
+  // files: [{ name, data: Uint8Array }]
+  const encoder = new TextEncoder();
+  const chunks = [];
+  const centralDirectory = [];
+  let offset = 0;
+
+  const crc32Table = makeCrc32Table();
+  function crc32(bytes) {
+    let crc = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) {
+      crc = (crc >>> 8) ^ crc32Table[(crc ^ bytes[i]) & 0xFF];
+    }
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  const now = new Date();
+  const dosTime = ((now.getHours() & 0x1F) << 11) | ((now.getMinutes() & 0x3F) << 5) | ((now.getSeconds() >> 1) & 0x1F);
+  const dosDate = (((now.getFullYear() - 1980) & 0x7F) << 9) | (((now.getMonth() + 1) & 0x0F) << 5) | (now.getDate() & 0x1F);
+
+  for (const f of files) {
+    const nameBytes = encoder.encode(f.name);
+    const data = f.data;
+    const crc = crc32(data);
+    const compSize = data.length;
+    const uncompSize = data.length;
+
+    // Local file header (30 bytes + name)
+    const localHeader = new Uint8Array(30 + nameBytes.length);
+    const lv = new DataView(localHeader.buffer);
+    lv.setUint32(0, 0x04034b50, true);   // signature
+    lv.setUint16(4, 20, true);            // version needed
+    lv.setUint16(6, 0x0800, true);        // flags: UTF-8
+    lv.setUint16(8, 0, true);             // compression: store
+    lv.setUint16(10, dosTime, true);
+    lv.setUint16(12, dosDate, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, compSize, true);
+    lv.setUint32(22, uncompSize, true);
+    lv.setUint16(26, nameBytes.length, true);
+    lv.setUint16(28, 0, true);
+    localHeader.set(nameBytes, 30);
+
+    chunks.push(localHeader);
+    chunks.push(data);
+
+    // Central directory record (46 + name)
+    const cd = new Uint8Array(46 + nameBytes.length);
+    const cv = new DataView(cd.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);            // version made by
+    cv.setUint16(6, 20, true);            // version needed
+    cv.setUint16(8, 0x0800, true);        // flags
+    cv.setUint16(10, 0, true);            // compression
+    cv.setUint16(12, dosTime, true);
+    cv.setUint16(14, dosDate, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, compSize, true);
+    cv.setUint32(24, uncompSize, true);
+    cv.setUint16(28, nameBytes.length, true);
+    cv.setUint16(30, 0, true);
+    cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true);
+    cv.setUint16(36, 0, true);
+    cv.setUint32(38, 0, true);
+    cv.setUint32(42, offset, true);
+    cd.set(nameBytes, 46);
+    centralDirectory.push(cd);
+
+    offset += localHeader.length + data.length;
+  }
+
+  const cdStart = offset;
+  let cdSize = 0;
+  for (const cd of centralDirectory) {
+    chunks.push(cd);
+    cdSize += cd.length;
+  }
+
+  // EOCD (22 bytes)
+  const eocd = new Uint8Array(22);
+  const ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(4, 0, true);
+  ev.setUint16(6, 0, true);
+  ev.setUint16(8, files.length, true);
+  ev.setUint16(10, files.length, true);
+  ev.setUint32(12, cdSize, true);
+  ev.setUint32(16, cdStart, true);
+  ev.setUint16(20, 0, true);
+  chunks.push(eocd);
+
+  return new Blob(chunks, { type: 'application/zip' });
+}
+
+function makeCrc32Table() {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) {
+      c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    }
+    table[n] = c >>> 0;
+  }
+  return table;
+}
+
+// ============================================================
+// CLEAR BATCH
+// ============================================================
+clearBatchBtn.addEventListener('click', () => {
+  state.batchBase = null;
+  state.batchTargets = [];
+  state.batchResults = [];
+  state.batchActiveIdx = -1;
+  batchBaseName.textContent = 'Chưa chọn';
+  batchBaseName.style.color = '';
+  batchBaseHint.textContent = 'Chọn 1 file chuẩn để so sánh hàng loạt';
+  batchBasePicker.classList.remove('has-file');
+  updateBatchTargetsInfo();
+  renderBatchList();
+  exportAllBtn.disabled = true;
+  batchDownloadOneBtn.disabled = true;
+});
+
+// ============================================================
+// DOWNLOAD SINGLE
+// ============================================================
+function downloadFileSingle(side) {
+  const name = side === 'left' ? state.leftName : state.rightName;
+  const text = side === 'left' ? state.leftText : state.rightText;
+  if (!name) {
+    showModal('Chưa có file', 'Không có nội dung để tải.', [
+      { label: 'Đóng', class: 'btn-primary', onClick: closeModal }
+    ]);
+    return;
+  }
+  const ta = document.getElementById('edit-' + side);
+  const content = ta ? ta.value : text;
+  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name.replace(/\.[^.]+$/, '') + '_edited.txt';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+downloadLeft.addEventListener('click', () => downloadFileSingle('left'));
+downloadRight.addEventListener('click', () => downloadFileSingle('right'));
+
+// ============================================================
+// MODAL / UTILS
+// ============================================================
+function showModal(title, text, buttons) {
+  modalTitle.textContent = title;
+  modalText.textContent = text;
+  modalButtons.innerHTML = '';
+  buttons.forEach(b => {
+    const el = document.createElement('button');
+    el.className = 'btn ' + (b.class || 'btn-primary');
+    el.textContent = b.label;
+    el.addEventListener('click', b.onClick || closeModal);
+    modalButtons.appendChild(el);
+  });
+  modalOverlay.classList.add('show');
+}
+function closeModal() { modalOverlay.classList.remove('show'); }
+modalOverlay.addEventListener('click', (e) => { if (e.target === modalOverlay) closeModal(); });
+
+function updateLineStats() {
+  if (state.leftText) $('statLinesA').textContent = state.leftText.split('\n').length;
+  if (state.rightText) $('statLinesB').textContent = state.rightText.split('\n').length;
+}
+
+// ============================================================
+// INIT
+// ============================================================
+setupDrop(dropLeft, fileLeft, 'left');
+setupDrop(dropRight, fileRight, 'right');
+setupBatchPickers();
+renderBatchList();
+
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    e.preventDefault();
+    if (state.mode === 'batch') runBatch();
+    else {
+      if (state.mode === 'edit') setMode('diff');
+      runDiffSingle();
+    }
+  }
+  if (e.key === 'Escape') closeModal();
+});
+
+// Cập nhật lại statsBar khi resize
+window.addEventListener('resize', () => {
+  if (state.mode !== 'batch') {
+    statsBar.style.display = window.innerWidth <= 768 ? 'none' : 'flex';
+  }
+});
+</script>
+</body>
+</html>
